@@ -39,12 +39,16 @@
   Growth and Mischief, and more. Each is a real
   kart track laid through the real zone: a smooth road in the zone's own stone, with kerbs and
   walls along its edges.
-- **EverQuest's skies and weather.** Each zone shows its own sky from the game's files, through
-  a day and a night; rain sweeps the Karanas and Faydwer and snow falls on Everfrost, with
-  lightning and thunder in a storm.
+- **EverQuest's skies and weather.** Each zone shows its own sky as EverQuest draws it - its own
+  sky and cloud domes drifting overhead, coloured hour by hour as the client colours them, the
+  sun and the moon on their own paths - through EverQuest's 72-minute day; rain sweeps the
+  Karanas and Faydwer and snow falls on Everfrost, with lightning and thunder in a storm.
 - **The zone is alive.** Named NPCs stand at their real spawn points, and dragons breathe fire
   at passing karts. An 18-strong raid takes on Silverwing in Veeshan's Peak, and a monk trains
-  racnar down a hallway.
+  racnar down a hallway. Every zone has its own life beside the road: parties camping, trains,
+  Butcherblock's dwarves at their forge, Faydark's druids chanting at a fairy ring, Cazic-Thule's
+  cultists round a green fire, a tea party in the Plane of Mischief - and onlookers who cheer you
+  by, or shake a fist when you cut too close.
 - **49 racers.** All 13 classic player races, male and female, in every armor set, plus
   EverQuest NPC models, seated in hand-built karts flying EverQuest banners. You pick one from a
   turning showroom of the real racers.
@@ -221,7 +225,8 @@ own machine. Builds of the game contain that material and must not be distribute
 - [Project 1999](https://www.project1999.com/): keeping classic EverQuest alive
 - **Brewall's EverQuest maps**: where Norrath's named NPCs stand
 - [pqdi.cc](https://www.pqdi.cc/): classic zone header data (fog, sky, view distance)
-- **LanternEQ**: research into EverQuest's music files
+- **LanternEQ**: research into EverQuest's music files and its sky
+- **The EQEmu project's client documentation**: EverQuest's sky and fog colours through the day
 - [three.js](https://threejs.org/), [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh),
   [Electron](https://www.electronjs.org/), [Vite](https://vitejs.dev/), [FluidSynth](https://www.fluidsynth.org/)
 - Everyone who ever trained a train of racnar to the zone line

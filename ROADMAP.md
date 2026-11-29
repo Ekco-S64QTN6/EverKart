@@ -101,6 +101,8 @@ These are the user's expectations. Meet them by default — the user should neve
   Fear and Hate); players and trains running through; a cheering crowd; and each zone's own life
   (`life`: loopers, workers, onlookers who react to the karts, a conflict, a story scene per zone).
   Nothing pops in or out of view. Waiting for the user's drive.
+- **EverQuest's own sky** (2026-11-29) — its sky and cloud domes, the client's colours for every hour,
+  the sun and the moon on their own tracks, fog as the client blends it; a 72-minute day.
 - **Erud's Crossing rebuilt** (2026-11-28) — a sandy 50-wide loop at the water's edge round Kerra
   Isle on a beach built into the zone, sharks, leaping swordfish and fish and mermaids in the sea.
   Waiting for the user's drive.
@@ -297,6 +299,18 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   weapon and shield beside the track, and the props, were black (EverQuest's items carry no normals:
   the lighting failed) - fixed.
   - [ ] The user drives the tracks: can you tell the zone from the life alone?
+- [x] **EverQuest's sky, 1:1** (user, 2026-11-29; built the same day, waiting for the user's look):
+  diagnosed from the files and the client's measured values (docs/HOW_IT_WORKS.md, "The sky, the fog
+  and the time of day") - EverQuest's own sky and cloud domes from `sky.wld`, drifting at the
+  client's rates, coloured by the client's hourly horizon / pole colours; the sun and the moon on
+  their own tracks at EverQuest's size, between the domes; fog by the client's hourly blend, and
+  under a sky the colour of its horizon (as the Project 1999 client shows it); EverQuest's 72-minute
+  day. Compared side by side with Project 1999 frames (North Karana at midday and at night,
+  Butcherblock and Lavastorm at dusk, Fear, the Oasis, Faydark, Nektulos).
+  - [ ] Greater Faydark's fog in Project 1999 frames is greener than its header value (230, 255,
+    200): check the header the user's server sends.
+  - [ ] Headers for North Karana, Butcherblock, the East Commonlands, Unrest, Erud's Crossing (none on
+    record: estimated).
 - [ ] **Life beside every track: a lived-in EverQuest world** (user, 2026-11-29: the scenery off the
   track is still very basic and does not look like a lived-in EverQuest world; improve it on all
   tracks, from what each zone is known for). Built 2026-11-29 on all 17 tracks, waiting for the
@@ -427,6 +441,7 @@ The design: **docs/MULTIPLAYER.md** (what each needs, measured costs, the netcod
 ## 5. Feedback log (what the user said, and what was done)
 
 ### 2026-11-29 — "a living, breathing EverQuest world": pop-in, life per zone, the sky
+- (All three done the same day - see P3; waiting for the user's drive.)
 - During the pre-race flyover, people and creatures beside the track popped in and out of view as
   the camera moved → fixed (P3, "Flyover pop-in"): the culling used the camera's previous frame
   (lookAt leaves the matrices a frame behind - every cut of the flyover hid the new view's NPCs for

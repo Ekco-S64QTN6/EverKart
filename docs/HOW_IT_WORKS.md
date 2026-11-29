@@ -18,7 +18,7 @@ player's machine from their own files.
 | Life beside the track | EverQuest being played in each zone by its own races: parties camping the zone's monsters (sitting to rest, buffing, pulling, killing, looting, resting again), raids at a plane's zone-in rezzing after a wipe, players running through and trains of monsters on their heels, a crowd cheering the karts by; each zone's own life (`life`: guards on their beat, smiths, woodcutters, druid circles, chases, rituals, campfires, caravans - and onlookers who turn their heads after a kart, cheer, or shake a fist at one that cuts too close), set among the zone's own objects (a campfire, an anvil, a wagon from `<zone>_obj.s3d`); named NPCs at their real spawn points (Brewall's maps), raids, kiters, a monk training racnar, dragons breathing fire at passing karts, and the sea's creatures off a beach - sharks circling, swordfish and fish leaping, mermaids watching (`people`, `scenes`, `vignettes`, `npcs3d` in `tracks/*.json`) |
 | Karts | an original design, built from EverQuest textures (plank wood, iron) and flying real EverQuest banners |
 | Spells (items) | EverQuest's spell icons and each spell's own particle effect: `spells_us.txt` gives the effect, `spellsnew.eff` its emitters, `spellsnew.edd` each emitter, with the sprites in `SpellEffects/` |
-| Sky (outdoor zones) | the sky its zone header names, from `sky.s3d`: the textures `sky.wld` gives that sky number, projected flat across a shallow dome at EverQuest's own tiling, with its sun and moon through a day and a night; sky 0 is no dome (the zone's fog colour is its sky: Faydark, Everfrost, Nektulos); each zone's fog colour and distances are its real header values (`tracks/zone_headers.json`) |
+| Sky (outdoor zones) | the sky set its zone header names, drawn as EverQuest draws it (below): EverQuest's own sky and cloud domes from `sky.wld` (their vertices and texture mapping), each layer drifting at the client's own rate and coloured by the hour, the sun and the moon on their own tracks; sky 0 is no dome (the zone's fog colour is its sky: Faydark, Everfrost, Nektulos); each zone's fog colour and distances are its real header values (`tracks/zone_headers.json`), the fog tinted by the hour as the client tints it |
 | Weather | rain where it rains in Norrath and snow in the north, rolled at random each race (the Weather option): falling streaks with EverQuest's own splash rings (`rainring.bmp`) and its snowflake (`snowflake.bmp`, both in `gequip.s3d`), a grey sky, the fog closing in, lightning and EverQuest's thunder in a storm |
 | Music | the zone's `.xmi`, converted to MIDI and rendered with a General MIDI soundfont; zones without music of their own borrow the nearest EverQuest theme |
 | Sound effects | EverQuest's own sounds (`snd*.pfs`): the mine-cart rumble for your kart, casting, spell hits, thunder, teleport, a wolf's howl, the level-up ding at the finish |
@@ -32,6 +32,46 @@ Built from the track, with nothing to set up. First comes a **flyover**: a drone
 the road past each of the course's sights, cut together in course order. Then comes one
 **crane move** from high in front of the grid, down over the racers, into your chase camera,
 followed by the countdown.
+
+## The sky, the fog and the time of day
+
+EverQuest's sky is not a picture: each sky set in `sky.wld` is two of its own dome meshes - the sky
+(opaque) and the clouds under it (half see-through; opaque in the Plane of Fear's red sky) - with
+the sun and the moon between them on a little skeleton turned by four-key rotation tracks. The
+client pans each layer at its own rate (the normal sky's dome once in 120 s, its clouds once in
+20 s), and colours both by the hour: a gradient from a horizon colour to a pole colour, multiplied
+by the texture. The colours, and the colour the zone's fog is blended with each hour, are compiled
+into the client; they were measured from it by the EQEmu project (its docs' "Sky System" and "Fog
+System") and are used as measured (`game/src/world.js` `EQ_SKY_HOUR`, `EQ_FOG_HOUR`). An hour of
+Norrath is three minutes, as in EverQuest.
+
+The fog, checked against frames of the Project 1999 client (the one the player has): a zone with
+no dome (Nektulos, Greater Faydark) hazes into its header's fog colour - Nektulos' within a few
+percent at midday - darkening at night and reddening round sunrise and sunset by the client's hourly
+blend; a zone **under** a dome hazes into the colour of its sky's horizon, whatever its header says
+(Lavastorm's dusk haze is purple, not its header's red; Butcherblock's violet; North Karana's midday
+haze the pale blue of its horizon). EverKart does the same. North Karana, Butcherblock, the East
+Commonlands, Unrest and Erud's Crossing have no header on record: their sky sets are estimated
+(North Karana's fog measured off a Project 1999 frame).
+
+What EverKart did before (2026-11-29), and why it did not look like the zone:
+- one stretched sphere with the sky texture and the cloud texture added on top (additive, so the
+  clouds washed the sky out) instead of EverQuest's two domes; the clouds drifted 12 times slower
+  than EverQuest's and the sky layer not at all;
+- a made-up day / dusk / night tint on both layers instead of the client's horizon-to-pole colours
+  (EverQuest's dawn is red-orange at the horizon and violet overhead, its dusk purple, its night a
+  dark navy);
+- the sun and the moon on an invented arc, drawn over the clouds, a fifth of the sun's size;
+  EverQuest's sun rises and sets on one circle and its moon on another (overhead at midnight);
+- a band of fog colour painted up from the horizon (not in EverQuest), and fog that only dimmed
+  with the light: EverQuest blends the fog with an hourly colour - near black at night, a red tint
+  round sunrise and sunset - and under a sky hazes into the sky's own horizon colour;
+- a day of 12 minutes instead of EverQuest's 72.
+
+Not in EverQuest's files, so not in EverKart: stars (the classic sky has no star texture - its
+night is the day's textures under the night colours, and the moon), moon phases, the moons of
+Luclin (other skies, other expansions), a separate dusk mist (in Greater Faydark the dusk haze is
+its fog under the dusk colour). The Plane of Fear and the Plane of Growth hold their hour.
 
 ## No pop-in
 
@@ -65,6 +105,7 @@ side by side, each piece's repeating texture wrapped inside its own tile by the 
 | `export_track.py <track>` | `tracks/<track>.json` waypoints → the routed racing line, the road's free width on each side, the start grid, junctions |
 | `eq_chr.py`, `export_npcs.py`, `export_drivers.py` | pose EverQuest's character models (any animation frame) and export them |
 | `export_spellfx.py`, `export_fx.py` | the spells' EverQuest particle effects and sprites |
+| `export_sky.py` | EverQuest's sky domes, sun and moon (`sky.s3d`) |
 | `export_sfx.py` | EverQuest's sound effects |
 | `xmi2mid.py` | EverQuest `.xmi` music → standard MIDI |
 | `mapview.py`, `floorplan.py` | top-down views of a zone, its floors, objects and a track's route (making tracks) |

@@ -100,17 +100,7 @@ def main():
     run("tools/export_fx.py")                            # EQ spell-effect sprites
     run("tools/export_spellfx.py")                       # EQ spell particle emitters (spellsnew.eff/.edd)
     run("tools/export_sfx.py")                           # EQ sound effects (snd*.pfs)
-    sky = ROOT / "game" / "public" / "sky"
-    skies = ("normalsky", "normalcloud", "desertsky", "desertcloud", "cottonysky", "fluffycloud", "redcloud", "moon", "sun")
-    if not all((sky / f"{n}.png").exists() for n in skies):   # sky.wld's sets, and the sun and the moon
-        sky.mkdir(parents=True, exist_ok=True)
-        import io
-        sys.path.insert(0, str(ROOT / "tools"))
-        from PIL import Image
-        from s3d import read_archive
-        files = read_archive(need("sky.s3d"))
-        for n in skies:
-            Image.open(io.BytesIO(files[f"{n}.bmp"])).convert("RGB").save(sky / f"{n}.png")
+    run("tools/export_sky.py")                          # EQ's sky domes, sun and moon (sky.s3d)
     icons = ROOT / "game" / "public" / "icons"
     icons.mkdir(parents=True, exist_ok=True)
     from PIL import Image

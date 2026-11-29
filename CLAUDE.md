@@ -57,6 +57,7 @@ is the reference track.
 - `node game/tools/scene_shots.mjs <track> <outdir> [scene# seconds step]` — every scene beside the track close up (camps, trains, crowds), or one scene over time (a camp's pull, fight, loot, rest)
 - `node game/tools/pop_check.mjs [tracks] [race=<seconds>]` — anything beside the track popping in or out of view during the intro (and the race)
 - `node game/tools/perf_check.mjs [tracks] [secs=20] [port=5199] [q=<url params>]` — frame rate on this machine's GPU (autopilot, no frame cap), and the CPU the life beside the track costs
+- `node game/tools/sky_shots.mjs <track> <outdir> [hours] [weather=clear]` — the sky, fog and light at hours of EverQuest's day (`?hour=` in the game)
 - `node game/tools/steer.mjs "http://localhost:5199/?track=vpeak&mute"` — real-keypress steering/drift check
 - `http://localhost:5199/tools/npcview.html?models=pc_BAM&clips=P01,C01&yaw=0,90` — NPC / driver models in their clips
 - Desktop app logs: `~/.config/EverKart/logs/everkart-*.log` (console, errors, crashes / hangs, a 5 s heartbeat)

@@ -25,16 +25,9 @@ export const ZONE_HEADER = {
   'unrest.glb': { sky: 1, fog: [70, 70, 90], fogClip: [10, 500], clip: [200, 800] },        // estimated: no header on record
   'veeshan.glb': { sky: 0, fog: [50, 0, 0], fogClip: [100, 1200], clip: [50, 1200] },
   'butcher.glb': { sky: 1, fog: [200, 220, 235], fogClip: [10, 900], clip: [500, 1600] },   // estimated: no header on record
-  'northkarana.glb': { sky: 1, fog: [200, 220, 235], fogClip: [10, 1000], clip: [600, 1800] },   // estimated: no header on record
+  'northkarana.glb': { sky: 1, fog: [136, 155, 167], fogClip: [10, 1000], clip: [600, 1800] },   // no header on record: the fog measured off a Project 1999 frame at midday
   'ecommons.glb': { sky: 1, fog: [210, 215, 200], fogClip: [10, 1000], clip: [600, 1800] },   // estimated: no header on record
   'erudsxing.glb': { sky: 1, fog: [74, 69, 112], fogClip: [20, 1400], clip: [600, 2000] },   // estimated twilight over open sea; no header on record
-};
-// sky.wld's sets (LAYER<n>1 and LAYER<n>3): the sky layer, the cloud layer, and how many times
-// each texture repeats across the dome - EverQuest projects them flat from above. Sky 0 is no
-// dome at all: the zone's fog colour is the sky (Greater Faydark, Everfrost, Nektulos, Growth).
-const SKY_SETS = {
-  1: ['normalsky', 'normalcloud', 8.4, 9.2], 2: ['desertsky', 'desertcloud', 4.2, 4.6],
-  3: ['normalsky', 'normalcloud', 4.6, 4.6], 4: ['cottonysky', 'fluffycloud', 4.2, 4.6], 5: ['redcloud', 'redcloud', 5.0, 5.0],
 };
 // What the header does not carry: how bright the baked light is drawn (display brightness,
 // as EQ's own values are), whether the zone is under the open sky (it shows its sky set; 0
@@ -43,24 +36,24 @@ const SKY_SETS = {
 export const ZONE_LOOK = {
   'templeveeshan.glb': { ambient: 0.32, gain: 1.6 },
   'kael.glb': { ambient: 0.40, gain: 1.8 },
-  'gfaydark.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 9 },
-  'oasis.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 10 },
-  'everfrost.glb': { ambient: 0.5, gain: 1.3, open: true, hour: 8 },
+  'gfaydark.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 12 },
+  'oasis.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 12 },
+  'everfrost.glb': { ambient: 0.5, gain: 1.3, open: true, hour: 11 },
   'nektulos.glb': { ambient: 0.3, gain: 1.4, open: true, hour: 23, lockHour: true },
   'lavastorm.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 16 },
-  'fearplane.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 14 },
+  'fearplane.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 13, lockHour: true },   // other planes: no day and night of Norrath
   'hateplane.glb': { ambient: 0.4, gain: 1.6 },
-  'growthplane.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 11 },
+  'growthplane.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 12, lockHour: true },
   'mischiefplane.glb': { ambient: 0.3, gain: 1.5, fogDim: 0.5 },     // under the canopy: no open sky
   'unrest.glb': { ambient: 0.34, gain: 1.5, open: true, hour: 18, lockHour: true },    // a haunted estate at dusk
   'veeshan.glb': { ambient: 0.36, gain: 1.6 },
-  'butcher.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 10 },
+  'butcher.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 11 },
   'northkarana.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 12 },
-  'erudsxing.glb': { ambient: 0.6, gain: 1.4, open: true, hour: 18, lockHour: true },   // dusk: the sun on the sea's horizon, held there (no baked light: the ambient is all of it)
+  'erudsxing.glb': { ambient: 0.6, gain: 1.4, open: true, hour: 17.5, lockHour: true },   // dusk: the sun on the sea's horizon, held there (no baked light: the ambient is all of it)
   'ecommons.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 14 },
 };
 const FOG_MIN = 260;        // the fog's far edge at least this far: a kart covers 200 units in under 3 s
-export const DAY_MINUTES = 12;   // one full day and night, in minutes of racing
+export const DAY_MINUTES = 72;   // one full day and night in EverQuest's time: an hour of Norrath is 3 minutes
 
 function zoneLook(file) {
   const look = { ambient: 0.4, gain: 1.5, ...(ZONE_LOOK[file] || {}) };
@@ -70,8 +63,9 @@ function zoneLook(file) {
   look.fog = [look.sky, h.fogClip[0], Math.max(FOG_MIN, h.fogClip[1])];
   look.far = Math.max(look.fog[2] + 40, h.clip?.[1] ?? 2000);   // view distance: the zone's far clip
   look.outdoor = !!look.open;
-  const set = SKY_SETS[h.sky] || null;                 // (the zone's own header; 0: no dome)
-  if (look.outdoor) look.dome = { set, hour: look.hour ?? 10, lockHour: !!look.lockHour, horizon: look.fogRgb };
+  // the sky set its header names (sky.wld's LAYER<n>: 1 normal, 2 desert, 4 cottony, 5 the Plane of
+  // Fear's red sky; 0 no dome at all - the zone's fog colour is its sky, as in EverQuest)
+  if (look.outdoor) look.dome = { set: h.sky || null, hour: look.hour ?? 12, lockHour: !!look.lockHour };
   return look;
 }
 
@@ -174,90 +168,151 @@ export function cast(collider, origin, dir, far) {
   return hit || null;
 }
 
-// EQ's outdoor sky: the zone's sky set from sky.s3d (a sky layer and a cloud layer), with the
-// sun and the moon crossing it through a day and a night. The dome follows the camera.
-// `light` (0.3 at night .. 1 at noon) is what the zone, the fog and the karts are dimmed by.
-export function makeSky(spec = {}) {
+// EverQuest's sky, as its client draws it (game/public/sky/sky.json, from the player's sky.s3d:
+// tools/export_sky.py). Each sky set is two of EverQuest's own domes - the sky (opaque) and the
+// clouds under it (half see-through; opaque in the Plane of Fear's red sky) - with the sun and the
+// moon between them, each on its own circle (sky.wld's rotation tracks: the sun under the world at
+// midnight, rising at 6, overhead at noon, setting at 18; the moon overhead at midnight). Each
+// layer pans across the sky at the client's own rate and is coloured by the hour: a gradient from
+// the horizon to the dome's pole, the client's own values (EQ_SKY_HOUR), multiplied by its texture.
+// Drawn first, with no depth, in that order - everything else is drawn over it, as EverQuest does.
+// `light` (0.3 at night .. 1 at noon) is what the zone and the karts are lit by. The fog: under a
+// dome it is the colour of the dome's horizon (`fogColor`: the hour's horizon colour times the sky
+// texture) - in the Project 1999 client a zone under a sky hazes into its sky, whatever its header's
+// colour (Lavastorm's dusk haze is purple, not red; Karana's midday haze pale blue); a zone with no
+// dome keeps its header's colour, times `fogTint` (EQ_FOG_HOUR: a red tint round sunrise and sunset,
+// dark at night).
+
+// the client's colour for each hour (0 midnight .. 23): the horizon (both domes), the sky dome's
+// pole, the cloud dome's pole (the EQEmu docs' "Sky System", measured from the Trilogy client)
+const EQ_SKY_HOUR = [
+  [[0, 0, 82], [0, 0, 51], [0, 0, 66]], [[0, 0, 82], [0, 0, 51], [0, 0, 66]], [[0, 0, 82], [0, 0, 51], [0, 0, 66]],
+  [[0, 0, 82], [0, 0, 51], [0, 0, 66]], [[150, 22, 58], [82, 34, 97], [122, 30, 101]], [[190, 26, 22], [119, 46, 146], [154, 54, 105]],
+  [[229, 84, 22], [179, 102, 180], [185, 100, 104]], [[234, 86, 138], [143, 98, 219], [222, 94, 226]], [[198, 158, 242], [138, 160, 234], [158, 146, 238]],
+  ...Array.from({ length: 7 }, () => [[238, 250, 254], [184, 238, 246], [210, 242, 250]]),
+  [[178, 154, 230], [111, 122, 207], [142, 130, 218]], [[206, 86, 174], [130, 55, 163], [178, 70, 182]], [[186, 62, 34], [121, 15, 76], [150, 22, 50]],
+  [[150, 14, 58], [95, 0, 82], [122, 6, 74]], [[98, 6, 118], [43, 0, 71], [66, 0, 94]],
+  [[0, 0, 82], [0, 0, 51], [0, 0, 66]], [[0, 0, 82], [0, 0, 51], [0, 0, 66]], [[0, 0, 82], [0, 0, 51], [0, 0, 66]],
+];
+// the colour the zone's fog is blended with at each hour (the EQEmu docs' "Fog System", from the
+// Trilogy client: final = value / 255 * the header's fog colour). Its shape - dark at night, a red
+// tint round sunrise and sunset - is used as is; its midday level (148) is taken as the header's own
+// colour, which is what the Project 1999 client shows at midday (Nektulos' fog within a few percent)
+const EQ_FOG_HOUR = [[1, 1, 5], [1, 1, 5], [1, 1, 5], [1, 1, 5], [2, 2, 9], [18, 10, 15], [43, 21, 21], [51, 34, 34], [58, 48, 48],
+  [65, 65, 65], [89, 89, 89], [117, 117, 117], [148, 148, 148], [148, 148, 148], [117, 117, 117], [89, 89, 89], [65, 65, 65],
+  [58, 48, 48], [51, 34, 34], [43, 21, 21], [18, 10, 15], [2, 2, 9], [1, 1, 5], [1, 1, 5]];
+const atHour = (table, hour, pick = (r) => r) => {        // linear between the hour before and after
+  const h = ((hour % 24) + 24) % 24, a = Math.floor(h), b = (a + 1) % 24, u = h - a;
+  return pick(table[a]).map((v, k) => v + (pick(table[b])[k] - v) * u);
+};
+// how fast each layer pans (texture repeats a second, across), set by set (the client's own: e.g.
+// the normal sky's dome once in 120 s, its clouds once in 20 s)
+const PAN = { 1: [1 / 120, 1 / 20], 2: [1 / 120, 1 / 40], 4: [1 / 120, 1 / 40], 5: [1 / 40, 1 / 20] };
+let skyData = null;
+
+export async function makeSky(spec = {}) {
+  skyData ??= await fetch('sky/sky.json').then((r) => r.json()).catch(() => null);
   const tl = new THREE.TextureLoader();
   const dome = new THREE.Group();
-  // a layer: the texture projected flat from above across the dome, `tiles` times edge to edge
-  // (as EverQuest's sky meshes are mapped), so the clouds shrink into the distance at the horizon
-  const layer = (file, radius, tiles, opacity) => {
-    const tex = tl.load(`sky/${file}.png`);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    const geo = new THREE.SphereGeometry(radius, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55);
-    const pos = geo.attributes.position, uv = geo.attributes.uv;
-    for (let k = 0; k < pos.count; k++) uv.setXY(k, (pos.getX(k) / radius) * tiles / 2, (pos.getZ(k) / radius) * tiles / 2);
-    geo.scale(1, 0.28, 1);                                   // a shallow dome, as EverQuest's (its rim just below the eye)
-    const m = new THREE.Mesh(geo,
-      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false,
-        transparent: opacity < 1, opacity, blending: opacity < 1 ? THREE.AdditiveBlending : THREE.NormalBlending }));
-    m.renderOrder = -10;
+  const R = 5000 / 0.7;                                   // EQ's domes are 0.7 across: to 5000 (main.js scales them inside the view)
+  const tex = (name) => {
+    const t = tl.load(`sky/${name}.png`);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.flipY = false;                                      // (EverQuest's own texture mapping)
+    return t;
+  };
+  const set = spec.set ? skyData?.sets?.[spec.set] : null;  // null: no dome (the zone's fog colour is its sky)
+  const layers = [];
+  const layer = (L, k, order, see) => {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(L.pos.map((v) => v * R));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(L.uv), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length), 3));
+    g.setIndex(L.index);
+    let top = 0;
+    for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex(L.texture), vertexColors: true, side: THREE.DoubleSide,
+      fog: false, depthWrite: false, depthTest: false, opacity: see ? 0.5 : 1,
+      ...(see ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}) }));
+    m.renderOrder = order;
+    m.frustumCulled = false;
     dome.add(m);
-    return m;
+    layers.push({ m, k, top, pan: PAN[spec.set]?.[k === 1 ? 0 : 1] ?? 0 });
   };
-  const set = spec.set;                                   // null: no dome (the fog colour is the sky)
-  const sky = set && layer(set[0], 5000, set[2], 1);
-  const clouds = set && layer(set[1], 4800, set[3], 0.55);
-  const body = (file, size) => {
-    const tex = tl.load(`sky/${file}.png`);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false,
-      blending: THREE.AdditiveBlending, transparent: true }));
-    sp.scale.setScalar(size);
-    sp.renderOrder = -9;
+  if (set) {
+    layer(set.sky, 1, -10, false);
+    layer(set.clouds, 2, -9, spec.set !== 5);             // the Plane of Fear's clouds are opaque
+  }
+  // the sun and the moon: their texture, additive, between the two domes, the size EverQuest draws them
+  const bodies = [];
+  for (const name of ['sun', 'moon']) {
+    const B = skyData?.bodies?.[name];
+    if (!set || !B) continue;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(B.texture), fog: false, depthWrite: false, depthTest: false,
+      transparent: false, blending: THREE.AdditiveBlending, opacity: 0.75 }));
+    const D = 4200;
+    sp.scale.setScalar(2 * D * Math.tan(B.angle / 2));
+    sp.renderOrder = -9.5;
+    sp.frustumCulled = false;
     dome.add(sp);
-    return sp;
-  };
-  const sun = body('sun', 520), moon = body('moon', 420);
-  sun.visible = moon.visible = !!set;
-  // an overcast over it all in rain or snow (dome.userData.overcast 0 .. 1): a grey sky, the sun hidden
-  const cover = new THREE.Mesh(new THREE.SphereGeometry(4600, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1, 0.28, 1),
-    new THREE.MeshBasicMaterial({ color: 0x8a8f96, side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    bodies.push({ sp, B, D });
+  }
+  // an overcast over it all in rain or snow (dome.userData.overcast 0 .. 1): a grey sky, the sun and
+  // the moon behind it
+  const cover = new THREE.Mesh(new THREE.SphereGeometry(4600, 32, 12, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(1, 0.4, 1),
+    new THREE.MeshBasicMaterial({ color: 0x8a8f96, side: THREE.BackSide, opacity: 0, depthWrite: false, depthTest: false, fog: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
   cover.renderOrder = -8.5;
+  cover.frustumCulled = false;
   cover.visible = false;
   dome.add(cover);
-  // the fog colour rises from the horizon, as the zone's fog does over distance
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(4700, 4700, 1500, 32, 1, true),
-    new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
-      uniforms: { c: { value: new THREE.Color(...(spec.horizon || [1, 1, 1])) } },
-      vertexShader: 'varying float h; void main(){ h = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 c; varying float h; void main(){ gl_FragColor = vec4(c, pow(1.0 - h, 1.6) * 0.9); }' }));
-  band.position.y = 600;
-  band.renderOrder = -8;
-  band.visible = !!set;
-  dome.add(band);
-  let hour = spec.hour ?? 10;
-  const DAY = new THREE.Color(1, 1, 1), DUSK = new THREE.Color(1.0, 0.55, 0.38), NIGHT = new THREE.Color(0.07, 0.09, 0.2);
-  const tint = new THREE.Color();
+  let hour = spec.hour ?? 12, lastHour = null;
+  const c = new THREE.Color(), lin = (rgb) => c.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+  const hz = new THREE.Color(), po = new THREE.Color();
   dome.userData.light = 1;
-  dome.userData.update = (cam, dt, minutesPerDay = 12) => {
-    if (!spec.lockHour) hour = (hour + dt * 24 / (minutesPerDay * 60)) % 24;
+  dome.userData.fogTint = new THREE.Color(1, 1, 1);
+  dome.userData.fogColor = set ? new THREE.Color() : null;
+  dome.userData.update = (cam, dt, minutesPerDay = DAY_MINUTES) => {
+    if (!spec.lockHour) hour = (hour + (dt * 24) / (minutesPerDay * 60)) % 24;
     dome.userData.hour = hour;
-    // sun height: -1 midnight .. 1 noon
-    const s = Math.sin((hour - 6) / 24 * Math.PI * 2);
-    const day = THREE.MathUtils.smoothstep(s, -0.12, 0.25);              // 0 night .. 1 day
-    const dusk = Math.max(0, 1 - Math.abs(s) / 0.22);                    // near the horizon
-    tint.copy(NIGHT).lerp(DAY, day).lerp(DUSK, dusk * 0.6);
-    const oc = dome.userData.overcast || 0;                             // rain or snow: a grey sky
+    // the zone's light and its fog's tint, from the client's fog colour for the hour
+    const f = atHour(EQ_FOG_HOUR, hour).map((v) => Math.min(1, v / 148));
+    dome.userData.fogTint.setRGB(f[0], f[1], f[2], THREE.SRGBColorSpace);
+    dome.userData.light = 0.3 + 0.7 * (f[0] + f[1] + f[2]) / 3;
+    if (set) {                                            // the horizon as it looks from afar
+      const hc = atHour(EQ_SKY_HOUR, hour, (r) => r[0]), m = set.sky.mean ?? [255, 255, 255];
+      dome.userData.fogColor.setRGB(hc[0] * m[0] / 65025, hc[1] * m[1] / 65025, hc[2] * m[2] / 65025, THREE.SRGBColorSpace);
+    }
+    // the domes: the hour's gradient, horizon to pole (refreshed as the hour moves on)
+    if (lastHour === null || Math.abs(hour - lastHour) > 0.01) {
+      lastHour = hour;
+      for (const L of layers) {
+        hz.copy(lin(atHour(EQ_SKY_HOUR, hour, (r) => r[0])));
+        po.copy(lin(atHour(EQ_SKY_HOUR, hour, (r) => r[L.k])));
+        const pos = L.m.geometry.attributes.position, col = L.m.geometry.attributes.color;
+        for (let i = 0; i < pos.count; i++) {
+          const t = THREE.MathUtils.clamp(pos.getY(i) / L.top, 0, 1);
+          col.setXYZ(i, hz.r + (po.r - hz.r) * t, hz.g + (po.g - hz.g) * t, hz.b + (po.b - hz.b) * t);
+        }
+        col.needsUpdate = true;
+      }
+    }
+    for (const L of layers) L.m.material.map.offset.x = (L.m.material.map.offset.x - L.pan * dt) % 1;   // the layers drift
+    // the sun and the moon round their circles: key k of their track at hour 6k
+    for (const { sp, B, D } of bodies) {
+      const h = (hour / 6) % 4, k = Math.floor(h), u = h - k;
+      const a = new THREE.Vector3(...B.dirs[k]), b = new THREE.Vector3(...B.dirs[(k + 1) % 4]);
+      const ang = a.angleTo(b), s = Math.sin(ang) || 1;     // along the great circle between the keys
+      const d = a.multiplyScalar(Math.sin((1 - u) * ang) / s).add(b.multiplyScalar(Math.sin(u * ang) / s));
+      sp.position.copy(d).multiplyScalar(D);
+      sp.visible = d.y > -0.25;
+    }
+    const oc = dome.userData.overcast || 0;                 // rain or snow: a grey sky over the sun and moon
     cover.visible = !!set && oc > 0;
     cover.material.opacity = Math.min(0.92, oc);
-    cover.material.color.setRGB(0.54, 0.57, 0.61).multiplyScalar(0.35 + 0.65 * day);
-    if (set) {
-      sky.material.color.copy(tint);
-      clouds.material.color.copy(tint);
-      clouds.material.opacity = 0.2 + 0.35 * day;
-      clouds.material.map.offset.x += dt * 0.004;
-    }
-    const a = (hour - 6) / 24 * Math.PI * 2;                             // east -> overhead -> west
-    sun.position.set(Math.cos(a) * 3900, Math.sin(a) * 3300 + 200, -1400);
-    moon.position.set(-Math.cos(a) * 3700, -Math.sin(a) * 3100 + 200, -1700);
-    sun.visible = !!set && sun.position.y > -100;
-    moon.visible = !!set && moon.position.y > -100;
-    const light = 0.3 + 0.7 * day;
-    dome.userData.light = light;
-    band.material.uniforms.c.value.setRGB(...(spec.horizon || [1, 1, 1])).multiplyScalar(light).lerp(DUSK, dusk * 0.35);
+    cover.material.color.setRGB(0.54, 0.57, 0.61).multiplyScalar(0.3 + 0.7 * (dome.userData.light - 0.3) / 0.7);
     dome.position.copy(cam.position);
   };
   return dome;

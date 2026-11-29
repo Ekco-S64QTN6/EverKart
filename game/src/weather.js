@@ -13,6 +13,7 @@ const CHANCE = { rain: 0.35, snow: 0.55 };
 
 // this race's weather: { kind, strength } or null
 export function rollWeather(zoneFile, mode = 'random', force = null) {
+  if (force === 'clear') return null;              // (checks: ?weather=clear)
   const kind = force || ZONE_WEATHER[zoneFile];
   if (!kind || mode === 'clear') return null;
   if (!force && mode !== 'always' && Math.random() > CHANCE[kind]) return null;
@@ -78,7 +79,8 @@ export class Weather {
   dress(scene, fogBase, sky) {
     const s = this.strength;
     const grey = this.kind === 'rain' ? new THREE.Color(0.42, 0.45, 0.5) : new THREE.Color(0.85, 0.88, 0.92);
-    fogBase.lerp(grey, (this.kind === 'rain' ? 0.55 : 0.4) * s);
+    this.fogMix = { grey, amount: (this.kind === 'rain' ? 0.55 : 0.4) * s };   // (a sky's own fog greys the same way)
+    fogBase.lerp(grey, this.fogMix.amount);
     scene.fog.near *= 1 - 0.5 * s;
     scene.fog.far = Math.max(220, scene.fog.far * (1 - (this.kind === 'rain' ? 0.4 : 0.3) * s));
     if (sky) sky.userData.overcast = (this.kind === 'rain' ? 0.95 : 0.6) * s;

@@ -69,7 +69,8 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
   camera.far = zone.look.far;                                     // the zone's own view distance
   camera.updateProjectionMatrix();
   scene.add(zone.visual, zone.collider);
-  const sky = zone.look.outdoor ? makeSky(zone.look.dome) : null;
+  if (params.has('hour') && zone.look.dome) zone.look.dome.hour = parseFloat(params.get('hour'));   // (checks: the sky at an hour)
+  const sky = zone.look.outdoor ? await makeSky(zone.look.dome) : null;
   if (sky) { sky.scale.setScalar((zone.look.far * 0.9) / 5000); scene.add(sky); }   // inside the view distance
   // karts and NPCs (the zone is unlit, its light baked in): EQ lights characters almost evenly, so
   // a strong ambient under a gentle sky / ground split - a dragon's wing seen from below is not black
@@ -97,14 +98,27 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
   const courseMats = [];
   course.traverse((o) => { if (o.material?.color) courseMats.push([o.material, o.material.color.clone()]); });
   const fogBase = new THREE.Color(zone.look.sky);
-  let lastLight = -1;
+  let lastLight = -1, lastKey = -1, fogMix = null;   // (fogMix: the weather's grey, once it is rolled)
   function setLight(l) {
-    if (Math.abs(l - lastLight) < 0.004) return;
+    // outdoors the fog is the zone's colour times the hour's tint (the sky's fogTint: EverQuest's
+    // own blend - a red tint round sunrise and sunset, dark at night), and brightens or dims with
+    // the weather (rain, a lightning flash); indoors it dims with the light
+    const tint = sky?.userData.fogTint, wx = sky ? l / Math.max(0.05, sky.userData.light) : 1;
+    const fc = sky?.userData.fogColor;
+    const key = l + (tint ? tint.r * 3 + tint.g * 5 + tint.b * 7 : 0) + (fc ? fc.r * 11 + fc.g * 13 + fc.b * 17 : 0);
+    if (Math.abs(key - lastKey) < 0.002) return;
+    lastKey = key;
     lastLight = l;
     zone.setLight(l);
     const L = Math.pow(l, 2.2);                    // l is display brightness; colours are linear
     for (const [m, base] of courseMats) m.color.copy(base).multiplyScalar(L);
-    scene.fog.color.copy(fogBase).multiplyScalar(L);
+    const own = sky?.userData.fogColor;            // under a dome: the colour of its horizon
+    if (own) {
+      scene.fog.color.copy(own);
+      if (fogMix) scene.fog.color.lerp(fogMix.grey.clone().multiplyScalar(Math.pow(sky.userData.light, 2.2)), fogMix.amount);
+      scene.fog.color.multiplyScalar(Math.pow(Math.min(1.6, wx), 2.2));
+    } else if (tint) scene.fog.color.copy(fogBase).multiply(tint).multiplyScalar(Math.pow(wx, 2.2));
+    else scene.fog.color.copy(fogBase).multiplyScalar(L);
     scene.background.copy(scene.fog.color);
     hemi.intensity = 1.1 * (0.4 + 0.6 * l);
     ambient.intensity = 0.9 * (0.4 + 0.6 * l);
@@ -167,7 +181,8 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
   }) : null;
   if (weather) {
     weather.dress(scene, fogBase, sky);
-    lastLight = -1;
+    fogMix = weather.fogMix;
+    lastKey = -1;
     setLight((sky ? sky.userData.light : 1) * weather.lightNow);
     window.everkart?.log?.(`[race] weather: ${wx.kind} ${wx.strength.toFixed(2)}`);
   }
@@ -300,7 +315,7 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
   pauseEl.querySelector('[data-act=restart]').onclick = () => { location.search = camp ? '?campaign' : `?track=${trackName}&racer=${racer.code}_${racer.armor}`; };
   pauseEl.querySelector('[data-act=title]').onclick = () => { location.search = '?menu'; };
   pauseEl.querySelector('[data-act=quit]').onclick = () => (window.everkart?.quit ? window.everkart.quit() : window.close());
-  window.__ek = { THREE, renderer, karts, track, player, scene, camera, npcs, zone, sfx, eqfx, cast, decorOnRoad: course.userData.decorOnRoad, road: course.userData.roadDebug, groundAt: (x, y, z) => cast(zone.collider, new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 60)?.point.y ?? null, npcCount: npcs.placed.length, fights: npcs.fights.length };
+  window.__ek = { THREE, renderer, sky, karts, track, player, scene, camera, npcs, zone, sfx, eqfx, cast, decorOnRoad: course.userData.decorOnRoad, road: course.userData.roadDebug, groundAt: (x, y, z) => cast(zone.collider, new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 60)?.point.y ?? null, npcCount: npcs.placed.length, fights: npcs.fights.length };
 
   // debug: what is drawn at a screen pixel (tools: which mesh / material is that?)
   window.__pick = (px, py) => {
