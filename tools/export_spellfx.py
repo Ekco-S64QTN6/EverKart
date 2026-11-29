@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from eqfiles import EQ, eq  # noqa: E402
 OUT = ROOT / "game" / "public" / "spellfx"
 
-# kart items -> the EverQuest spell whose visuals they use
+# kart items (and the adventurers' spells beside the track) -> the EverQuest spell whose visuals they use
 ITEM_SPELLS = {
     "wolf": "Spirit of Wolf",
     "fireball": "Flame Bolt",
@@ -32,6 +32,9 @@ ITEM_SPELLS = {
     "invis": "Invisibility",
     "lightning": "Shock of Lightning",
     "icecomet": "Ice Comet",
+    "heal": "Light Healing",          # a cleric healing the tank; a corpse rezzed
+    "buff": "Courage",                # a party buffing up at its camp
+    "clarity": "Clarity",
 }
 EFFECT_FIELD = 145
 EFF_SIZE, EDD_SIZE = 268, 416

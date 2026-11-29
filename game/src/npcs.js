@@ -1,8 +1,10 @@
 // EverQuest life beside the track. Everything is the zone's own skinned models playing
-// their own EQ animations (stand P01, fidget O01, walk L01 / run L02, attacks C01 / C02):
-//   - creatures spread along the road, the small ones patrolling, giants wandering
-//   - skirmishes: player characters fighting the zone's monsters, casting real spell effects
-//   - fixed landmark scenes from the track file (the spectres on Oasis's tower ...)
+// their own EQ animations (stand P01, fidget O01, sit P02, kneel P05, walk L01 / run L02, attacks
+// C01 / C02, dying D05, cheer S01 / wave S03), doing what EverQuest's players and monsters do:
+//   - creatures along the road, patrolling, wandering, snarling at a kart that comes too close
+//   - camps: parties resting, pulling the zone's monsters, killing them, looting, resting again
+//   - players running through the zone (and the odd train of monsters behind them)
+//   - crowds cheering and waving the karts by; raids, kiters, the zone's named NPCs
 //   - dragons that breathe fire at passing karts
 // Scenery only - karts pass through.
 import * as THREE from 'three';
@@ -16,6 +18,11 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 const cache = {};
 
+// who adventures in a zone when its track names no one (`people`): every classic race
+const DEFAULT_PEOPLE = ['pc_HUM', 'pc_ELF', 'pc_DWM', 'pc_HIF', 'pc_BAM', 'pc_ERM', 'pc_DAF', 'pc_HOM', 'pc_OGM', 'pc_GNF'];
+// how tall each race stands (a human is 6): an ogre towers over a gnome
+const RACE_H = { OGM: 9, OGF: 8.6, TRM: 8.4, TRF: 8, BAM: 7, BAF: 6.6, ERM: 6.2, ERF: 6, HUM: 6, HUF: 5.8, HIM: 6, HIF: 5.8,
+  HAM: 5.8, HAF: 5.6, ELM: 5.4, ELF: 5.2, DAM: 5.6, DAF: 5.4, DWM: 4, DWF: 3.9, HOM: 3.5, HOF: 3.4, GNM: 3.1, GNF: 3 };
 // how each race likes to fight (the weights of each style); every fighter is armed at random for
 // its style from EverQuest's held items (public/items/pools.json: one-handers, two-handers,
 // staves, shields - tools/export_npcs.py ITEM_POOLS)
@@ -87,6 +94,27 @@ const ground = (collider, p, from = 30) => {
   return hit ? hit.point.y : null;
 };
 const faceYaw = (dir) => Math.atan2(-dir.x, -dir.z);       // models face -z
+const turnTo = (s, want, dt, rate = 6) => {                 // turn towards a heading, eased
+  const dy = Math.atan2(Math.sin(want - s.npc.rotation.y), Math.cos(want - s.npc.rotation.y));
+  s.npc.rotation.y += dy * Math.min(1, dt * rate);
+};
+// play one of an actor's clips in place of the one it is playing (a short crossfade): `once` plays
+// it through once, `hold` keeps its last frame (seated, kneeling, lying dead), `back` plays it
+// backwards from its end (getting up: the sit-down clip in reverse). Returns the clip's length.
+function setAct(s, a, { fade = 0.3, once = false, hold = false, speed = 1, back = false } = {}) {
+  if (!a) return 0;
+  if (a === s.cur && !once && !back) { a.timeScale = speed; return a.getClip().duration / speed; }
+  a.reset();
+  a.setLoop(once || back ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+  a.clampWhenFinished = true;                       // (a clip that ran out would leave the bare bind pose)
+  a.timeScale = back ? -speed : speed;
+  s.oneShot = once && !hold;                        // over: back to standing
+  if (back) a.time = a.getClip().duration;
+  a.play();
+  if (s.cur && s.cur !== a) s.cur.crossFadeTo(a, fade, false);
+  s.cur = a;
+  return a.getClip().duration / speed;
+}
 
 export async function placeNpcs(scene, track, collider, zoneFile) {
   const zone = zoneFile.replace('.glb', '');
@@ -123,13 +151,21 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     let attack = STYLE_CLIPS[style].map(act).filter(Boolean);
     if (!attack.length) attack = STYLE_CLIPS.monster.map(act).filter(Boolean);
     if (style === 'monster' && attack.length > 2) attack = attack.slice(0, 2);
+    // a player character's own: sitting to rest, kneeling, cheering, waving (a monster's P02 / S01
+    // are other things)
+    const pc = model.file.startsWith('pc_');
     const s = { height, radius: height * 0.45, npc, mixer, idle: act('P01') || act('O01') || act('P03'), fidget: act('O01'),
-      walk: act('L01') || act('L02'), run: act('L02') || act('L01'), attack, breathClip: act('T06'), style,
+      walk: act('L01') || act('L02'), run: act('L02') || act('L01'), swimClip: act('L09'), attack, breathClip: act('T06'), style,
+      die: act('D05'), sit: pc ? act('P02') : null, kneel: pc ? act('P05') : null, cheer: pc ? act('S01') : null,
+      mourn: pc ? act('S02') : null, wave: pc ? act('S03') : null, cast: ['T05', 'T04', 'T06'].map(act).find(Boolean) || null,
       next: 3 + Math.random() * 6, ...opts };
     // EQ's walk and run cycles cover about this much ground per second at this size
     s.walkSpeed = height * (act('L01') ? 1.4 : 3.2);
     s.runSpeed = height * 3.2;
-    if (s.idle) { s.idle.play(); s.idle.time = Math.random() * s.idle.getClip().duration; s.idle.timeScale = 0.9 + Math.random() * 0.2; }
+    if (s.idle) { s.idle.play(); s.idle.time = Math.random() * s.idle.getClip().duration; s.idle.timeScale = 0.9 + Math.random() * 0.2; s.cur = s.idle; }
+    s.meshes = [];                                     // (drawn only when the camera can see it: update)
+    npc.traverse((o) => { if (o.isMesh) s.meshes.push(o); });
+    s.shown = true;
     placed.push(s);
     return s;
   }
@@ -181,7 +217,8 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
       const at = new THREE.Vector3(spot.x, fy, spot.z);
       if (cast(collider, at.clone().add(new THREE.Vector3(0, 1, 0)), UP, height * 1.05)) continue;
       if (onRoadAt(at.x, at.z, at.y, radius + 2) || tooClose(at, radius)) continue;   // nor on another stretch
-      if (!best || room > best.room) best = { spot: at, room, out: dir, tan };
+      const open = room > out + radius + 30;                        // room to spare: either side will do
+      if (!best || (open && best.open ? Math.random() < 0.5 : room > best.room)) best = { spot: at, room, out: dir, tan, open };
     }
     return best;
   }
@@ -196,12 +233,13 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     // several texture sets (one dragon of each colour): the c-th one wears variants[c]
     const looks = spec.variants ? (await Promise.all(spec.variants.map((v) => loadModel(`${zone}_${spec.model}_v${v}`)))).map((m) => m || model) : [model];
     const radius = spec.height * 0.45;
+    const only = { right: 1, left: -1 }[spec.side] || 0;   // one side of the road only (an island's people: its land side)
     for (let c = 0; c < spec.count; c++, slot++) {
       const base = Math.floor(((slot + 0.5) / total) * track.n);
       for (let tryI = 0; tryI < 40; tryI++) {
         const i = (base + tryI * 7) % track.n;
         const hover = spec.hover || 0;                 // a flyer (fae drake, bat) floats this far up, bobbing
-        const b = beside(i, 3.5 + radius + Math.random() * 5, radius, spec.height + hover);
+        const b = beside(i, 3.5 + radius + Math.random() * 5, radius, spec.height + hover, only);
         if (!b) continue;
         const s = spawn(looks[c % looks.length], spec.height, b.spot.clone().add(new THREE.Vector3(0, hover, 0)), faceYaw(b.out.clone().negate()) + (Math.random() - 0.5) * 0.5,
           { model: spec.model, index: i, breath: spec.breath, cool: 2 + Math.random() * 3, hover, gy: b.spot.y, bob: Math.random() * 6.3 });
@@ -210,10 +248,9 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
           const reach = spec.wander ? 45 : 15 + Math.random() * 45;   // each its own beat, some a long walk
           s.patrol = { a: b.spot.clone().addScaledVector(b.tan, -reach), b: b.spot.clone().addScaledVector(b.tan, reach),
             toB: true, speed: spec.wander ? spec.height * 0.35 : 4 + Math.random() * 2 };
-          s.walk.timeScale = THREE.MathUtils.clamp(s.patrol.speed / s.walkSpeed, 0.4, 2.5);   // no sliding feet
-          s.walk.play();
-          if (s.idle) s.idle.stop();
+          setAct(s, s.walk, { fade: 0, speed: THREE.MathUtils.clamp(s.patrol.speed / s.walkSpeed, 0.4, 2.5) });   // no sliding feet
         }
+        s.snarl = { cool: Math.random() * 4 };            // turns on a kart that comes too close
         break;
       }
     }
@@ -265,67 +302,15 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     feature = { pos: mid, height: featH, lookH: featLook, radius: Math.max(...featPts.map((q) => q.distanceTo(mid))) };
   }
 
-  // --- 3. skirmishes: { count, heroes: [files], heroHeight, foes: [models], foeHeight, at: 'centroid'? }
-  for (const sk of data.skirmishes || []) {
-    const heroes = (await Promise.all(heroFiles(sk.heroes).map((h) => loadModel(h.includes('_') ? h : `${zone}_${h}`)))).filter(Boolean);
-    // the foes: the skirmish's own, and the zone's other creatures of a fighting size (not its
-    // citizens and guards) - every fight along the road a different matchup
-    const foeSpecs = [...sk.foes.map((f) => ({ model: f, height: sk.foeHeight || 7 })),
-      ...(data.npcs || []).filter((n) => n.height >= 2 && n.height <= 10 && !/^(Q|FPM|KAM|KAF|GFM)/.test(n.model) && !sk.foes.includes(n.model))];
-    const foes = (await Promise.all(foeSpecs.map(async (f) => ({ m: await loadModel(`${zone}_${f.model}`), h: f.height })))).filter((f) => f.m);
-    if (!heroes.length || !foes.length) continue;
-    const hh = sk.heroHeight || 6, fh = sk.foeHeight || 7;   // (the spacing of the fights along the road)
-    // a fight: one on one, two adventurers on one creature, or one against two
-    const pair = (center, along) => {
-      const foe0 = foes[Math.floor(Math.random() * foes.length)], fh = foe0.h;
-      const r = Math.random(), nh = r < 0.25 ? 2 : 1, nf = r > 0.8 ? 2 : 1;
-      const gap = (hh + fh) * 0.32, across = new THREE.Vector3(-along.z, 0, along.x);
-      const spots = (n, sg) => Array.from({ length: n }, (_, k) => center.clone().addScaledVector(along, sg * gap)
-        .addScaledVector(across, n > 1 ? (k - 0.5) * (sg < 0 ? hh : fh) * 0.9 : 0));
-      const hs = spots(nh, -1), fs = spots(nf, 1);
-      for (const q of [...hs, ...fs]) q.y = ground(collider, q) ?? center.y;
-      if ([...hs, ...fs].some((q) => onRoadAt(q.x, q.z, q.y, Math.max(hh, fh) * 0.5))) return false;   // a fighter on the road: elsewhere
-      const heroesHere = hs.map((q) => spawn(heroes[Math.floor(Math.random() * heroes.length)], hh * (0.9 + Math.random() * 0.2), q, faceYaw(along), { fighter: true }));
-      const foesHere = fs.map((q) => spawn(foe0.m, fh * (0.9 + Math.random() * 0.2), q, faceYaw(along.clone().negate()), { fighter: true }));
-      for (const f of [...heroesHere, ...foesHere]) {
-        if (!f.attack.length) continue;
-        if (f.idle) f.idle.stop();
-        f.swing = 0;
-        f.attack[Math.floor(Math.random() * f.attack.length)].play().time = Math.random();
-      }
-      for (let k = 0; k < Math.max(nh, nf); k++) fights.push({ hero: heroesHere[k % nh], foe: foesHere[k % nf], cast: 2 + Math.random() * 5 });
-      return true;
-    };
-    if (sk.at === 'centroid') {
-      const c = track.path.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(track.n);
-      c.y = ground(collider, c, 200) ?? c.y;
-      for (let k = 0; k < sk.count; k++) {
-        const ang = (k / sk.count) * Math.PI * 2;
-        const center = c.clone().add(new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).multiplyScalar(sk.count > 1 ? (hh + fh) * 0.9 : 0));
-        pair(center, new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang)));
-      }
-      if (sk.feature && !feature) feature = { pos: c.clone(), height: Math.max(hh, fh) * 2.2 };
-      continue;
-    }
-    const count = Math.min(sk.count, 16);                 // enough to keep the roadside busy, not a parade
-    for (let k = 0; k < count; k++) {
-      const base = Math.floor(((k + 0.3) / count) * track.n);
-      for (let tryI = 0; tryI < 30; tryI++) {
-        const i = (base + tryI * 5) % track.n;
-        const r = Math.max(hh, fh);
-        const b = beside(i, r + Math.random() * 7, r * 1.3, r);
-        if (!b || !pair(b.spot, Math.random() < 0.5 ? b.tan.clone() : b.tan.clone().negate())) continue;
-        if (sk.feature && !feature) feature = { pos: b.spot.clone(), height: Math.max(hh, fh) * 1.6 };
-        break;
-      }
-    }
-  }
-
-  // --- 5. vignettes: what the zone is known for, each one a shot in the race intro.
-  // { kind: 'fight', at, title, heroes: [files], foes: [models], pairs, heroHeight, foeHeight, radius }
-  // { kind: 'kite',  at, title, hero: file, foe: model, foeHeight, radius }   a player running rings round a giant
-  // { kind: 'herd',  at, title, model, count, height, radius }                 creatures wandering about
-  // { kind: 'feature', title }                                                 the track's landmark scene
+  // --- 3. vignettes: what the zone is known for, each one a sight for the race intro (the kinds
+  // and their settings: docs/TRACK_GUIDE.md B3). Heroes default to the zone's `people`.
+  // { kind: 'camp',  along | at, title, count, foes, foeHeight, stand, dead }   a party camping a spawn / resting
+  // { kind: 'fight', along | at, title, heroes, foes, pairs, foeHeight, radius } small camps round a spot
+  // { kind: 'travel', along, span, title, group, count, sow, chase, chasers }    players running through, trains
+  // { kind: 'crowd', along | at, title, count, radius }                          onlookers cheering the karts
+  // { kind: 'kite',  at, title, hero: file, foe: model, foeHeight, radius }       a player running rings round a giant
+  // { kind: 'herd',  at, title, model, count, height, radius }                   creatures wandering about
+  // { kind: 'feature', title }                                                   the track's landmark scene
   const shots = [];
   const fileOf = (m) => (m.startsWith('pc_') ? m : `${zone}_${m}`);
   // (searching down from just above the track's highest point: zones have invisible ceilings)
@@ -344,16 +329,424 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     }
     return offRoad ? null : c.clone();
   };
+  // --- the adventurers: who they are, how tall, and their errands. Each one works down a list of
+  // jobs: ['sit'] sit down to rest, ['up'] get up, ['idle'], ['go', point, run], ['face', point],
+  // ['fight', foe] (till ['stop']), ['hit', foe] one blow, ['cast', target, spell], ['kneel', seconds]
+  // (looting a corpse), ['cheer'], ['wait', seconds], ['rise'] (rezzed: up off the ground), ['call', fn]
+  const people = (list) => heroFiles(list?.length ? list : data.people?.length ? data.people : DEFAULT_PEOPLE);
+  const loadHeroes = async (list) => (await Promise.all(people(list).map((h) => loadModel(fileOf(h))))).filter(Boolean);
+  const heightOf = (m, dflt = 6) => (m.file.startsWith('pc_') ? RACE_H[m.file.slice(3, 6)] ?? 6 : dflt) * (0.94 + Math.random() * 0.12);
+  // away from the road: from the nearest stretch to the spot
+  const awayFrom = (p) => {
+    let j = 0;
+    for (let q = 1; q < track.n; q++) if (track.path[q].distanceToSquared(p) < track.path[j].distanceToSquared(p)) j = q;
+    const d = p.clone().sub(track.path[j]).setY(0);
+    return d.lengthSq() > 1e-4 ? d.normalize() : new THREE.Vector3(1, 0, 0);
+  };
+  const clearRun = (a, b, y0, margin = 3) => {       // on the ground the whole way, off the road, nothing in between
+    const d = b.clone().sub(a).setY(0), L = d.length();
+    if (L < 0.5) return true;
+    if (cast(collider, a.clone().add(new THREE.Vector3(0, 3, 0)), d.clone().normalize(), L)) return false;
+    for (let u = 0.25; u < 1; u += 0.25) {
+      const q = a.clone().addScaledVector(d, u), y = groundAt(q.x, q.z, y0 + 15);
+      if (y === null || Math.abs(y - y0) > 8 || onRoadAt(q.x, q.z, y, margin)) return false;
+    }
+    return true;
+  };
+  function goTo(s, to, run) {
+    const clip = run ? s.run || s.walk : s.walk || s.run;
+    const pace = clip === s.run ? s.runSpeed : s.walkSpeed;           // the clip's own speed at timeScale 1
+    const speed = run ? Math.min(pace, 24) : Math.min(pace * 0.8, 9);
+    s.go = { to: to.clone(), speed };
+    s.faceAt = null;
+    setAct(s, clip, { speed: THREE.MathUtils.clamp(speed / pace, 0.4, 2.5), fade: 0.2 });
+  }
+  function stepGo(s, dt) {
+    const G = s.go, d = G.to.clone().sub(s.npc.position).setY(0), L = d.length(), step = G.speed * dt;
+    if (L <= step) { s.npc.position.copy(G.to); s.go = null; setAct(s, s.idle, { fade: 0.2 }); return; }   // there: stands (its next job may sit it, fight ...)
+    d.divideScalar(L);
+    const x = s.npc.position.x + d.x * step, z = s.npc.position.z + d.z * step;
+    s.npc.position.set(x, groundAt(x, z, s.npc.position.y + 12) ?? s.npc.position.y, z);
+    turnTo(s, faceYaw(d), dt, 8);
+  }
+  const spells = [];                                   // cast now, shown in update (where the effects are)
+  function runJob(s, j) {
+    switch (j[0]) {
+      case 'sit': if (s.sit) { s.busy = setAct(s, s.sit, { once: true, hold: true }); s.seated = true; } else setAct(s, s.idle); break;
+      case 'up': if (s.seated) s.busy = setAct(s, s.sit, { back: true, speed: 1.5 }); s.seated = false; break;
+      case 'idle': setAct(s, s.idle); break;
+      case 'go': goTo(s, j[1], j[2]); break;
+      case 'face': s.faceAt = j[1].clone(); s.busy = 0.4; break;
+      case 'fight': s.fighting = j[1]; s.swing = 0; break;
+      case 'stop': s.fighting = null; setAct(s, s.idle); break;
+      case 'hit': s.faceAt = j[1].npc.position.clone(); s.busy = 0.8 * setAct(s, s.attack[0], { once: true }); break;
+      case 'cast': s.faceAt = j[1].npc.position.clone(); s.busy = Math.max(1.2, setAct(s, s.cast || s.attack[0], { once: true })); spells.push({ kind: j[2], from: s, to: j[1] }); break;
+      case 'kneel': if (s.kneel) { s.busy = setAct(s, s.kneel, { once: true, hold: true }) + j[1]; s.jobs.unshift(['unkneel']); } break;
+      case 'unkneel': s.busy = setAct(s, s.kneel, { back: true, speed: 1.3 }); break;
+      case 'cheer': s.busy = setAct(s, s.cheer, { once: true }); break;
+      case 'wait': s.busy = j[1]; break;
+      case 'rise': s.busy = setAct(s, s.die, { back: true, speed: 0.9 }); s.dead = false; break;
+      case 'call': j[1](); break;
+    }
+  }
+  function die(s) {
+    s.fighting = null; s.jobs = []; s.go = null; s.dead = true; s.deadT = 0;
+    if (!setAct(s, s.die, { once: true, hold: true, fade: 0.15 })) s.topple = 0;   // no death of its own: it keels over
+  }
+  function pop(s, at, yaw) {                           // a monster spawns (EverQuest's "pop")
+    s.npc.position.copy(at); s.npc.rotation.set(0, yaw, 0); s.npc.visible = true;
+    s.dead = false; s.topple = undefined;
+    setAct(s, s.idle, { fade: 0 });
+  }
+  function memberStep(s, dt) {
+    if (s.go) { stepGo(s, dt); return; }
+    if (s.dead) {
+      if (s.topple !== undefined && s.topple < 1) { s.topple = Math.min(1, s.topple + dt * 2.5); s.npc.rotation.z = (-Math.PI / 2) * s.topple * s.topple; }
+      return;
+    }
+    const at = s.fighting ? s.fighting.npc.position : s.faceAt;
+    if (at) { const d = at.clone().sub(s.npc.position).setY(0); if (d.lengthSq() > 0.25) turnTo(s, faceYaw(d.normalize()), dt, 5); }
+    if (s.busy > 0) { s.busy -= dt; return; }
+    if (s.fighting && s.attack.length && (s.swing -= dt) <= 0) {      // alternate its attacks
+      s.swing = 1.5 + Math.random() * 2;
+      setAct(s, s.attack[s.attack.indexOf(s.cur) === 0 && s.attack.length > 1 ? 1 : 0], { fade: 0.2 });
+    }
+    while (!(s.busy > 0) && !s.go && s.jobs.length) runJob(s, s.jobs.shift());
+    if (!(s.busy > 0) && !s.go && !s.jobs.length && s.oneShot && !s.fighting) setAct(s, s.idle);
+  }
+
+  // a party camping a spawn, as EverQuest is played: they sit and rest (casters buffing), the
+  // puller runs out to the monster where it stands, hits it and runs back with it at his heels; the
+  // party gets up and kills it (the melee round it, the casters casting, the tank healed); one
+  // kneels to loot the corpse; they sit again; the corpse rots away and the monster pops again.
+  // No foes: a party resting (a raid at the zone-in buffing up; `dead` of them corpses the
+  // clerics rez, who get up and sit down to rest).
+  const camps = [];
+  async function placeCamp(v, c) {
+    const heroes = await loadHeroes(v.heroes);
+    const foes = (await Promise.all((v.foes || []).map((f) => loadModel(fileOf(f))))).filter(Boolean);
+    if (!heroes.length) return null;
+    const n = v.count || 4, hh = v.heroHeight || 6, fh = v.foeHeight || 7, small = n <= 2;
+    const away = awayFrom(c);
+    // the seats: a ring round the camp (a raid: rings)
+    const seats = [];
+    for (let k = 0; seats.length < n && k < 10; k++) {
+      const r = n <= 6 ? 1.2 + n * 0.55 : 4 + Math.floor(k / 2) * 4.5;
+      const m = n <= 6 ? n : Math.max(4, Math.floor((2 * Math.PI * r) / 3.6));
+      const a0 = Math.random() * Math.PI * 2;
+      for (let j = 0; j < m && seats.length < n; j++) {
+        const a = a0 + (j / m) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+        const q = c.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
+        q.y = groundAt(q.x, q.z, c.y + 15);
+        if (q.y === null || Math.abs(q.y - c.y) > 6 || onRoadAt(q.x, q.z, q.y, 2) || seats.some((o) => o.distanceTo(q) < 2.6)) continue;
+        seats.push(q);
+      }
+    }
+    if (seats.length < Math.min(n, 2)) return null;
+    const ringR = Math.max(...seats.map((q) => q.distanceTo(c)));
+    // the fight: the tank at the ring's edge towards the spawn, the monster before him; the spawn
+    // itself a run away from the road (or no run: it pops where they fight)
+    let foe = null, home = null, dir = null, tankAt = null, foeAt = null, gap = 0;
+    if (foes.length) {
+      const fm = foes[Math.floor(Math.random() * foes.length)];
+      gap = (hh + fh) * 0.34;
+      // the pull runs along the road (a racer sees the chase and the fight), else away from it
+      const along = Math.atan2(away.x, -away.z) + (Math.random() < 0.5 ? 0 : Math.PI);
+      const tries = [0, Math.PI, 0.35, -0.35, Math.PI + 0.35, Math.PI - 0.35].map((d) => along + d)
+        .concat(Array.from({ length: 8 }, () => Math.atan2(away.z, away.x) + (Math.random() - 0.5) * 2.6));
+      for (let k = 0; k < tries.length && !foeAt; k++) {
+        const a = tries[k];
+        const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+        const t = c.clone().addScaledVector(d, ringR + 1.5), f = t.clone().addScaledVector(d, gap);
+        t.y = groundAt(t.x, t.z, c.y + 15); f.y = groundAt(f.x, f.z, c.y + 15);
+        if (t.y === null || f.y === null || Math.abs(f.y - c.y) > 6 || onRoadAt(f.x, f.z, f.y, fh * 0.8) || !clearRun(c, f, c.y)) continue;
+        [dir, tankAt, foeAt] = [d, t, f];
+        const D = (small ? 18 : 26) + fh * 1.5 + Math.random() * 12, h = f.clone().addScaledVector(d, D);
+        h.y = groundAt(h.x, h.z, c.y + 20);
+        if (h.y !== null && Math.abs(h.y - c.y) < 10 && clearRun(f, h, f.y)) home = h;
+      }
+      if (foeAt) foe = spawn(fm, fh * (0.92 + Math.random() * 0.16), (home ?? foeAt).clone(), faceYaw(dir.clone().negate()), { fighter: true, jobs: [] });
+    }
+    const C = { c, seats, heroes: [], foe, home, foeAt, tankAt, dir, gap, small, phase: 'rest', t: 0, title: v.title,
+      buffT: 2 + Math.random() * 4, rezT: 3 + Math.random() * 4, spellT: 2 };
+    const fighting = foe && Math.random() < 0.6;           // as the race starts: some fighting, some resting
+    seats.forEach((q, k) => {
+      const m = heroes[k % heroes.length];
+      const s = spawn(m, heightOf(m, hh), q.clone(), faceYaw(c.clone().sub(q).setY(0).normalize()), { fighter: true, jobs: [] });
+      s.seat = q;
+      C.heroes.push(s);
+    });
+    C.puller = C.heroes.find((s) => s.style !== 'caster') || C.heroes[0];
+    C.casters = C.heroes.filter((s) => s.style === 'caster');
+    const spot = (s, k) => {                               // where each one fights: the melee round the monster, the casters where they are
+      if (s === C.puller) return tankAt;
+      if (s.style === 'caster') return s.seat;
+      const a = Math.atan2(-dir.z, -dir.x) + (k % 2 ? 1 : -1) * (0.7 + 0.5 * Math.floor(k / 2));
+      const q = foeAt.clone().add(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(gap));
+      q.y = groundAt(q.x, q.z, foeAt.y + 10) ?? foeAt.y;
+      return onRoadAt(q.x, q.z, q.y, 2) || !clearRun(s.seat, q, s.seat.y) ? s.seat : q;
+    };
+    C.heroes.forEach((s, k) => { s.fightAt = foe ? spot(s, k) : s.seat; });
+    if (fighting) {                                        // in the middle of a fight
+      foe.npc.position.copy(foeAt); foe.fighting = C.puller;
+      for (const s of C.heroes) { s.npc.position.copy(s.fightAt); s.fighting = foe; s.swing = Math.random() * 2; setAct(s, s.attack[0], { fade: 0 }); }
+      setAct(foe, foe.attack[0], { fade: 0 });
+      C.phase = 'fight'; C.t = 3 + Math.random() * 10;
+    } else {                                               // resting: seated (the puller on watch)
+      const dead = Math.min(v.dead || 0, C.heroes.length - 1);
+      C.heroes.forEach((s, k) => {
+        if (k < dead && s !== C.puller && s.style !== 'caster' && s.die) {   // corpses (the raid wiped at the zone-in)
+          setAct(s, s.die, { once: true, hold: true, fade: 0 }); s.die.time = s.die.getClip().duration; s.dead = true;
+        } else if (s === C.puller && foe || Math.random() < (v.stand ?? 0)) setAct(s, s.idle, { fade: 0 });
+        else if (s.sit) { setAct(s, s.sit, { once: true, hold: true, fade: 0 }); s.sit.time = s.sit.getClip().duration; s.seated = true; }
+      });
+      if (foe && home) C.puller.faceAt = home.clone();
+      C.t = 1 + Math.random() * 8;
+    }
+    camps.push(C);
+    return C;
+  }
+  function campPull(C) {
+    const F = C.foe, P = C.puller, others = C.heroes.filter((s) => s !== P && !s.dead);
+    pop(F, C.home ?? C.foeAt, faceYaw(C.dir.clone().negate()));
+    C.phase = 'pull'; C.t = 40;                            // (a pull that never ends: everyone back to their places)
+    const engage = () => {
+      C.phase = 'fight'; C.t = (C.small ? 8 : 10) + Math.random() * 6;
+      P.jobs.push(['fight', F]);
+      others.forEach((s, k) => s.jobs.push(['wait', 0.3 + k * 0.4], ...(s.fightAt === s.seat ? [] : [['go', s.fightAt, false]]), ['fight', F]));
+    };
+    const ready = () => others.forEach((s, k) => s.jobs.push(['wait', k * 0.3], ['up'], ['idle'], ['face', C.foeAt]));
+    if (C.home) {
+      const reach = C.home.clone().addScaledVector(C.dir, -C.gap);
+      P.jobs.push(['up'], ['go', reach, true], ['hit', F], ['call', () => { F.jobs.push(['wait', 0.4], ['go', C.foeAt, true], ['fight', P]); ready(); }],
+        ['go', C.tankAt, true], ['face', C.foeAt], ['call', engage]);
+    } else {
+      ready();
+      P.jobs.push(['up'], ['go', C.tankAt, false], ['call', () => { F.jobs.push(['fight', P]); engage(); }]);
+    }
+  }
+  function campKill(C) {
+    const F = C.foe;
+    die(F);
+    C.phase = 'rest'; C.t = (C.small ? 4 : 7) + Math.random() * 5;
+    const alive = C.heroes.filter((s) => !s.dead);
+    const looter = alive[Math.floor(Math.random() * alive.length)];
+    const cheer = Math.random() < 0.5 ? alive[Math.floor(Math.random() * alive.length)] : null;
+    for (const s of alive) {
+      s.jobs = [['stop']];
+      if (s === cheer && s !== looter) s.jobs.push(['cheer']);
+      if (s === looter) {
+        const by = F.npc.position.clone().addScaledVector(C.dir, -C.gap * 0.45);
+        by.y = groundAt(by.x, by.z, F.npc.position.y + 10) ?? F.npc.position.y;
+        s.jobs.push(['wait', 0.8], ['go', by, false], ['face', F.npc.position], ['kneel', 2], ['idle']);
+      }
+      s.jobs.push(['wait', 0.3 + Math.random()], ['go', s.seat, false]);
+      if (s === C.puller && C.home) s.jobs.push(['face', C.home], ['idle']);   // the puller watches the spawn
+      else s.jobs.push(['face', C.c], ['sit']);
+    }
+  }
+  function campStep(C, dt) {
+    C.t -= dt;
+    const F = C.foe, free = (s) => !s.go && !(s.busy > 0) && !s.jobs.length && !s.dead;
+    if (C.phase === 'rest') {
+      if (F?.dead) {                                       // the corpse rots away
+        F.deadT += dt;
+        if (F.deadT > 7) F.npc.position.y -= dt * F.height * 0.15;
+        if (F.deadT > 10) F.npc.visible = false;
+      }
+      if ((C.buffT -= dt) <= 0) {                          // a caster gets up and buffs someone
+        C.buffT = (C.foe ? 6 : 3) + Math.random() * 5;
+        const by = C.casters.filter(free), to = C.heroes.filter((s) => !s.dead);
+        if (by.length && to.length > 1) {
+          const s = by[Math.floor(Math.random() * by.length)], t = to.filter((o) => o !== s)[Math.floor(Math.random() * (to.length - 1))];
+          s.jobs.push(['up'], ['idle'], ['cast', t, Math.random() < 0.6 ? 'buff' : 'clarity'], ['face', C.c], ['sit']);
+        }
+      }
+      const dead = C.heroes.filter((s) => s.dead === true);   // (not one a cleric is already rezzing)
+      if (dead.length && (C.rezT -= dt) <= 0) {           // a cleric rezzes a corpse: it gets up and sits to rest
+        C.rezT = 10 + Math.random() * 8;
+        const cl = C.casters.find(free), d = dead[0];
+        if (cl) {
+          const by = d.npc.position.clone().addScaledVector(cl.seat.clone().sub(d.npc.position).setY(0).normalize(), 3);
+          by.y = groundAt(by.x, by.z, d.npc.position.y + 10) ?? d.npc.position.y;
+          d.dead = 'rez';
+          cl.jobs.push(['up'], ['go', by, false], ['cast', d, 'heal'], ['cast', d, 'heal'],
+            ['call', () => { d.dead = false; d.jobs.push(['rise'], ['idle'], ['wait', 1.5], ['face', C.c], ['sit']); }],
+            ['wait', 1], ['go', cl.seat, false], ['face', C.c], ['sit']);
+        }
+      }
+      if (F && C.t <= 0 && (!F.dead || F.deadT > 10.5) && C.heroes.every((s) => s.dead || free(s))) campPull(C);
+    } else if (C.phase === 'fight') {
+      if ((C.spellT -= dt) <= 0) {                         // the casters' spells: nukes at the monster, heals on the tank
+        C.spellT = 1.5 + Math.random() * 2.5;
+        const s = C.casters.length ? C.casters[Math.floor(Math.random() * C.casters.length)] : C.heroes[Math.floor(Math.random() * C.heroes.length)];
+        if (s.fighting) {
+          const heal = C.casters.length && Math.random() < 0.3;
+          spells.push({ kind: heal ? 'heal' : ['fireball', 'lightning', 'snare'][Math.floor(Math.random() * 3)], from: s, to: heal ? C.puller : F });
+        }
+      }
+      if (C.t <= 0) campKill(C);
+    } else if (C.t <= 0) {                                 // a pull gone wrong: back to the start of it
+      for (const s of C.heroes) { s.jobs = []; s.go = null; s.fighting = null; s.busy = 0; if (!s.dead) { s.npc.position.copy(s.seat); setAct(s, s.idle, { fade: 0 }); s.seated = false; s.jobs.push(['sit']); } }
+      die(F); F.deadT = 11; F.npc.visible = false;
+      C.phase = 'rest'; C.t = 4;
+    }
+  }
+
+  // onlookers: they turn to watch the karts go by and cheer or wave them past
+  function placeFans(list, at, n, spread, facing) {
+    return list.length ? Array.from({ length: n }, () => {
+      for (let k = 0; k < 12; k++) {
+        const q = near(at, spread, undefined, true);
+        if (!q || tooClose(q, 1)) continue;
+        const m = list[Math.floor(Math.random() * list.length)];
+        const s = spawn(m, heightOf(m), q, facing(q) + (Math.random() - 0.5) * 0.6, { crowd: true, unarmed: true });
+        s.radius = s.height * 0.2;
+        s.fan = { cool: Math.random() * 3, home: s.npc.rotation.y };
+        return s;
+      }
+      return null;
+    }).filter(Boolean) : [];
+  }
+  function fanStep(s, dt, karts) {
+    const F = s.fan;
+    let near = null, nd = 75 * 75;
+    for (const k of karts) { const d = k.pos.distanceToSquared(s.npc.position); if (d < nd) { nd = d; near = k; } }
+    F.cool -= dt;
+    if (s.busy > 0 && (s.busy -= dt) <= 0) setAct(s, s.idle, { fade: 0.4 });
+    if (near) {
+      turnTo(s, faceYaw(near.pos.clone().sub(s.npc.position).setY(0).normalize()), dt, 3);
+      if (F.cool <= 0 && nd < 45 * 45 && !(s.busy > 0)) {
+        s.busy = setAct(s, Math.random() < 0.55 ? s.cheer : s.wave, { once: true, fade: 0.2 });
+        F.cool = 2.5 + Math.random() * 4;
+      }
+    } else turnTo(s, F.home, dt, 1.5);
+  }
+
+  // players running through the zone beside the road (to a dungeon, a city, the boat): a group
+  // in single file behind its leader, some under Spirit of the Wolf; `chase`: a train of the
+  // zone's monsters on their heels. They run the stretch, leave it (zone), and come round again.
+  const trips = [];
+  async function placeTravel(v) {
+    const heroes = await loadHeroes(v.heroes);
+    const chasers = (await Promise.all((v.chase || []).map((f) => loadModel(fileOf(f))))).filter(Boolean);
+    if (!heroes.length) return null;
+    const span = Math.max(20, Math.floor((v.span ?? 0.12) * track.n));
+    const UP3 = new THREE.Vector3(0, 3, 0);
+    // the longest run of open ground beside the road from path point i0, `off` beyond its edge
+    const laneFrom = (i0, off) => {
+      let best = null;
+      for (const sg of v.side ? [{ right: 1, left: -1 }[v.side]] : [1, -1]) {
+        let run = [], prev = null;
+        const flush = () => { if (run.length > (best?.pts.length ?? 1)) best = { pts: run, sg }; run = []; prev = null; };
+        for (let k = 0; k <= span; k += 2) {
+          if (track.open && (i0 + k < 0 || i0 + k >= track.n)) break;
+          const i = track.idx(i0 + k), p = track.path[i], tan = track.tangent(i), side = new THREE.Vector3(-tan.z, 0, tan.x);
+          const d = roadEdge(i, sg) + 6 + off;
+          const x = p.x + side.x * d * sg, z = p.z + side.z * d * sg, y = groundAt(x, z, p.y + 20);
+          const q = y === null ? null : new THREE.Vector3(x, y, z);
+          let ok = q && Math.abs(y - p.y) < 30 && !onRoadAt(x, z, y, 2);
+          if (ok && prev) {
+            const step = q.clone().sub(prev), L = step.length();
+            ok = L > 0.5 && L < 30 && Math.abs(y - prev.y) < 4 && step.setY(0).normalize().dot(tan) > 0.3 && !cast(collider, prev.clone().add(UP3), step, L);
+          }
+          if (!ok) { flush(); continue; }
+          run.push(q); prev = q;
+        }
+        flush();
+      }
+      if (!best) return null;
+      const cum = [0];
+      for (let k = 1; k < best.pts.length; k++) cum.push(cum[k - 1] + best.pts[k].distanceTo(best.pts[k - 1]));
+      return { pts: best.pts, cum, len: cum.at(-1) };
+    };
+    // its stretch, or the nearest one round the lap with open ground enough (a city's streets, a
+    // temple's halls: further on, or nearer the road)
+    let lane = null;
+    for (let m = 0; m < 15 && !(lane?.len >= 150); m++) {
+      const at = (v.along ?? 0) + (m % 2 ? 1 : -1) * Math.ceil(m / 2) * 0.06;
+      for (const off of [v.out ?? 6, 2]) {
+        const L = laneFrom(Math.floor((((at % 1) + 1) % 1) * track.n), off);
+        if (L && L.len > (lane?.len ?? 0)) lane = L;
+        if (lane?.len >= 150) break;
+      }
+    }
+    if (!lane || lane.len < 150) { console.warn(`vignette "${v.title}": no open ground to run beside the road`); return null; }
+    const n = v.count || 2, size = v.group || 3;
+    for (let g = 0; g < n; g++) {
+      const dir = v.dir ?? (g % 2 ? -1 : 1);
+      const G = { lane, dir, u: (lane.len * (g + 0.5)) / n, speed: (v.sow ?? 0.5) > Math.random() ? 27 : 19, members: [], sowT: Math.random() * 4 };
+      G.sow = G.speed > 20;
+      const crew = [...Array.from({ length: size }, () => heroes[Math.floor(Math.random() * heroes.length)]),
+        ...(chasers.length ? Array.from({ length: v.chasers || 4 }, () => chasers[Math.floor(Math.random() * chasers.length)]) : [])];
+      crew.forEach((m, k) => {
+        const foe = k >= size;
+        const s = spawn(m, foe ? (v.chaseHeight || 7) * (0.9 + Math.random() * 0.2) : heightOf(m), lane.pts[0].clone(), 0, { fixed: true, trip: G });   // (EverQuest's players run with weapons in hand)
+        const back = foe ? size * 5.5 + 6 + (k - size) * ((v.chaseHeight || 7) * 0.8 + 3) : k * 5.5;
+        G.members.push({ s, back, side: (k % 2 ? 1 : -1) * (k ? 1.2 : 0) });
+        const clip = s.run || s.walk, pace = clip === s.run ? s.runSpeed : s.walkSpeed;
+        setAct(s, clip, { fade: 0, speed: THREE.MathUtils.clamp(G.speed / pace, 0.5, 2.5) });
+      });
+      trips.push(G);
+    }
+    return lane.pts[Math.floor(lane.pts.length / 2)];
+  }
+  function laneAt(L, d) {
+    let k = 1;
+    while (k < L.cum.length - 1 && L.cum[k] < d) k++;
+    const u = THREE.MathUtils.clamp((d - L.cum[k - 1]) / ((L.cum[k] - L.cum[k - 1]) || 1), 0, 1);
+    return { p: L.pts[k - 1].clone().lerp(L.pts[k], u), fwd: L.pts[k].clone().sub(L.pts[k - 1]).setY(0).normalize() };
+  }
+  function tripStep(G, dt, karts) {
+    const L = G.lane, tail = Math.max(...G.members.map((m) => m.back));
+    if (G.away) {                                          // gone (zoned): back at the start when no one is looking
+      const start = G.dir > 0 ? L.pts[0] : L.pts.at(-1);
+      if (karts.some((k) => k.pos.distanceTo(start) < 200)) return;
+      G.away = false; G.u = G.dir > 0 ? 0 : L.len; G.sowT = 0;
+    }
+    G.u += G.dir * G.speed * dt;
+    if (G.dir > 0 ? G.u - tail > L.len : G.u + tail < 0) { G.away = true; for (const m of G.members) m.s.npc.visible = false; return; }
+    for (const m of G.members) {
+      const d = G.u - G.dir * m.back;
+      m.s.npc.visible = d >= 0 && d <= L.len;
+      if (!m.s.npc.visible) continue;
+      const { p, fwd } = laneAt(L, d), f = fwd.multiplyScalar(G.dir);
+      m.s.npc.position.copy(p).add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(m.side));
+      m.s.npc.rotation.y = faceYaw(f);
+    }
+    if (G.sow && (G.sowT -= dt) <= 0) {                    // Spirit of the Wolf: the leader re-casts it on the run
+      G.sowT = 10 + Math.random() * 6;
+      const lead = G.members[0].s;
+      if (lead.npc.visible) spells.push({ kind: 'wolf', from: lead, to: lead, on: true });
+    }
+  }
+
+  // each scene a sight the intro's flyover can pass, ranked by its place in the track's list
+  // (`intro: false`: not in it; travellers only when asked - they may be anywhere on their stretch)
+  let curV = null;
+  const sights = [];                                   // every scene (tools/scene_shots.mjs looks at each)
+  const shot = (o) => {
+    const F = { rank: (data.vignettes || []).indexOf(curV), ...o };
+    sights.push(F);
+    if (curV?.intro ?? curV?.kind !== 'travel') shots.push(F);
+  };
   for (const v of data.vignettes || []) {
+    curV = v;
+    if (v.kind === 'travel') {
+      const at = await placeTravel(v);
+      if (at) shot({ pos: at, height: 8, radius: 20, title: v.title });
+      continue;
+    }
     if (v.kind === 'wade') { await placeWaders(v); continue; }
+    if (v.kind === 'swim') { await placeSwimmers(v); continue; }
     if (v.kind === 'ship') { await placeShip(v); continue; }
     if (v.kind === 'named') {                          // a named NPC from the scenes, by name
       const nm = named.find((q) => q.name === v.name);
-      if (nm) shots.push({ pos: nm.pos.clone(), height: nm.height, lookH: nm.height * 0.6, radius: 0, actor: nm.actor, title: v.title });
+      if (nm) shot({ pos: nm.pos.clone(), height: nm.height, lookH: nm.height * 0.6, radius: 0, actor: nm.actor, title: v.title });
       continue;
     }
     if (v.kind === 'feature') {
-      if (feature) shots.push({ pos: feature.pos.clone(), height: feature.radius ? feature.lookH / 0.6 : feature.height, lookH: feature.lookH, radius: feature.radius || 0, around: !!feature.radius, actor: feature.actor, title: v.title });
+      if (feature) shot({ pos: feature.pos.clone(), height: feature.radius ? feature.lookH / 0.6 : feature.height, lookH: feature.lookH, radius: feature.radius || 0, around: !!feature.radius, actor: feature.actor, title: v.title });
       continue;
     }
     const R = v.radius ?? 20;
@@ -367,7 +760,8 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
       for (const k of [1, 0.6, 0.35]) {
         for (let tryI = 0; tryI < 40 && !c; tryI++) {
           const i = (Math.floor(v.along * track.n) + tryI * 6) % track.n;
-          const b = beside(i, (R * 0.6 + size * 0.5) * k, (R * 0.5 + size * 0.4) * k, size * k);
+          const rad = (R * 0.5 + size * 0.4) * k;      // (its centre far enough out that all of it is off the road)
+          const b = beside(i, rad + 3, rad, size * k);
           if (b) c = b.spot.clone();
         }
       }
@@ -375,35 +769,24 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     if (!c) { console.warn(`vignette "${v.title}": no place found`); continue; }
     let height = 6;
     if (v.kind === 'fight') {
-      const heroes = (await Promise.all(heroFiles(v.heroes).map((h) => loadModel(fileOf(h))))).filter(Boolean);
-      const foes = (await Promise.all(v.foes.map((f) => loadModel(fileOf(f))))).filter(Boolean);
-      if (!heroes.length || !foes.length) continue;
-      const hh = v.heroHeight || 6, fh = v.foeHeight || 7;
-      height = Math.max(hh, fh);
+      // small camps round the spot: one or two adventurers each, pulling the zone's monsters
+      // (`foes`), killing them, looting and resting
+      height = Math.max(v.heroHeight || 6, v.foeHeight || 7);
+      let first = null;
       for (let k = 0; k < (v.pairs || 3); k++) {
-        // each pair off the road (both fighters): a few tries round the centre, else no pair
-        const along = new THREE.Vector3(Math.cos(k * 2.4), 0, Math.sin(k * 2.4));
-        const gap = (hh + fh) * 0.32;
-        let a = null, b = null;
-        for (let tryK = 0; tryK < 12 && !a; tryK++) {
+        for (let tryK = 0; tryK < 8; tryK++) {
           const at = k === 0 && tryK === 0 ? c.clone() : near(c, R, undefined, true);
-          if (!at) continue;
-          const pa = at.clone().addScaledVector(along, -gap), pb = at.clone().addScaledVector(along, gap);
-          for (const q of [pa, pb]) q.y = groundAt(q.x, q.z, at.y + 20) ?? at.y;
-          if (![pa, pb].some((q) => onRoadAt(q.x, q.z, q.y, height * 0.5))) [a, b] = [pa, pb];
+          if (at && !tooClose(at, 4) && await placeCamp({ ...v, count: Math.random() < 0.6 ? 1 : 2 }, at)) { first ??= at; break; }
         }
-        if (!a) continue;
-        const hero = spawn(heroes[k % heroes.length], hh * (0.92 + Math.random() * 0.16), a, faceYaw(along), { fighter: true });
-        const foe = spawn(foes[k % foes.length], fh * (0.92 + Math.random() * 0.16), b, faceYaw(along.clone().negate()), { fighter: true });
-        for (const f of [hero, foe]) {
-          if (!f.attack.length) continue;
-          if (f.idle) f.idle.stop();
-          f.swing = Math.random();
-          f.attack[0].play();
-          f.attack[0].time = Math.random();
-        }
-        fights.push({ hero, foe, cast: 1 + Math.random() * 3 });
       }
+      if (!first) { console.warn(`vignette "${v.title}": no room for its camps`); continue; }
+    } else if (v.kind === 'camp') {
+      height = Math.max(v.heroHeight || 6, v.foeHeight || 0);
+      if (!await placeCamp(v, c)) { console.warn(`vignette "${v.title}": no room for its camp`); continue; }
+    } else if (v.kind === 'crowd') {
+      const list = await loadHeroes(v.heroes);
+      const toward = awayFrom(c).negate();
+      placeFans(list, c, v.count || 8, R, () => faceYaw(toward));
     } else if (v.kind === 'kite') {
       const hm = await loadModel(fileOf(v.hero)), fm = await loadModel(fileOf(v.foe));
       if (!hm || !fm) continue;
@@ -429,7 +812,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     } else if (v.kind === 'raid') {
       // a raid: a ring of player characters round a big monster, the melee close in, the casters
       // further back casting; the monster turns on them and breathes on them now and then
-      const heroes = (await Promise.all(heroFiles(v.heroes).map((h) => loadModel(fileOf(h))))).filter(Boolean);
+      const heroes = await loadHeroes(v.heroes);
       const fm = (v.foeVariant !== undefined && await loadModel(`${zone}_${v.foe}_v${v.foeVariant}`)) || await loadModel(fileOf(v.foe));
       if (!heroes.length || !fm) continue;
       const fh = v.foeHeight || 40, hh = v.heroHeight || 6.5;
@@ -511,17 +894,18 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         s2.roam = { c, R, target: null, wait: Math.random() * 3 };
       }
     }
-    shots.push({ pos: c, height, radius: v.kind === 'raid' ? R * 1.4 : R, title: v.title, follow: v.kind === 'kite' ? placed.slice(-2) : null });
+    shot({ pos: c, height, radius: v.kind === 'raid' ? R * 1.4 : R, title: v.title, follow: v.kind === 'kite' ? placed.slice(-2) : null });
   }
   if (!shots.length && feature) shots.push({ pos: feature.pos.clone(), height: feature.height, radius: 0, actor: feature.actor });
 
-  // { kind: 'wade', title, models, count, height, water, depth, swim }: the zone's people standing in
-  // the sea beside the course, `depth` of them under the water (0.5: waist deep), watching the race
-  // - each turns to the karts going by; `swim` of them wade slowly along the shore
+  // { kind: 'wade', title, models, count, height, water, depth, swim }: the zone's people of the sea
+  // (mermaids) at its surface beside the course, `depth` of them under the water (0.5: waist deep),
+  // watching the race - each turns to the karts going by; `swim` of them move slowly along the shore.
+  // `water`: the sea's surface (default: the track's `sea`)
   async function placeWaders(v) {
     const looks = (await Promise.all(v.models.map((m) => loadModel(fileOf(m))))).filter(Boolean);
     if (!looks.length) return;
-    const H = v.height || 6, sink = H * (v.depth ?? 0.5), water = v.water;
+    const H = v.height || 6, sink = H * (v.depth ?? 0.5), water = v.water ?? data.sea;
     let first = null;
     const group = v.group || 3;                          // a few together at each spot, watching
     for (let k = 0; k < (v.count || 10); k++) {
@@ -534,9 +918,11 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         // edge (2.6 high), chest and head - nearer in, the wall hides them
         for (const sg of [1, -1]) {
           const edge = roadEdge(i, sg) + 1, eye = p.y + 6.6, shoulders = water - sink + H * 0.6;
-          // the wall stands on the road's own surface at its edge (higher than the middle on a camber)
+          // the wall stands on the road's own surface at its edge (higher than the middle on a camber);
+          // a side with no wall (an open beach) hides only what is below the road's edge
           const ex = p.x + side.x * edge * sg, ez = p.z + side.z * edge * sg;
-          const wallTop = Math.max(p.y, groundAt(ex, ez, p.y + 15) ?? p.y) + 3;
+          const walled = ((sg > 0 ? track.railR : track.railL)?.[i] ?? 0) < Infinity;
+          const wallTop = Math.max(p.y, groundAt(ex, ez, p.y + 15) ?? p.y) + (walled ? 3 : 0.5);
           if (wallTop >= eye - 0.5) continue;                                 // the wall is at eye height: nothing beyond shows
           for (let d = edge + 12; d < edge + 320 && !at; d += 4) {
             if (eye - ((eye - wallTop) * d) / edge > shoulders) continue;     // still behind the wall
@@ -550,6 +936,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         const faceRoad = faceYaw(p.clone().sub(at).setY(0).normalize());
         const s = spawn(looks[k % looks.length], H * (0.92 + Math.random() * 0.16), at, faceRoad, { fixed: true, unarmed: true });
         s.watch = { home: faceRoad };
+        if (s.swimClip) s.walk = s.swimClip;               // a mermaid swims upright (L09; her L01 lies flat)
         if (Math.random() < (v.swim ?? 0.3) && s.walk) {   // wading along the shore, slowly, and back
           const reach = 12 + Math.random() * 25;
           s.wade = { a: at.clone().addScaledVector(tan, -reach), b: at.clone().addScaledVector(tan, reach), toB: Math.random() < 0.5, speed: 1.6 + Math.random() };
@@ -559,7 +946,121 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         break;
       }
     }
-    if (first) shots.push({ pos: first.npc.position.clone(), height: H, radius: 10, title: v.title });
+    if (first) shot({ pos: first.npc.position.clone(), height: H, radius: 10, title: v.title });
+  }
+
+  // { kind: 'swim', title, model, count, height, how, out: [near, far], group, length, water }: the
+  // sea's creatures in the open water on the course's sea side, `out` beyond the road's edge. The
+  // sea is opaque, so they show at its surface: 'fin' - sharks circling, the dorsal fin and the top
+  // of the back out of the water; 'leap' - swordfish and fish under it, now and then leaping clear
+  // in an arc and diving back in (`group` of them one after another: a school; `length`: the body's
+  // length over its height), with EverQuest's splash ring where they break the surface
+  async function placeSwimmers(v) {
+    const m = await loadModel(fileOf(v.model));
+    if (!m) return;
+    const water = v.water ?? data.sea, H = v.height || 5, [o0, o1] = v.out || [30, 200], group = v.group || 1;
+    const deep = (x, z, need) => { const bed = groundAt(x, z, water + 20); return bed === null || bed < water - need; };
+    const n = Math.ceil((v.count || 4) / group);
+    let first = null;
+    for (let g = 0; g < n; g++) {
+      const base = Math.floor(((g + 0.5) / n + (v.phase ?? 0)) * track.n) % track.n;
+      for (let tryI = 0; tryI < 16; tryI++) {
+        const i = (base + tryI * 9) % track.n, p = track.path[i], tan = track.tangent(i), side = new THREE.Vector3(-tan.z, 0, tan.x);
+        const R = v.how === 'fin' ? 8 + Math.random() * 10 : 6 + Math.random() * 8;    // its circle / where it leaps
+        let c = null;
+        for (const sg of [1, -1]) {
+          const d = roadEdge(i, sg) + o0 + Math.random() * (o1 - o0);
+          const x = p.x + side.x * d * sg, z = p.z + side.z * d * sg;
+          // deep water all round it (a shark's belly, a diving fish), and well clear of the course
+          const ok = [0, 1, 2, 3, 4].every((k) => {
+            const a = (k * Math.PI) / 2, r = k ? R + H * 0.6 : 0, qx = x + Math.cos(a) * r, qz = z + Math.sin(a) * r;
+            return deep(qx, qz, v.how === 'fin' ? H * (v.depth ?? 0.62) + 1 : H * 1.3) && !onRoadAt(qx, qz, water, 14);
+          });
+          if (ok) { c = new THREE.Vector3(x, water, z); break; }
+        }
+        if (!c || tooClose(c, R)) continue;
+        if (v.how === 'fin') {
+          const s = spawn(m, H * (0.9 + Math.random() * 0.2), c.clone(), 0, { fixed: true, unarmed: true });
+          const dir = Math.random() < 0.5 ? 1 : -1;
+          s.radius = R;
+          s.swim = { how: 'fin', c, R, ang: Math.random() * Math.PI * 2, w: (dir * (v.speed || 9)) / R, dir,
+            y: water - s.height * (v.depth ?? 0.62), t: Math.random() * 6 };
+          s.npc.rotation.order = 'YXZ';
+          if (s.swimClip) { s.idle?.stop(); s.swimClip.play(); }
+          first ??= s;
+        } else {
+          const school = { c, R, wait: 1 + Math.random() * 5, len: H * (v.length || 2.6), going: 0, members: group };
+          for (let k = 0; k < group; k++) {
+            const s = spawn(m, H * (0.9 + Math.random() * 0.2), c.clone().setY(water - H * 4), 0, { fixed: true, unarmed: true });
+            s.radius = R;
+            s.npc.visible = false;                         // under the water until it leaps
+            s.npc.rotation.order = 'YXZ';
+            s.swim = { how: 'leap', school, k, water, t: null };
+            if (s.swimClip) { s.idle?.stop(); s.swimClip.play(); }
+            first ??= s;
+          }
+        }
+        break;
+      }
+    }
+    const at = first?.swim.c ?? first?.swim.school.c;
+    if (at) shot({ pos: at.clone(), height: H * 2.5, radius: first.radius, title: v.title });
+  }
+  // a splash: EverQuest's ring opening on the water where a fish breaks the surface
+  const ringTex = new THREE.TextureLoader().load('fx/weather_rainring.png');
+  ringTex.colorSpace = THREE.SRGBColorSpace;
+  const ringGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const splashes = [];
+  const splash = (at, size) => {
+    for (let k = 0; k < 2; k++) {
+      const mesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, opacity: 0 }));
+      mesh.position.copy(at).setY(at.y + 0.08);
+      scene.add(mesh);
+      splashes.push({ mesh, t: -k * 0.2, size });
+    }
+  };
+  // one step of a creature of the sea (placeSwimmers)
+  function swimStep(s, dt) {
+    const W = s.swim;
+    if (W.how === 'fin') {                                // round its circle, banking into it, the fin cutting the water
+      W.ang += W.w * dt;
+      W.t += dt;
+      s.npc.position.set(W.c.x + Math.cos(W.ang) * W.R, W.y + Math.sin(W.t * 1.3) * 0.12, W.c.z + Math.sin(W.ang) * W.R);
+      s.npc.rotation.y = faceYaw(new THREE.Vector3(-Math.sin(W.ang) * W.dir, 0, Math.cos(W.ang) * W.dir));
+      s.npc.rotation.z = -W.dir * 0.12;
+      return;
+    }
+    const S = W.school;                                   // a leap: the school's next one, member after member
+    if (W.k === 0 && S.going === 0 && (S.wait -= dt) <= 0) {
+      const a = Math.random() * Math.PI * 2;
+      S.dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      S.from = S.c.clone().add(new THREE.Vector3((Math.random() - 0.5) * S.R, 0, (Math.random() - 0.5) * S.R));
+      S.dist = S.len * (2.5 + Math.random() * 2);
+      S.h = S.len * (0.45 + Math.random() * 0.4);
+      S.dur = Math.sqrt((8 * (S.h + S.len * 0.3)) / 45);  // a fall under (game) gravity of 45
+      S.going = S.members;
+      for (const o of placed) if (o.swim?.school === S) o.swim.t = -o.swim.k * 0.22 - 0.001;
+    }
+    if (W.t === null) return;
+    const before = W.t;
+    W.t += dt;
+    if (W.t < 0) return;
+    const u = Math.min(1, W.t / S.dur), lat = new THREE.Vector3(-S.dir.z, 0, S.dir.x).multiplyScalar((W.k % 2 ? 1 : -1) * Math.ceil(W.k / 2) * s.height * 0.9);
+    const from = S.from.clone().add(lat), rise = S.h + S.len * 0.3;
+    if (before < 0) { splash(from.clone().setY(W.water), S.len * 1.4); s.npc.visible = true; }
+    const p = from.clone().addScaledVector(S.dir, S.dist * u);
+    p.y = W.water - S.len * 0.3 + rise * 4 * u * (1 - u) - s.height * 0.5;
+    s.npc.position.copy(p);
+    s.npc.rotation.y = faceYaw(S.dir);
+    s.npc.rotation.x = Math.atan2((rise * 4 * (1 - 2 * u)) / S.dur, S.dist / S.dur);
+    if (u >= 1) {                                         // back in: under the water till the next leap
+      splash(p.clone().setY(W.water), S.len * 1.6);
+      s.npc.visible = false;
+      W.t = null;
+      S.going -= 1;
+      if (S.going <= 0) { S.going = 0; S.wait = 3 + Math.random() * 7; }
+    }
   }
 
   // { kind: 'ship', title, model, height, water, keel, loop: { center: [x, y], rx, ry } (EQ), speed,
@@ -604,23 +1105,37 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     }
   }
 
-  // --- 4. a crowd at the start / finish: player characters lining both sides of the straight
+  // --- 4. the crowd: the zone's adventurers (its `people`) packed two deep along both sides of the
+  // start straight, and small knots of them stopped by the road round the lap to watch - all of
+  // them cheering and waving the karts by
   {
-    const files = ['pc_HUM', 'pc_ELF', 'pc_DWM', 'pc_HIF', 'pc_BAM', 'pc_ERM', 'pc_DAF', 'pc_HOM', 'pc_OGM', 'pc_GNF'];
-    const tall = { pc_OGM: 9, pc_BAM: 7, pc_DWM: 4, pc_HOM: 3.5, pc_GNF: 3 };
-    const crowd = (await Promise.all(files.map(async (f) => ({ f, m: await loadModel(f) })))).filter((c) => c.m);
+    // (a third of them visitors of every race: a crowd of only gnomes and dwarves hides behind the wall)
+    const crowd = await loadHeroes(), visitors = await loadHeroes(DEFAULT_PEOPLE);
+    const fans = [];
+    const line = (i, sg, depth) => {                    // one onlooker just past the road's wall
+      const p = track.path[i], tan = track.tangent(i), side = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(sg);
+      const pool = Math.random() < 0.65 ? crowd : visitors, m = pool[Math.floor(Math.random() * pool.length)], h = heightOf(m);
+      const d = roadEdge(i, sg) + 4 + depth + Math.random() * 1.2;
+      const at = p.clone().addScaledVector(side, d).addScaledVector(tan, (Math.random() - 0.5) * 2);
+      const y = groundAt(at.x, at.z, p.y + 15);
+      if (y === null || Math.abs(y - p.y) > 12 || onRoadAt(at.x, at.z, y, 0.5) || fans.some((f) => f.distanceTo(at.setY(y)) < 2.4)) return;
+      if (cast(collider, p.clone().add(new THREE.Vector3(0, 4, 0)), side, d - 1)) return;   // a wall, a cliff: not there
+      at.y = y;
+      const s = spawn(m, h, at, faceYaw(side.clone().negate()) + (Math.random() - 0.5) * 0.6, { crowd: true, unarmed: true });
+      s.radius = h * 0.2;
+      s.fan = { cool: Math.random() * 2, home: s.npc.rotation.y };
+      fans.push(at);
+    };
     if (crowd.length) {
-      for (let step = -14; step <= 16; step += 2) {
-        for (const sg of [1, -1]) {
-          const c = crowd[Math.floor(Math.random() * crowd.length)];
-          const h = (tall[c.f] || 6) * (0.92 + Math.random() * 0.16);
-          const i = ((step % track.n) + track.n) % track.n;
-          const b = beside(i, h * 0.4 + Math.random() * 4, h * 0.3, h, sg);
-          if (!b) continue;
-          const s = spawn(c.m, h, b.spot, faceYaw(b.out.clone().negate()) + (Math.random() - 0.5) * 0.6, { crowd: true, unarmed: true });
-          s.radius = h * 0.2;                              // shoulder to shoulder
-          s.next = Math.random() * 4;
-        }
+      for (let step = -18; step <= 22; step += 3) {
+        if (track.open && (step < 0 || step >= track.n)) continue;
+        for (const sg of [1, -1]) for (const depth of [1.5, 4.5]) line(track.idx(step), sg, depth);
+      }
+      // knots of onlookers round the lap, on alternate sides
+      const knots = 6;
+      for (let k = 0; k < knots; k++) {
+        const i0 = Math.floor(((k + 0.6) / (knots + 0.4)) * track.n), sg = k % 2 ? 1 : -1, n = 3 + Math.floor(Math.random() * 3);
+        for (let j = 0; j < n * 2; j++) line(track.idx(i0 + Math.floor(j / 2) * 2), sg, 1.5 + (j % 2) * 3);
       }
     }
   }
@@ -685,10 +1200,38 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     if (clip) { clip.reset().setLoop(THREE.LoopOnce, 1); clip.clampWhenFinished = false; clip.play(); }
   }
 
-  function update(dt, karts = [], eqfx = null) {
+  const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), sphere = new THREE.Sphere();
+  function update(dt, karts = [], eqfx = null, camera = null) {
+    if (camera) frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const eye = camera?.position;
+    for (const sp of splashes) {                             // the rings open and fade
+      sp.t += dt;
+      const u = sp.t / 0.9;
+      if (u < 0) continue;
+      sp.mesh.scale.setScalar(sp.size * (0.35 + 1.4 * Math.min(u, 1)));
+      sp.mesh.material.opacity = 0.85 * Math.max(0, 1 - u);
+      if (u >= 1) { scene.remove(sp.mesh); sp.mesh.material.dispose(); sp.done = true; }
+    }
+    if (splashes.some((sp) => sp.done)) splashes.splice(0, splashes.length, ...splashes.filter((sp) => !sp.done));
+    for (const C of camps) campStep(C, dt);
+    for (const G of trips) tripStep(G, dt, karts);
     for (const s of placed) {
-      s.mixer.update(dt);
+      // out of the camera's view or far off (a speck at most) it is not drawn, and its animation
+      // waits - caught up when it is in view again (skinned meshes are never culled by three.js:
+      // their bounds do not follow the animation)
+      if (camera && !s.aboard) {
+        sphere.center.copy(s.npc.position).y += s.height * 0.5;
+        sphere.radius = Math.max(s.height * 3, 8);
+        const show = sphere.center.distanceToSquared(eye) < 1100 * 1100 && frustum.intersectsSphere(sphere);
+        if (show !== s.shown) { s.shown = show; for (const m of s.meshes) m.visible = show; }
+      }
+      if (!s.shown) s.lag = (s.lag || 0) + dt;
+      else { s.mixer.update(dt + (s.lag || 0)); s.lag = 0; }
       if (s.aboard) continue;                                // a ship's passenger: rides along, idles
+      if (s.trip) continue;                                  // running with its group (tripStep)
+      if (s.fan) { fanStep(s, dt, karts); continue; }        // an onlooker
+      if (s.jobs) { memberStep(s, dt); continue; }           // a camp's adventurer, or the monster they camp
+      if (s.swim) { swimStep(s, dt); continue; }             // a creature of the sea
       if (s.ship) {                                          // round its loop, rolling a little on the swell
         const S = s.ship;
         S.t += dt;
@@ -755,6 +1298,20 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         s.npc.rotation.y += THREE.MathUtils.clamp(dy, -dt * 0.8, dt * 0.8);
         if (s.breath && eqfx && (s.cool -= dt) <= 0 && Math.abs(dy) < 0.3) breathe(s, s.target.npc.position.clone(), eqfx);
+      }
+      if (s.snarl) {                                         // a kart too close: it turns on it, snarling
+        const N = s.snarl;
+        if (N.t > 0) {
+          N.t -= dt;
+          turnTo(s, faceYaw(N.at.clone().sub(s.npc.position).setY(0).normalize()), dt, 6);
+          if (N.t <= 0) setAct(s, s.patrol ? s.walk : s.idle, { speed: N.ts });
+          continue;
+        }
+        if ((N.cool -= dt) <= 0 && s.attack.length && !s.hover) {
+          const k = karts.find((q) => q.pos.distanceToSquared(s.npc.position) < (22 + s.radius) ** 2);
+          N.cool = k ? 7 + Math.random() * 6 : 0.3;
+          if (k) { N.at = k.pos.clone(); N.ts = s.cur?.timeScale ?? 1; N.t = Math.min(2.2, setAct(s, s.attack[0], { once: true, fade: 0.15 })); continue; }
+        }
       }
       if (s.fighter) {                                       // alternate the attack animations
         if (s.attack.length > 1 && (s.swing -= dt) <= 0) {
@@ -856,6 +1413,15 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         setTimeout(() => f.crossFadeTo(idle.reset().play(), 0.4, false), f.getClip().duration * 1000);
       }
     }
+    if (eqfx) {                                              // the adventurers' spells, where a racer can see them
+      const mid = (s) => pointAnchor(() => s.npc.position.clone().add(new THREE.Vector3(0, s.height * 0.55, 0)));
+      for (const sp of spells) {
+        if (!karts.some((k) => k.pos.distanceTo(sp.from.npc.position) < 300)) continue;
+        if (!sp.on) eqfx.play(sp.kind, 0, mid(sp.from), 0.9);
+        eqfx.play(sp.kind, 2, mid(sp.to), sp.on ? 1.2 : 1.4);
+      }
+    }
+    spells.length = 0;
     if (eqfx) {
       for (const f of fights) {                              // heroes cast real EQ spells at their foes
         if ((f.cast -= dt) > 0) continue;
@@ -868,5 +1434,5 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
       }
     }
   }
-  return { placed, fights, feature, shots, update, breathe: (s, target, eqfx) => breathe(s, target, eqfx) };
+  return { placed, fights, feature, shots, sights, camps, update, breathe: (s, target, eqfx) => breathe(s, target, eqfx) };
 }

@@ -159,7 +159,8 @@ export class Driver {
     const wR = t.roadWR?.[i] ?? t.width, wL = t.roadWL?.[i] ?? t.width, mid = (wR - wL) / 2, hw = (wR + wL) / 2;
     let want0 = mid + this.lane * Math.min(hw, t.width) * 0.3 * (1 - bendK) + inside * hw * 0.45 * bendK;
     if (t.sharedSet?.has(i)) want0 = mid + hw * 0.45;               // a road taken both ways: keep right
-    const lo = t.roomL ? -Math.max(0, t.roomL[i] - 8) : -hw, hi = t.roomR ? Math.max(0, t.roomR[i] - 8) : hw;
+    // (inside the walls, and on the road where a side has none - an open beach: not out on the sand)
+    const lo = t.roomL ? -Math.max(0, Math.min(t.roomL[i] - 8, wL - 3)) : -hw, hi = t.roomR ? Math.max(0, Math.min(t.roomR[i] - 8, wR - 3)) : hw;
     let lane = THREE.MathUtils.clamp(want0, lo, hi);
     // a kart just ahead on this line, and this one is on it or closing: go round it, on the side
     // with the room (the nearer side when both have it) - not ride its tail; eased in and out

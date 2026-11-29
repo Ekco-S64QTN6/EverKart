@@ -4,42 +4,354 @@
  "title": "Erud's Crossing",
  "sub": "Round the Kerran isle, on the sand",
  "menu_name": "Erud's Crossing",
- "half_width": 22,
- "min_radius": 82,
+ "half_width": 25,
  "laps": 3,
  "music_zone": "erudsxing",
  "music3d": "erudsxing_0.ogg",
- "min_floor_z": -55,
- "avoid": ["seafloor.bmp", "w1.bmp", "dock.bmp"],
- "contour": {"z": -28, "weight": 2.5, "centre": 0.15},
+ "line": "spline",
+ "auto_start": false,
+ "sea": -20.1,
+ "beach": {
+  "z": -17.5,
+  "out": 46,
+  "slope": 8,
+  "depth": 14
+ },
+ "avoid": [
+  "w1.bmp",
+  "dock.bmp"
+ ],
  "waypoints": [
-  [-665, 1290], [-677, 1454], [-690, 1630], [-809, 1771], [-962, 1857], [-1139, 1855], [-1290, 1855],
-  [-1423, 1795], [-1580, 1800], [-1668, 1668], [-1719, 1538], [-1715, 1403], [-1735, 1290], [-1750, 1166],
-  [-1705, 1060], [-1712, 1000], [-1745, 940], [-1745, 880], [-1730, 825], [-1650, 793], [-1560, 778],
-  [-1500, 765], [-1430, 772], [-1360, 790], [-1290, 825], [-1152, 773], [-1012, 809], [-876, 876],
-  [-770, 990], [-662, 1122]
+  [
+   -892.5,
+   1991.6
+  ],
+  [
+   -1014.1,
+   1978.3
+  ],
+  [
+   -1132.3,
+   1973.7
+  ],
+  [
+   -1256.7,
+   1982.2
+  ],
+  [
+   -1375.4,
+   1994.6
+  ],
+  [
+   -1492.6,
+   1987.1
+  ],
+  [
+   -1610.3,
+   1945.1
+  ],
+  [
+   -1709.3,
+   1878.8
+  ],
+  [
+   -1790.6,
+   1791.6
+  ],
+  [
+   -1856.0,
+   1685.1
+  ],
+  [
+   -1906.6,
+   1579.4
+  ],
+  [
+   -1939.7,
+   1460.7
+  ],
+  [
+   -1929.3,
+   1343.7
+  ],
+  [
+   -1889.4,
+   1229.1
+  ],
+  [
+   -1873.3,
+   1105.0
+  ],
+  [
+   -1893.1,
+   991.0
+  ],
+  [
+   -1911.1,
+   865.0
+  ],
+  [
+   -1899.9,
+   745.4
+  ],
+  [
+   -1846.7,
+   645.9
+  ],
+  [
+   -1738.6,
+   579.3
+  ],
+  [
+   -1621.5,
+   566.6
+  ],
+  [
+   -1503.3,
+   586.5
+  ],
+  [
+   -1389.3,
+   626.1
+  ],
+  [
+   -1275.7,
+   669.3
+  ],
+  [
+   -1154.6,
+   672.9
+  ],
+  [
+   -1037.7,
+   638.4
+  ],
+  [
+   -921.8,
+   625.7
+  ],
+  [
+   -809.8,
+   664.0
+  ],
+  [
+   -716.8,
+   746.7
+  ],
+  [
+   -639.4,
+   842.2
+  ],
+  [
+   -575.8,
+   945.7
+  ],
+  [
+   -543.9,
+   1055.7
+  ],
+  [
+   -544.7,
+   1181.8
+  ],
+  [
+   -558.3,
+   1300.0
+  ],
+  [
+   -563.4,
+   1420.8
+  ],
+  [
+   -553.4,
+   1540.8
+  ],
+  [
+   -535.6,
+   1661.3
+  ],
+  [
+   -530.0,
+   1779.7
+  ],
+  [
+   -563.1,
+   1897.4
+  ],
+  [
+   -656.7,
+   1977.2
+  ],
+  [
+   -769.8,
+   1998.8
+  ]
  ],
  "course": {
   "road": "sand3.bmp",
   "kerb": "dock.bmp",
   "barrier": "islandrock.bmp",
-  "road_bright": 1.3,
-  "open_width": 20,
-  "barriers": {"left": true, "right": false}
+  "road_bright": 1.75,
+  "open_width": 25,
+  "barriers": {
+   "left": true,
+   "right": false
+  }
  },
- "item_rows": [0.18, 0.5, 0.8],
+ "item_rows": [
+  0.18,
+  0.5,
+  0.8
+ ],
  "npcs3d": [
-  {"model": "CPM", "count": 5, "height": 6.5},
-  {"model": "CPF", "count": 4, "height": 6}
+  {
+   "model": "CPM",
+   "count": 5,
+   "height": 6.5,
+   "side": "left"
+  },
+  {
+   "model": "CPF",
+   "count": 4,
+   "height": 6,
+   "side": "left"
+  }
  ],
  "vignettes": [
-  {"kind": "herd", "title": "The Kerran village", "at": [-1545, 900], "model": "CPM", "count": 6, "height": 6.5, "radius": 70},
-  {"kind": "herd", "title": "Kerrans at the campfire", "at": [-1520, 830], "model": "CPF", "count": 5, "height": 6, "radius": 45},
-  {"kind": "wade", "title": "Kerrans watching from the water", "models": ["CPM", "CPF"], "count": 24, "group": 3, "height": 6.5,
-   "water": -20, "depth": 0.5, "swim": 0.35},
-  {"kind": "ship", "title": "The boat to Erudin", "model": "PRE", "height": 121, "water": -20, "keel": 9,
-   "loop": {"center": [-1250, 1300], "rx": 1250, "ry": 1100}, "speed": 32, "lead": 0.05,
-   "deck": [13.1, -45, 25, 13.8], "crewCount": 10,
-   "crew": ["pc_HUM", "pc_ERM", "pc_ELF", "pc_DWM", "pc_HIF", "pc_GNF", "pc_BAM", "pc_DAF"]}
+  {
+   "kind": "herd",
+   "title": "The Kerran village",
+   "at": [
+    -1545,
+    900
+   ],
+   "model": "CPM",
+   "count": 6,
+   "height": 6.5,
+   "radius": 70
+  },
+  {
+   "kind": "herd",
+   "title": "Kerrans at the campfire",
+   "at": [
+    -1520,
+    830
+   ],
+   "model": "CPF",
+   "count": 5,
+   "height": 6,
+   "radius": 45
+  },
+  {
+   "kind": "wade",
+   "title": "Mermaids off the beach",
+   "models": [
+    "MER"
+   ],
+   "count": 10,
+   "group": 2,
+   "height": 7.5,
+   "depth": 0.6,
+   "swim": 0.4
+  },
+  {
+   "kind": "swim",
+   "title": "Sharks circling",
+   "model": "SHA",
+   "how": "fin",
+   "count": 6,
+   "height": 6.5,
+   "out": [
+    22,
+    80
+   ],
+   "speed": 10
+  },
+  {
+   "kind": "swim",
+   "title": "Swordfish leaping",
+   "model": "SWO",
+   "how": "leap",
+   "count": 6,
+   "group": 2,
+   "height": 4,
+   "length": 2.9,
+   "out": [
+    25,
+    90
+   ],
+   "phase": 0.3
+  },
+  {
+   "kind": "swim",
+   "title": "A school of fish",
+   "model": "FIS",
+   "how": "leap",
+   "count": 12,
+   "group": 4,
+   "height": 1.6,
+   "length": 2.4,
+   "out": [
+    20,
+    70
+   ],
+   "phase": 0.6
+  },
+  {
+   "kind": "ship",
+   "title": "The boat to Erudin",
+   "model": "PRE",
+   "height": 121,
+   "water": -20,
+   "keel": 9,
+   "loop": {
+    "center": [
+     -1250,
+     1300
+    ],
+    "rx": 1250,
+    "ry": 1100
+   },
+   "speed": 32,
+   "lead": 0.05,
+   "deck": [
+    13.1,
+    -45,
+    25,
+    13.8
+   ],
+   "crewCount": 10,
+   "crew": [
+    "pc_HUM",
+    "pc_ERM",
+    "pc_ELF",
+    "pc_DWM",
+    "pc_HIF",
+    "pc_GNF",
+    "pc_BAM",
+    "pc_DAF"
+   ]
+  },
+  {
+   "kind": "camp",
+   "title": "Waiting on the dock for the boat",
+   "at": [
+    -1772,
+    735,
+    3
+   ],
+   "count": 6,
+   "stand": 0.5,
+   "radius": 8
+  }
+ ],
+ "people": [
+  "pc_ERM",
+  "pc_ERF_a0",
+  "pc_ERM_a2",
+  "pc_HUM_a1",
+  "pc_HIF",
+  "pc_HIM_a1",
+  "pc_ERF_a2"
  ]
 }

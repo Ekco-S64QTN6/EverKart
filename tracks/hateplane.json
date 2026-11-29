@@ -136,23 +136,24 @@
    "title": "Innoruuk"
   },
   {
+   "kind": "camp",
+   "title": "The raid at the zone-in, rezzing after a wipe",
+   "along": 0.03,
+   "count": 16,
+   "dead": 5,
+   "stand": 0.3,
+   "radius": 24
+  },
+  {
    "kind": "fight",
    "title": "A raid in Innoruuk's city",
    "along": 0.5,
-   "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM",
-    "pc_DWM",
-    "pc_ERM"
-   ],
    "foes": [
     "DVM"
    ],
    "pairs": 3,
-   "heroHeight": 6.5,
    "foeHeight": 7.5,
-   "radius": 14
+   "radius": 12
   },
   {
    "kind": "herd",
@@ -162,6 +163,37 @@
    "count": 4,
    "height": 6,
    "radius": 16
+  },
+  {
+   "kind": "travel",
+   "title": "A train through the city",
+   "along": 0.65,
+   "span": 0.1,
+   "group": 2,
+   "count": 1,
+   "chase": [
+    "DVM"
+   ],
+   "chasers": 4,
+   "chaseHeight": 7.5,
+   "sow": 1
   }
+ ],
+ "people": [
+  "pc_DWM_pl",
+  "pc_DAF_pl",
+  "pc_ERM_pl",
+  "pc_HIF_pl",
+  "pc_ELF_ch",
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_OGM_a3",
+  "pc_TRM_a3",
+  "pc_HUF_a3",
+  "pc_HIM_a3",
+  "pc_GNM_a2",
+  "pc_DAM_a3",
+  "pc_HAF_a2",
+  "pc_DWF_a3"
  ]
 }

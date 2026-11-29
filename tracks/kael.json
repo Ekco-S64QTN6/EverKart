@@ -111,20 +111,34 @@
    "kind": "fight",
    "title": "Raiders against Tormax's frost giants",
    "along": 0.45,
-   "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM",
-    "pc_DWM",
-    "pc_ERM"
-   ],
    "foes": [
     "FSG"
    ],
    "pairs": 4,
-   "heroHeight": 6.5,
    "foeHeight": 24,
-   "radius": 24
+   "radius": 20
+  },
+  {
+   "kind": "travel",
+   "title": "A Kael train",
+   "along": 0.25,
+   "span": 0.12,
+   "group": 3,
+   "count": 1,
+   "chase": [
+    "FSG"
+   ],
+   "chasers": 3,
+   "chaseHeight": 22,
+   "sow": 1
+  },
+  {
+   "kind": "camp",
+   "title": "The raid at the zone-in",
+   "along": 0.03,
+   "count": 14,
+   "stand": 0.3,
+   "radius": 22
   },
   {
    "kind": "herd",
@@ -134,6 +148,34 @@
    "count": 3,
    "height": 24,
    "radius": 30
+  },
+  {
+   "kind": "camp",
+   "title": "Camping the dire wolves",
+   "along": 0.6,
+   "count": 4,
+   "foes": [
+    "DIW"
+   ],
+   "foeHeight": 8,
+   "radius": 9
   }
+ ],
+ "people": [
+  "pc_DWM_pl",
+  "pc_DAF_pl",
+  "pc_ERM_pl",
+  "pc_HIF_pl",
+  "pc_ELF_ch",
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_OGM_a3",
+  "pc_TRM_a3",
+  "pc_HUF_a3",
+  "pc_HIM_a3",
+  "pc_GNM_a2",
+  "pc_DAM_a3",
+  "pc_HAF_a2",
+  "pc_DWF_a3"
  ]
 }

@@ -119,21 +119,20 @@
    "kind": "fight",
    "title": "Heroes against the giant rats",
    "along": 0.3,
-   "heroes": [
-    "pc_ELF_lo",
-    "pc_HUM_lo",
-    "pc_DWM_lo",
-    "pc_GNF_lo",
-    "pc_BAM_lo",
-    "pc_HIF_lo"
-   ],
    "foes": [
     "RAT"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 3.5,
-   "radius": 14
+   "radius": 12
+  },
+  {
+   "kind": "camp",
+   "title": "The raid buffing up",
+   "along": 0.04,
+   "count": 14,
+   "stand": 0.35,
+   "radius": 22
   },
   {
    "kind": "herd",
@@ -143,6 +142,43 @@
    "count": 4,
    "height": 3,
    "radius": 14
+  },
+  {
+   "kind": "camp",
+   "title": "A group camping the gorillas",
+   "along": 0.8,
+   "count": 5,
+   "foes": [
+    "GOR"
+   ],
+   "foeHeight": 8,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "Raiders running the gardens",
+   "along": 0.45,
+   "span": 0.12,
+   "group": 4,
+   "count": 2,
+   "sow": 0.8
   }
+ ],
+ "people": [
+  "pc_DWM_pl",
+  "pc_DAF_pl",
+  "pc_ERM_pl",
+  "pc_HIF_pl",
+  "pc_ELF_ch",
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_OGM_a3",
+  "pc_TRM_a3",
+  "pc_HUF_a3",
+  "pc_HIM_a3",
+  "pc_GNM_a2",
+  "pc_DAM_a3",
+  "pc_HAF_a2",
+  "pc_DWF_a3"
  ]
 }

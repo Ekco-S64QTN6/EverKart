@@ -396,6 +396,25 @@
    "kind": "named",
    "name": "Phara Dar",
    "title": "Phara Dar"
+  },
+  {
+   "kind": "camp",
+   "title": "The raid buffing up before the peak",
+   "along": 0.02,
+   "count": 16,
+   "stand": 0.35,
+   "radius": 24
+  },
+  {
+   "kind": "camp",
+   "title": "A group camping the drakes",
+   "along": 0.6,
+   "count": 5,
+   "foes": [
+    "DRK"
+   ],
+   "foeHeight": 14,
+   "radius": 14
   }
  ],
  "wp_z": [
@@ -524,5 +543,22 @@
    "ramp": 150,
    "half_width": 26
   }
+ ],
+ "people": [
+  "pc_DWM_pl",
+  "pc_DAF_pl",
+  "pc_ERM_pl",
+  "pc_HIF_pl",
+  "pc_ELF_ch",
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_OGM_a3",
+  "pc_TRM_a3",
+  "pc_HUF_a3",
+  "pc_HIM_a3",
+  "pc_GNM_a2",
+  "pc_DAM_a3",
+  "pc_HAF_a2",
+  "pc_DWF_a3"
  ]
 }

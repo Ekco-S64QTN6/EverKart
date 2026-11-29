@@ -109,21 +109,46 @@
    "radius": 22
   },
   {
+   "kind": "camp",
+   "title": "A party camping the black bears",
+   "along": 0.36,
+   "count": 4,
+   "foes": [
+    "BEA"
+   ],
+   "foeHeight": 7,
+   "radius": 9
+  },
+  {
    "kind": "fight",
    "title": "Young dark elves hunt spiders",
    "along": 0.5,
    "heroes": [
+    "pc_DAM_a0",
     "pc_DAF",
-    "pc_HUM_lo",
-    "pc_GNF_lo"
+    "pc_DAM_a1"
    ],
    "foes": [
-    "SPI"
+    "SPI",
+    "WOL"
    ],
    "pairs": 3,
-   "heroHeight": 6,
    "foeHeight": 4,
-   "radius": 16
+   "radius": 12
+  },
+  {
+   "kind": "travel",
+   "title": "A zombie train",
+   "along": 0.6,
+   "span": 0.12,
+   "group": 1,
+   "count": 1,
+   "chase": [
+    "ZOM"
+   ],
+   "chasers": 4,
+   "chaseHeight": 6.5,
+   "sow": 0
   },
   {
    "kind": "herd",
@@ -133,6 +158,30 @@
    "count": 3,
    "height": 6,
    "radius": 14
+  },
+  {
+   "kind": "camp",
+   "title": "Resting by the road",
+   "along": 0.9,
+   "count": 3,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "Running to the Commonlands",
+   "along": 0.04,
+   "span": 0.14,
+   "group": 3,
+   "count": 2
   }
+ ],
+ "people": [
+  "pc_DAM_a0",
+  "pc_DAM_a1",
+  "pc_DAF",
+  "pc_DAF_a1",
+  "pc_TRM_a1",
+  "pc_OGM_a1",
+  "pc_DAM_a2"
  ]
 }

@@ -56,12 +56,14 @@ Route keys (all optional except the first three):
 
 | key | what |
 |---|---|
-| `zone`, `waypoints`, `half_width` | the zone, EQ (x, y) waypoints, road half width (22–24) |
+| `zone`, `waypoints`, `half_width` | the zone, EQ (x, y) waypoints, road half width (22–25) |
+| `line: "spline"` | the waypoints *are* the racing line: a smooth curve through every one of them, not routed (open ground with nothing to route round - a beach round an island). Design it as a curve, not as a route: see **An island course** below. `auto_start: false` keeps the start at the first waypoint (otherwise the exporter picks the widest straight) |
+| `beach`, `sea` | `sea`: the sea's surface height (a kart in the sea is fished out and put back on the road; sea creatures swim at it). `beach: {z, out, slope, depth, texture?}`: a sand beach the track lays along its line round an island, part of the zone (drawn, driven on, planned on): level at `z` from under the island's foot out to `out` past the line on the sea side, down to the waterline over `slope`, then `depth` under it; in the zone's own sand (default: the `course.road` texture), its scale and light. Needs `line: "spline"` |
 | `open: true` | point to point (start → finish once), with `start_index` (grid length, ~22) and `runout` |
 | `laps` | laps of a closed course |
 | `wp_z` | per waypoint floor height (null = nearest) — multi-level zones |
 | `step_up` | tallest step the planner takes (default 7). 12 where halls have stairs / raised floors: the road bed grades them into ramps |
-| `avoid` | textures never routed over or under (lava, water): their floor is taken out of the planner's grid, solid or not |
+| `avoid` | textures never routed over or under (lava, water): their floor is taken out of the planner's grid, solid or not - and the road's edges stop at them. Never list a surface the track builds over (a beach covers the sea bed at an island's lip: listed, it narrowed the road there to a few units) |
 | `plan_over`, `plan_over_box` | non-solid surfaces planned as a **causeway** (a stone deck over lava), only inside the box |
 | `bridges` | `[{from: [x, y], to: [x, y], z, ramp?, half_width?}]` — a **raised bridge** where the zone's way is too narrow for a kart track (VP: the pillow room's sunken aisle between the dragon beds' platforms): the road leaves the floor on its own deck — a ramp up (`ramp` units, default 140), level at `z` (the platforms' height), down again if the far end is lower — full width, walls on both edges, its sides down to the floor; nothing of the zone under it is reshaped |
 | `keep_objects` | extra objects that are architecture (door frames are already) |
@@ -84,6 +86,26 @@ Waypoint rules learned the hard way:
 - **A roundabout** at a dead end: waypoints round the centre, anticlockwise for keep-right.
 - **Over lava**: `plan_over` + a tight `plan_over_box`; the causeway is flagged only where there
   is no solid floor.
+
+**An island course** (Erud's Crossing, round Kerra Isle): a sandy track at the water's edge,
+the island on one side and the open sea on the other, the way kart racers build a beach course.
+- The island's shore drops straight into the sea, so the track lays its own beach (`beach`) at
+  water level (2–3 above the sea) - never a route up on the island's slopes: that is the
+  interior, and hilly.
+- Draw the line as a curve, not a route (`line: "spline"`): take the island's outline at the
+  beach's height (where its ground rises out of the sand), keep everything the road must clear
+  (the island's foot, a dock, a hut on stilts) at least the road's inner half + kerb + wall away,
+  then smooth it hard - a low-pass of the outline round the island's centre (6 harmonics), pushed
+  out until it clears everything - and add a few broad outward sweeps for rhythm. Big flowing
+  bends (no radius under ~180 at 80 units/s: a kart turns at ~50), no kinks; the line through
+  the waypoints every ~120 units. Check the beach's sea edge stays clear of the zone's own
+  geometry in the water (Erud's sunken ship).
+- One wall, on the island side (no shortcut over the island); the sea side open
+  (`course.barriers: {"right": false}` for an anticlockwise lap), `out` ~45 so the water is
+  right beside the road; `sea` set so a kart that drives in is fished out.
+- The sea's own creatures in the water (`swim`, `wade` vignettes - sharks, swordfish, fish,
+  mermaids), the island's people on the land side only (`npcs3d` `side`). The sea is opaque:
+  only what breaks its surface shows.
 
 ### A4. Export
 ```bash
@@ -224,7 +246,9 @@ not with a one-off hack.
      `face: "racers"` (looks back down the course at the karts coming — a boss at the finish),
      `face_at: [x, y]` (a point, e.g. the road onto its island), or `yaw` (degrees) — named NPCs.
      Check each from the road (`road_shots.mjs` at the stretch before it): it must look at you.
-   - `npcs3d`: `{model, count, height, variants?, wander?}` — common creatures by the road.
+   - `npcs3d`: `{model, count, height, variants?, wander?, side?}` — common creatures by the road
+     (`side: "left"` / `"right"`: on that side of the road only, relative to travel - an island's
+     people on its land side, never on the sea side).
      `height` is the model's height in its rest pose: a creature that rests flat (a bat with its
      wings spread: 3 tall, 23 across) needs a small value (bats: 1.2, about a 9-unit wingspan).
      Look at each new creature whole (`tools/npcview.html`) before placing it: the exporter once
@@ -232,21 +256,55 @@ not with a one-off hack.
      bodies and parts of spiders, beetles and dragons (`keep_faces` in `tools/eq_chr.py` now
      measures the model's largest extent).
 
-### B3. Life off the track (the Sega touch)
-`vignettes` — each is in the world all race, and a sight the intro's flyover passes:
+### B3. Life off the track: a lived-in EverQuest world
+The scenery beside the road is EverQuest being played: what a player saw in that zone in 1999-2001.
+Ask of every track: *who adventures here, what do they hunt, where do they rest, what is the zone
+famous for?* Then give it, most important first (the intro shows the first five that are apart):
+- **Its people** (`people`): the player characters who adventure there, in the armor of their
+  level - `pc_<race>_a<armor>` (armor 0 cloth, 1 leather, 2 chain, 3 plate: `pc_DAM_a1` a dark elf
+  in leather; the exporter makes any that are named) or the ready sets (`pc_HUM_lo`, `pc_DWM_pl`
+  ...). Newbie zones their home city's races in cloth and leather (Nektulos: dark elves, trolls,
+  ogres; Everfrost: barbarians; Faydark: wood and half elves, gnomes; Butcherblock: dwarves,
+  gnomes, halflings; Karana: humans, halflings); the planes and raid zones raiders in plate and
+  chain. They fill its camps, its travellers and the crowd at the start; every race its own
+  height (an ogre towers over a gnome).
+- **Camps** (`camp`, `fight`): the heart of it - a party pulling, killing, looting, resting.
+  Pulls run along the road, not away from it, so a racer sees the chase and the fight.
+- **The crowd** (automatic): the zone's people (a third of them visitors of every race - a crowd
+  of only gnomes and dwarves hides behind the wall) packed two deep behind the walls of the start
+  straight and in six knots of onlookers round the lap, turning to the karts and cheering /
+  waving them by.
+- **Travellers and trains** (`travel`): players running through, some running from a pack.
+- **What the zone is known for**: its named NPCs and famous fights (`named`, `raid`, `kite`,
+  `train`), its creatures where they live (`herd`, `npcs3d`), its signature places (Erud's
+  Crossing's dock, the Oasis' dervish camp, Butcherblock's orc camp, a raid at a plane's zone-in).
+
+`vignettes` — each is in the world all race, and a sight the intro's flyover passes (`intro:
+false`: not in the flyover). Place them by `along` (a fraction of the lap: beside the road there,
+on the side with room) or `at` (EQ x, y[, z]: a place in the zone, e.g. a campfire or a dock):
 
 | kind | what |
 |---|---|
 | `named` | a named NPC from `scenes`, by `name` (Hoshkar on his platform) |
-| `raid` | `count` raiders (`heroes`: well-geared `pc_*`) in an arc round a monster (`foe`, `foeVariant`, `foeName`): melee close, casters back, spells cast; the monster turns on them and breathes (`breath`) |
+| `raid` | `count` raiders (`heroes`, default the zone's `people`) in an arc round a monster (`foe`, `foeVariant`, `foeName`): melee close, casters back, spells cast; the monster turns on them and breathes (`breath`) |
 | `train` | a monk (`hero: pc_HUM_mnk`) pulling a pack (`foe`, `count`) down a hall: give `at` and `to` (EQ x, y, z); the exporter plans the run on the real floor; he runs it end to end and back, the pack on his trail |
 | `kite` | a player running rings round a giant |
-| `fight` | pairs of characters against the zone's monsters |
+| `camp` | a party of `count` (`heroes`, default `people`) camping a spawn as EverQuest is played: they sit and rest (casters get up to buff); the puller runs out to the monster (`foes`, `foeHeight`) where it spawns, away from the road, hits it and runs back with it on his heels; the party stands and kills it (melee round it, nukes, the tank healed); it dies and lies there, one kneels to loot, they sit again; the corpse rots and it pops again. No `foes`: a party resting - a raid at the zone-in (`count` 14-18, `stand` the share on their feet, `dead` corpses of a wipe that the clerics rez one by one) |
+| `fight` | `pairs` small camps (one or two adventurers each) round the spot, each pulling the `foes` (guards: `heroes: ["KAM"]`, `heroHeight`) |
+| `travel` | players running beside the road over a stretch (`along`, `span` of the lap), `count` groups of `group` in single file, `sow` the share under Spirit of the Wolf (faster, its sparkle); `chase`: a train - `chasers` of those monsters (`chaseHeight`) on their heels. They run the stretch, leave it, and come round again out of sight |
+| `crowd` | `count` onlookers (`heroes`, default `people`) at a spot, cheering and waving the karts by |
 | `herd` | creatures wandering in an area |
+| `wade` | the sea's people (mermaids: `models`) at its surface off the road, `depth` of them under the water, turning to watch the karts; `swim` of them swimming slowly along the shore |
+| `swim` | the sea's creatures in open water on the sea side, `out: [near, far]` beyond the road's edge: `how: "fin"` - sharks circling, the dorsal fin cutting the surface; `how: "leap"` - swordfish and fish (a school: `group`) leaping clear in an arc and diving back, EverQuest's splash ring where they break the surface |
 
 Place them where an EQ player expects them (VP: the raid on Silverwing in the pillow room,
 where raids camp), visible from the road, never on it (rings shrink until clear; skipped scenes
-say why in the console: `node game/tools/npc_check.mjs <track>`).
+say why in the console: `node game/tools/npc_check.mjs <track>`). **Close to the road**: on a wide
+road a kart in the middle is ~40 from each edge, and anything much more than ~15 past the wall is
+a speck at the side of the screen at racing speed - keep a camp's `radius` small (9; 14 for big
+foes) and look at it from the road (`road_shots.mjs` 20 path points before it), not only close
+up (`scene_shots.mjs`). An `at` place on top of an object (a monument, a block) puts the party on
+it: give `at` its height (`[x, y, z]`) or use `along`.
 
 ### B4. Characters look and move right
 - Player characters carry EQ items (`gequip.s3d`) on their hand / shield bones and fight in
@@ -255,6 +313,9 @@ say why in the console: `node game/tools/npc_check.mjs <track>`).
 - Monsters use the attacks they have (dragons C02/C05, raptors C05/C10, drakes C05); a model
   missing clips borrows them per clip from one with the same bones (wurms from dragons).
 - Walk / run cycles are played at the speed the NPC moves (no sliding feet).
+- EverQuest's own clips for the life of a camp (`CLIPS` in `tools/export_npcs.py`): P02 sit down
+  (ends seated; played backwards it is getting up), P05 kneel (looting), D05 dying (ends lying;
+  backwards: rezzed), S01 cheer, S03 wave. A monster without D05 keels over.
 - Check: `node game/tools/npc_shot.mjs <track> <name> out.png`, `game/tools/npcview.html`.
 
 ### B5. The race intro (built from the track, nothing to set)
@@ -273,6 +334,8 @@ Enter / Space / Esc or A / Start skips it.
 ```bash
 node game/tools/intro_shots.mjs <track> <outdir>   # 3 shots down each flyover run, 5 down the crane move
 node game/tools/npc_check.mjs <track>              # what was placed, what was skipped and why
+node game/tools/scene_shots.mjs <track> <outdir>   # every scene from the road, close up
+node game/tools/scene_shots.mjs <track> <outdir> <scene #> 40 4   # one scene over 40 s (a camp's cycle)
 ```
 
 ---

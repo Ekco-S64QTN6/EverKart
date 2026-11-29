@@ -259,6 +259,91 @@ def clear_road(zone, placements):
     return keep
 
 
+def beaches(zone, parts, materials):
+    """The sand a track lays round an island (`beach` in its track file - Erud's Crossing: Kerra
+    Isle's shore drops straight into the sea, so a road at the water's edge needs a beach to run
+    on). Level sand at `z` along the whole course: from under the island's foot (the island's own
+    ground rises out of it), out past the road and `out` units of sand on the sea side (a little
+    wider and narrower along the shore), down to the waterline over `slope` units, then steeply to
+    `depth` under the surface (the sea is opaque: deep water starts just off the beach). Part of the
+    zone: drawn, driven on and planned on, in the zone's own sand texture, light and scale.
+    -> extra parts (verts, uv, colours, tris, material, solid), as gather()."""
+    from export_track import GroundQuery, course_line
+    out = []
+    for tf in sorted((ROOT / "tracks").glob("*.json")):
+        cfg = json.loads(tf.read_text())
+        b = cfg.get("beach")
+        if cfg.get("zone") != zone or not b:
+            continue
+        line = course_line(cfg)
+        if line is None:
+            raise SystemExit(f"{tf.name}: a beach is laid along a spline line (\"line\": \"spline\")")
+        z0, sea = float(b["z"]), float(cfg["sea"])
+        tex = b.get("texture", (cfg.get("course") or {}).get("road"))
+        mi = next((k for k, m in enumerate(materials) if m.get("texture") == tex), None)
+        if mi is None:
+            raise SystemExit(f"{tf.name}: no zone material in {tex} for the beach")
+        # the zone's own sand: its scale (world units per texture repeat) and its light near the shore
+        own = [(v, uv, c, t[tm == mi]) for v, uv, c, t, tm, _ in parts if (tm == mi).any()]
+        wl = np.concatenate([np.linalg.norm(v[t[:, 1]] - v[t[:, 0]], axis=1) for v, _, _, t in own])
+        ul = np.concatenate([np.linalg.norm(uv[t[:, 1]] - uv[t[:, 0]], axis=1) for _, uv, _, t in own])
+        tile = float(np.median(wl[ul > 1e-3] / ul[ul > 1e-3]))
+        lit = np.concatenate([c[np.unique(t)][v[np.unique(t), 2] < z0 + 40] for v, _, c, t in own if len(c) == len(v)])
+        light = np.median(lit, axis=0) if len(lit) else np.array([128, 128, 128, 255])
+        # the island's own ground (not the sea, its bed, a dock standing in the water, or the zone's
+        # invisible bounds)
+        skip = set(cfg.get("avoid", []))
+        ok = lambda mat: bool(mat.get("visible") and mat.get("texture")) and str(mat["texture"]) not in skip
+        V, T, base = [], [], 0
+        for v, _, _, t, tm, s in parts:
+            keep = s & np.array([m < len(materials) and ok(materials[m]) for m in tm], bool)
+            V.append(v); T.append(t[keep] + base); base += len(v)
+        ground = GroundQuery(np.concatenate(V).astype(float), np.concatenate(T))
+        # across the line, outward = the sea side (the outside of the lap)
+        n = len(line)
+        tan = np.roll(line, -1, axis=0) - np.roll(line, 1, axis=0)
+        tan /= np.linalg.norm(tan, axis=1, keepdims=True)
+        x, y = line[:, 0], line[:, 1]
+        ccw = np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y) > 0
+        nrm = np.stack([tan[:, 1], -tan[:, 0]], axis=1) * (1 if ccw else -1)
+        # inward until the island's ground stands clear of the sand, and a little under it
+        reach = np.zeros(n)
+        for i in range(n):
+            d = 0.0
+            while d < b.get("inner", 300):
+                px, py = line[i] - nrm[i] * d
+                if any(z0 + 3 <= h <= z0 + 250 for h in ground.heights(px, py)):
+                    break
+                d += 3
+            reach[i] = d + 12
+        reach = np.max([np.roll(reach, k) for k in range(-3, 4)], axis=0)
+        # out: the sand beyond the road (a little wider and narrower along the shore, as a beach is)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+        A = b["out"] * (1 + 0.12 * np.sin(2 * np.pi * s / 1100 + 0.7) + 0.08 * np.sin(2 * np.pi * s / 430 + 2.1))
+        S, low = float(b.get("slope", 8)), sea - float(b.get("depth", 8))
+        # columns across (offset, height): the sand from under the island to the line and out to the
+        # sand's edge, the waterline, the bed under the water
+        cols = lambda i: [(-reach[i], z0), (-reach[i] / 2, z0), (0, z0), (A[i], z0), (A[i] + S, sea), (A[i] + S + 8, low)]
+        m = len(cols(0))
+        verts = np.array([[*(line[i] + nrm[i] * d), h] for i in range(n) for d, h in cols(i)], np.float32)
+        colours = np.tile(light, (len(verts), 1))
+        tris = []
+        for i in range(n):
+            j = (i + 1) % n
+            for c in range(m - 1):
+                a0, a1, b0, b1 = i * m + c, i * m + c + 1, j * m + c, j * m + c + 1
+                tris += [[a0, b0, a1], [a1, b0, b1]]
+        tris = np.array(tris, np.int64)
+        e = np.cross(verts[tris[:, 1]] - verts[tris[:, 0]], verts[tris[:, 2]] - verts[tris[:, 0]])
+        tris[e[:, 2] > 0] = tris[e[:, 2] > 0][:, [0, 2, 1]]          # EverQuest's winding: up is -z
+        uv = (verts[:, :2] / tile).astype(np.float32)
+        out.append((verts, uv, np.clip(colours, 0, 255).astype(np.uint8), tris,
+                    np.full(len(tris), mi), np.ones(len(tris), bool)))
+        print(f"  beach for {cfg['name']}: {len(tris)} triangles at {z0} in {tex}, "
+              f"inland up to {reach.max():.0f}, out {A.min():.0f}..{A.max():.0f}, the water {S:.0f} beyond")
+    return out
+
+
 def save_planner(zone, parts, materials, textures, n_zone=None):
     """The route planner's triangles (planner.npz): the zone with every placed object, before any
     is cleared off a road - a route must not change because its own clearing opened a gap.
@@ -291,6 +376,7 @@ def main(zone):
     zfiles = read_archive(need(f"{zone}.s3d"))
     wld = Wld(zfiles[f"{zone}.wld"])
     parts, materials = gather(wld)
+    parts += beaches(zone, parts, materials)          # a track's beach round an island is the zone's ground
     zparts, zmats = list(parts), list(materials)
     archives = [zfiles]
     planner = None

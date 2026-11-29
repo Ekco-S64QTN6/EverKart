@@ -39,6 +39,24 @@ def resample(loop, step, closed=True):
     return np.array(pts)
 
 
+def course_line(cfg, step=6.0):
+    """A course whose waypoints are its racing line (`"line": "spline"` - a lap on open ground, such
+    as a beach round an island, where there is nothing to route round): a smooth curve through
+    every waypoint, as points about `step` apart. None for a routed course."""
+    if cfg.get("line") != "spline":
+        return None
+    from scipy.interpolate import splev, splprep
+    closed = not cfg.get("open")
+    wp = np.array(cfg["waypoints"], float)
+    pts = np.vstack([wp, wp[:1]]) if closed else wp
+    tck, _ = splprep(pts.T, s=0, per=1 if closed else 0, k=3)
+    fine = np.array(splev(np.linspace(0, 1, 40 * len(pts)), tck)).T
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
+    n = max(4, int(round(d[-1] / step)))
+    at = np.linspace(0, d[-1], n, endpoint=not closed)
+    return np.stack([np.interp(at, d, fine[:, 0]), np.interp(at, d, fine[:, 1])], axis=1)
+
+
 def shift(p, k, closed=True):
     """p moved k places along the line (a lap wraps round; an open line repeats its ends)."""
     if closed:
@@ -388,12 +406,15 @@ def main(name):
             extra.setdefault(cell, []).extend(zz)
     for cell, zz in getattr(grid, "roofed", {}).items():
         extra.setdefault(cell, []).extend(z for z, low in zz if low - z >= 7)
-    # route, and drop waypoints that sit in dead ends (the route has to U-turn there)
-    while True:
+    # route, and drop waypoints that sit in dead ends (the route has to U-turn there); a course
+    # whose waypoints are its line (`"line": "spline"`) is not routed: see below
+    spline = course_line(cfg)
+    ring, on_ring = cfg.get("roundabout"), None
+    while spline is None:
         hints = z_hints(grid, wp, cfg.get("z_hint"))
         if cfg.get("wp_z"):                            # per-waypoint floor heights (multi-level zones)
             hints = [h if h is not None else (hints[k] if hints else None) for k, h in enumerate(cfg["wp_z"])]
-        routed, problems = grid.route(wp, hints, closed=closed, contour=cfg.get("contour"))
+        routed, problems = grid.route(wp, hints, closed=closed)
         if os.environ.get("DEBUG_WP"):                   # where each waypoint landed on the floor
             area = grid.main_area(wp)
             for k, (x, y) in enumerate(wp):
@@ -458,6 +479,16 @@ def main(name):
         wp = np.delete(wp, k, axis=0)
         cfg["waypoints"] = wp.round(1).tolist()
         (ROOT / "tracks" / f"{name}.json").write_text(json.dumps(cfg, indent=1))
+    if spline is not None:
+        # the line is the waypoints' own curve; each point on the floor under it (a beach: its sand,
+        # `beach.z`, not the sea bed or the island above it)
+        xy = round_corners(spline, grid, closed, cfg.get("min_radius", 50))
+        hint = (cfg.get("beach") or {}).get("z")
+        routed = np.c_[xy, grid.world(np.array([grid.nearest(x, y, hint) for x, y in xy]))[:, 2]]
+        off = routed[:, 2] - hint if hint is not None else np.zeros(len(xy))
+        if np.abs(off).max() > 1.5:
+            print(f"  WARNING: the line leaves the beach near path point {int(np.argmax(np.abs(off)))} "
+                  f"({np.abs(off).max():.0f} off its height)")
     # heights: from the route, following it (nearest routed point)
     # (matched in order along the route, so a corridor over another one keeps its own floor)
     ra = np.r_[0, np.cumsum(np.linalg.norm(np.diff(routed[:, :2], axis=0), axis=1))]
@@ -757,13 +788,14 @@ def main(name):
         **({"ring": ring_out} if ring_out else {}),
         **({"deck": deck} if deck else {}),
         **({"bridges": bridges_out} if bridges_out else {}),
+        **({"sea": cfg["sea"]} if "sea" in cfg else {}),   # the sea's surface: a kart in it is fished out
         "npcs": cfg.get("npcs3d", []),
+        "people": cfg.get("people", []),            # who adventures here: its camps, travellers, the crowd
         "music": cfg.get("music3d"),
         "laps": cfg.get("laps", 3),
         # landmark scenes: EQ (x, y, z) -> game (x, z, -y); z None = on the ground
         "scenes": [{**sc, "pos": [sc["at"][0], sc["at"][2] if len(sc["at"]) > 2 else None, -sc["at"][1]]}
                    for sc in cfg.get("scenes", [])],
-        "skirmishes": cfg.get("skirmishes", []),
         # intro vignettes: EQ (x, y[, z]) -> game (x, z or None, -y)
         "vignettes": [{**v, "pos": [v["at"][0], v["at"][2] if len(v["at"]) > 2 else None, -v["at"][1]]} if "at" in v else v
                       for v in vignettes],

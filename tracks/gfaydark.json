@@ -177,21 +177,23 @@
    "kind": "fight",
    "title": "Crushbone orcs raid the forest",
    "along": 0.25,
-   "heroes": [
-    "pc_ELF_lo",
-    "pc_HUM_lo",
-    "pc_DWM_lo",
-    "pc_GNF_lo",
-    "pc_BAM_lo",
-    "pc_HIF_lo"
-   ],
    "foes": [
     "ORC"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 7,
-   "radius": 18
+   "radius": 12
+  },
+  {
+   "kind": "camp",
+   "title": "Newbies camping the orc pawns",
+   "along": 0.4,
+   "count": 4,
+   "foes": [
+    "ORC"
+   ],
+   "foeHeight": 6.5,
+   "radius": 9
   },
   {
    "kind": "fight",
@@ -204,9 +206,22 @@
     "ORC"
    ],
    "pairs": 3,
-   "heroHeight": 6,
    "foeHeight": 7,
-   "radius": 16
+   "radius": 12
+  },
+  {
+   "kind": "travel",
+   "title": "An orc train to Kelethin",
+   "along": 0.68,
+   "span": 0.1,
+   "group": 1,
+   "count": 1,
+   "chase": [
+    "ORC"
+   ],
+   "chasers": 4,
+   "chaseHeight": 7,
+   "sow": 0
   },
   {
    "kind": "herd",
@@ -216,6 +231,34 @@
    "count": 2,
    "height": 10,
    "radius": 25
+  },
+  {
+   "kind": "camp",
+   "title": "Wood elves resting in the forest",
+   "along": 0.9,
+   "count": 4,
+   "stand": 0.25,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "Running to Crushbone",
+   "along": 0.12,
+   "span": 0.12,
+   "group": 3,
+   "count": 2,
+   "sow": 0.5
   }
+ ],
+ "people": [
+  "pc_ELM_a0",
+  "pc_ELF_lo",
+  "pc_HAM_a1",
+  "pc_HAF_a0",
+  "pc_GNF_lo",
+  "pc_HIF_lo",
+  "pc_DWM_lo",
+  "pc_ELM_a1",
+  "pc_HUM_lo"
  ]
 }

@@ -114,20 +114,12 @@
    "kind": "fight",
    "title": "Drakes over the lava",
    "along": 0.3,
-   "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM",
-    "pc_DWM",
-    "pc_ERM"
-   ],
    "foes": [
     "DRK"
    ],
    "pairs": 3,
-   "heroHeight": 6.5,
    "foeHeight": 14,
-   "radius": 22
+   "radius": 20
   },
   {
    "kind": "fight",
@@ -137,23 +129,58 @@
     -25,
     106
    ],
-   "heroes": [
-    "pc_HUM_lo",
-    "pc_DWM_lo",
-    "pc_GNF_lo",
-    "pc_BAM_lo"
-   ],
    "foes": [
     "GOB"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 4.5,
-   "radius": 12
+   "radius": 14
   },
   {
    "kind": "feature",
    "title": "An efreeti in the hills"
+  },
+  {
+   "kind": "camp",
+   "title": "Looking for a group to Nagafen's lair",
+   "along": 0.54,
+   "count": 6,
+   "stand": 0.4,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "A goblin train",
+   "along": 0.7,
+   "span": 0.1,
+   "group": 1,
+   "count": 1,
+   "chase": [
+    "GOB"
+   ],
+   "chasers": 5,
+   "chaseHeight": 4.5,
+   "sow": 0
+  },
+  {
+   "kind": "travel",
+   "title": "Running to Solusek's temple",
+   "along": 0.12,
+   "span": 0.12,
+   "group": 3,
+   "count": 2,
+   "sow": 0.6
   }
+ ],
+ "people": [
+  "pc_DAM_a1",
+  "pc_HUM_a1",
+  "pc_GNM_a1",
+  "pc_OGM_a1",
+  "pc_TRM_a2",
+  "pc_ERM_a1",
+  "pc_DWF_a2",
+  "pc_HIF",
+  "pc_DAF_a2"
  ]
 }

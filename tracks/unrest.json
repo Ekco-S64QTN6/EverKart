@@ -113,20 +113,12 @@
    "kind": "fight",
    "title": "Ghouls in the courtyard",
    "along": 0.25,
-   "heroes": [
-    "pc_ELF_lo",
-    "pc_HIF_lo",
-    "pc_HUM_lo",
-    "pc_GNF_lo",
-    "pc_DWM_lo"
-   ],
    "foes": [
     "GHU"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 6.5,
-   "radius": 18
+   "radius": 12
   },
   {
    "kind": "kite",
@@ -151,7 +143,43 @@
    "count": 3,
    "height": 7,
    "radius": 22
+  },
+  {
+   "kind": "camp",
+   "title": "A party camping the yard",
+   "along": 0.55,
+   "count": 4,
+   "foes": [
+    "GHU",
+    "ZOM"
+   ],
+   "foeHeight": 6.5,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "A train out of the mansion",
+   "along": 0.8,
+   "span": 0.1,
+   "group": 2,
+   "count": 1,
+   "chase": [
+    "GHU"
+   ],
+   "chasers": 4,
+   "chaseHeight": 6.5,
+   "sow": 0
   }
  ],
- "auto_start": false
+ "auto_start": false,
+ "people": [
+  "pc_HUM_a1",
+  "pc_ELF_a1",
+  "pc_DWM_a2",
+  "pc_HIF",
+  "pc_DAM_a1",
+  "pc_GNF_a1",
+  "pc_HAM_a2",
+  "pc_ERM_a1"
+ ]
 }

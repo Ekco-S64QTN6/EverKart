@@ -100,11 +100,14 @@ def main(names):
 # ---------------------------------------------------------------------------------------
 # Skinned + animated export
 FRAME_S = 0.1                    # EQ animation frames run at ~10 per second
-# EQ's animation codes: P01 stand, O01 idle fidget, P03 shuffle, L01 walk, L02 run;
+# EQ's animation codes: P01 stand, O01 idle fidget, P02 sit down (to rest: it ends seated), P03 shuffle,
+# P05 kneel (looting a corpse), L01 walk, L02 run; D05 dying (ends lying on the ground); S01 cheer,
+# S02 mourn, S03 wave;
 # C01 kick, C02 1h weapon, C03 2h slash, C04 2h blunt, C05 throw (a monster's claw / tail),
 # C06 offhand, C07 bash, C08 hand to hand, C09 archery, C10 a monster's bite, C11 round kick;
-# T04 / T05 / T06 casting (T06: a dragon's breath), T07 flying kick, T08 rapid punches, T09 big punch
-CLIPS = ["P01", "O01", "P03", "L01", "L02", "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C10", "C11",
+# T04 / T05 / T06 casting (T06: a dragon's breath), T07 flying kick, T08 rapid punches, T09 big punch;
+# L09 swim (fish, swordfish, sea horses)
+CLIPS = ["P01", "O01", "P02", "P03", "P05", "L01", "L02", "L09", "D05", "S01", "S02", "S03", "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C10", "C11",
          "T04", "T05", "T06", "T07", "T08", "T09"]
 
 
@@ -269,7 +272,7 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
     print(f"  {out_name or zone + '_' + model}: {len(tris)} tris, {len(names)} bones, clips {[a['name'] for a in anims]}")
 
 
-# player characters for the skirmishes beside the track: (file, model, armor)
+# player characters for the scenes beside the track: (file, model, armor)
 HEROES = [("pc_HUM", "HUM", 3), ("pc_ELF", "ELF", 1), ("pc_DWM", "DWM", 2), ("pc_HIF", "HIF", 0),
           ("pc_BAM", "BAM", 3), ("pc_ERM", "ERM", 0), ("pc_DAF", "DAF", 1), ("pc_HOM", "HOM", 1),
           ("pc_OGM", "OGM", 3), ("pc_GNF", "GNF", 0),
@@ -341,11 +344,31 @@ def export_items(names=ITEMS):
     print(f"  items: {len(names)} held items exported")
 
 
+def people_of(cfg):
+    """The player characters a track names (its `people`, its scenes' heroes and crews) that are
+    not in HEROES: pc_<race>_a<armor> (a dark elf in leather: pc_DAM_a1) - (file, model, armor)."""
+    named = list(cfg.get("people", []))
+    for v in cfg.get("vignettes", []):
+        for k in ("heroes", "crew", "people"):
+            named += v.get(k, [])
+        named += [v[k] for k in ("hero",) if isinstance(v.get(k), str)]
+    known = {f for f, _, _ in HEROES}
+    out = []
+    for f in dict.fromkeys(named):
+        m = re.fullmatch(r"pc_([A-Z]{3})_a([0-4])", f)
+        if m and f not in known:
+            out.append((f, m[1], int(m[2])))
+    return out
+
+
 def main_skinned(names):
     from export_drivers import ANIM_FROM
     export_items()
     global_chars = Characters(archive=need("global_chr.s3d"))
-    for file, model, armor in HEROES:
+    heroes = list(HEROES)
+    for name in names:                                # each zone's own adventurers (Neriak's dark elves ...)
+        heroes += [h for h in people_of(json.loads((ROOT / "tracks" / f"{name}.json").read_text())) if h not in heroes]
+    for file, model, armor in heroes:
         global_chars.armor = armor
         export_skinned("pc", model, global_chars, donor=ANIM_FROM[model], out_name=file)
     global_chars.armor = None
@@ -353,10 +376,8 @@ def main_skinned(names):
         cfg = json.loads((ROOT / "tracks" / f"{name}.json").read_text())
         chars = Characters(cfg["zone"])
         models = [n["model"] for n in cfg.get("npcs3d", [])] + [s["model"] for s in cfg.get("scenes", [])]
-        for sk in cfg.get("skirmishes", []):
-            models += [m for m in sk["foes"] + sk["heroes"] if not m.startswith("pc_")]
         for v in cfg.get("vignettes", []):            # the zone's scenes in the race intro
-            models += [m for m in v.get("foes", []) + v.get("heroes", []) + v.get("models", []) + ([v["model"]] if v.get("model") else [])
+            models += [m for m in v.get("foes", []) + v.get("heroes", []) + v.get("models", []) + v.get("chase", []) + ([v["model"]] if v.get("model") else [])
                        + [v[k] for k in ("foe", "hero") if isinstance(v.get(k), str)] if not m.startswith("pc_")]
         # a creature the zone has no model for, borrowed from another zone's (Greater Faydark's black
         # bears from Nektulos: `"from": "nektulos"`); still exported as <zone>_<model>

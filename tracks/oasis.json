@@ -150,25 +150,36 @@
  "steep_walls": true,
  "vignettes": [
   {
-   "kind": "fight",
-   "title": "Crocodiles on the beach",
+   "kind": "feature",
+   "title": "The spectres of the island tower"
+  },
+  {
+   "kind": "camp",
+   "title": "Camping the dervish cutthroats' tents",
+   "at": [
+    -930,
+    1150
+   ],
+   "count": 4,
+   "foes": [
+    "DER"
+   ],
+   "foeHeight": 6,
+   "radius": 12
+  },
+  {
+   "kind": "raid",
+   "title": "A group fighting Lockjaw",
    "at": [
     -400,
     -270
    ],
-   "heroes": [
-    "pc_HUM_lo",
-    "pc_ELF_lo",
-    "pc_DWM_lo",
-    "pc_GNF_lo"
-   ],
-   "foes": [
-    "ALL"
-   ],
-   "pairs": 4,
-   "heroHeight": 6,
-   "foeHeight": 5,
-   "radius": 12
+   "foe": "ALL",
+   "foeName": "Lockjaw",
+   "foeHeight": 7,
+   "count": 5,
+   "radius": 8,
+   "arc": 2.4
   },
   {
    "kind": "kite",
@@ -183,8 +194,36 @@
    "radius": 45
   },
   {
-   "kind": "feature",
-   "title": "The spectres of the island tower"
+   "kind": "fight",
+   "title": "Crocodiles on the beach",
+   "along": 0.55,
+   "foes": [
+    "ALL"
+   ],
+   "pairs": 3,
+   "foeHeight": 5,
+   "radius": 12
+  },
+  {
+   "kind": "travel",
+   "title": "Running to the desert",
+   "along": 0.25,
+   "span": 0.14,
+   "group": 3,
+   "count": 2,
+   "sow": 0.6
   }
+ ],
+ "people": [
+  "pc_HUM_a1",
+  "pc_HOM_a2",
+  "pc_ELF_a2",
+  "pc_DWM_a2",
+  "pc_HIM_a1",
+  "pc_ERF_a1",
+  "pc_TRM_a2",
+  "pc_OGM_a2",
+  "pc_DAF_a2",
+  "pc_BAF_a1"
  ]
 }

@@ -118,15 +118,16 @@
     -6630
    ],
    "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM"
+    "pc_BAM_a2",
+    "pc_BAF_a2",
+    "pc_HUM_a2",
+    "pc_OGM_a2",
+    "pc_ERM_a2"
    ],
    "foes": [
     "GIA"
    ],
    "pairs": 3,
-   "heroHeight": 6.5,
    "foeHeight": 22,
    "radius": 30
   },
@@ -149,18 +150,68 @@
     130,
     1000
    ],
-   "heroes": [
-    "pc_BAM_lo",
-    "pc_HUM_lo",
-    "pc_DWM_lo"
-   ],
    "foes": [
     "GOB"
    ],
    "pairs": 3,
-   "heroHeight": 6,
    "foeHeight": 5,
    "radius": 22
+  },
+  {
+   "kind": "camp",
+   "title": "Barbarians camping the snow orcs",
+   "along": 0.35,
+   "count": 4,
+   "foes": [
+    "ORC"
+   ],
+   "foeHeight": 7,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "A gnoll train out of Blackburrow",
+   "along": 0.5,
+   "span": 0.1,
+   "group": 1,
+   "count": 1,
+   "chase": [
+    "GNN"
+   ],
+   "chasers": 4,
+   "chaseHeight": 6,
+   "sow": 0
+  },
+  {
+   "kind": "fight",
+   "title": "Hunting wolves and polar bears",
+   "along": 0.62,
+   "foes": [
+    "WOL",
+    "BEA"
+   ],
+   "pairs": 3,
+   "foeHeight": 6,
+   "radius": 12
+  },
+  {
+   "kind": "travel",
+   "title": "Running home to Halas",
+   "along": 0.75,
+   "span": 0.14,
+   "group": 3,
+   "count": 2,
+   "sow": 0.5
   }
+ ],
+ "people": [
+  "pc_BAM_lo",
+  "pc_BAF_a1",
+  "pc_BAM_a1",
+  "pc_BAF_a0",
+  "pc_HUM_lo",
+  "pc_ERM",
+  "pc_BAM_a2",
+  "pc_HAM_a1"
  ]
 }

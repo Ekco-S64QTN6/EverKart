@@ -122,41 +122,57 @@
  ],
  "vignettes": [
   {
+   "kind": "kite",
+   "title": "A druid kiting a hill giant",
+   "along": 0.6,
+   "hero": "pc_ELM_a1",
+   "foe": "GIA",
+   "foeHeight": 14,
+   "radius": 34
+  },
+  {
    "kind": "fight",
    "title": "A gnoll raiding party on the Karana road",
    "along": 0.3,
    "heroes": [
     "pc_HUM_lo",
     "pc_BAM_lo",
-    "pc_HIF_lo",
+    "pc_HOF_a0",
     "pc_ELF_lo",
-    "pc_HOM_lo"
+    "pc_HAM_a1"
    ],
    "foes": [
     "BGM"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 6,
-   "radius": 18
+   "radius": 12
   },
   {
-   "kind": "fight",
-   "title": "Adventurers take on a hill giant",
-   "along": 0.6,
-   "heroes": [
-    "pc_HUM_lo",
-    "pc_DWM_lo",
-    "pc_BAM_lo",
-    "pc_ERM_lo"
-   ],
+   "kind": "camp",
+   "title": "A party camping the lions",
+   "along": 0.45,
+   "count": 4,
    "foes": [
-    "GIA"
+    "LIM",
+    "LIF"
    ],
-   "pairs": 1,
-   "heroHeight": 6,
-   "foeHeight": 14,
-   "radius": 22
+   "foeHeight": 5.5,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "A gnoll train",
+   "along": 0.12,
+   "span": 0.12,
+   "group": 2,
+   "count": 1,
+   "chase": [
+    "BGM"
+   ],
+   "chasers": 4,
+   "chaseHeight": 6,
+   "sow": 0
   },
   {
    "kind": "herd",
@@ -166,6 +182,22 @@
    "count": 3,
    "height": 5,
    "radius": 25
+  },
+  {
+   "kind": "camp",
+   "title": "Resting by the road",
+   "along": 0.9,
+   "count": 3,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "The long road to Qeynos",
+   "along": 0.68,
+   "span": 0.14,
+   "group": 3,
+   "count": 2,
+   "sow": 0.7
   }
  ],
  "skirmishes": [
@@ -188,5 +220,17 @@
    "feature": true
   }
  ],
- "music3d": "northkarana_1.ogg"
+ "music3d": "northkarana_1.ogg",
+ "people": [
+  "pc_HUM_lo",
+  "pc_HUF_a1",
+  "pc_HOM_a1",
+  "pc_HOF_a0",
+  "pc_HAM_a1",
+  "pc_ELM_a1",
+  "pc_HUM_a1",
+  "pc_BAM_lo",
+  "pc_HAF_a2",
+  "pc_ELF_lo"
+ ]
 }

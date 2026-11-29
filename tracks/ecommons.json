@@ -118,20 +118,23 @@
    "kind": "fight",
    "title": "Deathfist orcs raid the Commonlands road",
    "along": 0.3,
-   "heroes": [
-    "pc_HUM_lo",
-    "pc_ERM_lo",
-    "pc_DAF_lo",
-    "pc_OGM_lo",
-    "pc_BAM_lo"
-   ],
    "foes": [
     "ORC"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 7,
-   "radius": 18
+   "radius": 12
+  },
+  {
+   "kind": "camp",
+   "title": "A party camping the griffons",
+   "along": 0.46,
+   "count": 5,
+   "foes": [
+    "GRI"
+   ],
+   "foeHeight": 9,
+   "radius": 9
   },
   {
    "kind": "fight",
@@ -144,9 +147,39 @@
     "ORC"
    ],
    "pairs": 3,
-   "heroHeight": 6,
    "foeHeight": 7,
-   "radius": 16
+   "radius": 12
+  },
+  {
+   "kind": "travel",
+   "title": "An orc train to the Freeport gates",
+   "along": 0.13,
+   "span": 0.12,
+   "group": 2,
+   "count": 1,
+   "chase": [
+    "ORC"
+   ],
+   "chasers": 5,
+   "chaseHeight": 7,
+   "sow": 0
+  },
+  {
+   "kind": "camp",
+   "title": "Resting by the road",
+   "along": 0.85,
+   "count": 4,
+   "stand": 0.25,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "Running to Freeport",
+   "along": 0.54,
+   "span": 0.14,
+   "group": 3,
+   "count": 2,
+   "sow": 0.6
   }
  ],
  "skirmishes": [
@@ -169,5 +202,18 @@
    "feature": true
   }
  ],
- "music3d": "freporte_0.ogg"
+ "music3d": "freporte_0.ogg",
+ "people": [
+  "pc_HUM_a1",
+  "pc_HUF_a2",
+  "pc_DAM_a2",
+  "pc_TRM_a1",
+  "pc_OGM_a2",
+  "pc_ERM_a1",
+  "pc_HOM_a2",
+  "pc_ELF_a2",
+  "pc_HIM_a2",
+  "pc_BAM_a2",
+  "pc_DAF_a1"
+ ]
 }

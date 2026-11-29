@@ -54,6 +54,7 @@ is the reference track.
 - `node game/tools/racer_sheet.mjs <outdir> [CODE ...]` — every racer seated in a kart, front / side / three-quarter
   (`ALL_ARMORS=1` for every armor; one racer: `/tools/racerview.html?racer=HUM_3`)
 - `node game/tools/npc_check.mjs <track>` / `npc_shot.mjs <track> <name> <png>` — what was placed (and why not) / one NPC up close
+- `node game/tools/scene_shots.mjs <track> <outdir> [scene# seconds step]` — every scene beside the track close up (camps, trains, crowds), or one scene over time (a camp's pull, fight, loot, rest)
 - `node game/tools/steer.mjs "http://localhost:5199/?track=vpeak&mute"` — real-keypress steering/drift check
 - `http://localhost:5199/tools/npcview.html?models=pc_BAM&clips=P01,C01&yaw=0,90` — NPC / driver models in their clips
 - Desktop app logs: `~/.config/EverKart/logs/everkart-*.log` (console, errors, crashes / hangs, a 5 s heartbeat)

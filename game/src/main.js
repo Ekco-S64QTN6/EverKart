@@ -225,8 +225,12 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
       const j = Math.floor(f * (track.n - 1));
       if (out.every((o) => Math.abs(o.j - j) > N)) out.push({ j, F: null, k: span(j) });
     }
-    out.sort((a, b) => a.j - b.j);
-    return out.filter((o, i) => i === 0 || o.j - out[i - 1].j > N * 0.5).slice(0, 5);
+    // the five most important sights (a track lists its scenes most important first), apart, in course order
+    const pick = [];
+    for (const o of [...out].sort((a, b) => (a.F?.rank ?? 99) - (b.F?.rank ?? 99))) {
+      if (pick.length < 5 && pick.every((q) => Math.abs(q.j - o.j) > N * 0.5)) pick.push(o);
+    }
+    return pick.sort((a, b) => a.j - b.j);
   })();
   for (const ps of passes) {                       // its height over the road: a drone's, under any roof
     const [k0, k1] = ps.k, hs = [];
@@ -367,7 +371,9 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
         // still is your choice - R rescues you when you are really stuck)
         const stuck = t - k.bestAt > 4 && !k.finished && !!drivers[karts.indexOf(k)];
         const asked = k === player && !drivers[0] && ctl.rescuePressed;
-        const lost = k.pos.y < track.path[k.progress].y - 120 || k.offTrack > track.width * 4 || stuck || asked;
+        // (into the sea off a beach, `sea` in the track: fished out as soon as the kart is in it)
+        const sunk = track.data.sea != null && k.pos.y < track.data.sea - 1.5;   // (its hull half in the water)
+        const lost = k.pos.y < track.path[k.progress].y - 120 || k.offTrack > track.width * 4 || stuck || asked || sunk;
         if (lost) {
           const i = track.idx(k.lastGood + (stuck || asked ? 8 : 0));
           k.lastGood = i;
@@ -679,7 +685,7 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
       } else LOOKS[name]?.(fx, at, [0.35, 0.65, 1]);
       if (name === 'fireballTrail') LOOKS.fireballCore(fx, at);
     }
-    npcs.update(dt, karts, eqfx);
+    npcs.update(dt, karts, eqfx, camera);
     fx.update(dt);
     eqfx.update(dt);
     if (sky) sky.userData.update(camera, dt, params.has('day') ? parseFloat(params.get('day')) : DAY_MINUTES);

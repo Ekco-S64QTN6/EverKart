@@ -143,23 +143,26 @@
  ],
  "vignettes": [
   {
+   "kind": "camp",
+   "title": "Young dwarves camping the orc camp",
+   "along": 0.105,
+   "count": 4,
+   "foes": [
+    "ORC"
+   ],
+   "foeHeight": 7,
+   "radius": 9
+  },
+  {
    "kind": "fight",
    "title": "Crushbone orcs ambush travellers on the road",
    "along": 0.3,
-   "heroes": [
-    "pc_DWM_lo",
-    "pc_GNF_lo",
-    "pc_HUM_lo",
-    "pc_HIF_lo",
-    "pc_BAM_lo"
-   ],
    "foes": [
     "ORC"
    ],
    "pairs": 4,
-   "heroHeight": 6,
    "foeHeight": 7,
-   "radius": 18
+   "radius": 12
   },
   {
    "kind": "fight",
@@ -168,13 +171,61 @@
    "heroes": [
     "KAM"
    ],
+   "heroHeight": 4.5,
    "foes": [
     "ORC"
    ],
    "pairs": 3,
-   "heroHeight": 4.5,
    "foeHeight": 7,
-   "radius": 16
+   "radius": 12
+  },
+  {
+   "kind": "camp",
+   "title": "Dwarves resting by the road",
+   "along": 0.56,
+   "count": 5,
+   "stand": 0.2,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "An orc train",
+   "along": 0.42,
+   "span": 0.1,
+   "group": 1,
+   "count": 1,
+   "chase": [
+    "ORC"
+   ],
+   "chasers": 4,
+   "chaseHeight": 7,
+   "sow": 0
+  },
+  {
+   "kind": "camp",
+   "title": "Gnomes camping the spiders",
+   "along": 0.85,
+   "count": 3,
+   "heroes": [
+    "pc_GNM_a0",
+    "pc_GNF_lo",
+    "pc_GNM_a1"
+   ],
+   "foes": [
+    "SPI",
+    "SNA"
+   ],
+   "foeHeight": 3,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "Running to the docks",
+   "along": 0.74,
+   "span": 0.15,
+   "group": 3,
+   "count": 2,
+   "sow": 0.4
   }
  ],
  "skirmishes": [
@@ -197,5 +248,17 @@
    "feature": true
   }
  ],
- "music3d": "butcher_1.ogg"
+ "music3d": "butcher_1.ogg",
+ "people": [
+  "pc_DWM_lo",
+  "pc_DWF_a1",
+  "pc_GNM_a0",
+  "pc_GNF_lo",
+  "pc_HOM_a1",
+  "pc_HOF_a1",
+  "pc_DWM_a2",
+  "pc_ELM_a1",
+  "pc_HUM_lo",
+  "pc_DWF_a0"
+ ]
 }

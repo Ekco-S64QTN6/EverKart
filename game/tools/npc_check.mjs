@@ -9,8 +9,8 @@ page.on('console', (m) => { if (/error|warn|npc|vignette/i.test(m.text())) conso
 await page.goto(`http://localhost:5199/?track=${process.argv[2]}&mute&nointro`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ek?.state, { timeout: 600000, polling: 500 });
 console.log(await page.evaluate(() => JSON.stringify({
-  shots: window.__ek.npcs.shots.map((s) => ({ title: s.title, pos: s.pos.toArray().map(Math.round), h: s.height, r: s.radius })),
-  byKind: window.__ek.npcs.placed.reduce((a, s) => { const k = s.raidBoss ? 'boss' : s.fighter ? 'fighter' : s.circle ? 'circle' : s.roam ? 'roam' : s.patrol ? 'patrol' : s.crowd ? 'crowd' : 'other'; a[k] = (a[k] || 0) + 1; return a; }, {}),
+  shots: window.__ek.npcs.shots.map((s) => ({ title: s.title, rank: s.rank, pos: s.pos.toArray().map(Math.round), h: s.height, r: s.radius })),
+  byKind: window.__ek.npcs.placed.reduce((a, s) => { const k = s.raidBoss ? 'boss' : s.trip ? 'traveller' : s.fan ? 'fan' : s.jobs ? 'camp' : s.fighter ? 'fighter' : s.circle ? 'circle' : s.roam ? 'roam' : s.patrol ? 'patrol' : s.crowd ? 'crowd' : 'other'; a[k] = (a[k] || 0) + 1; return a; }, {}),
   named: window.__ek.npcs.placed.filter((s) => s.name).map((s) => [s.name, s.npc.position.toArray().map(Math.round)]),
   circles: window.__ek.npcs.placed.filter((s) => s.circle).map((s) => [s.npc.position.toArray().map(Math.round), Math.round(s.circle.R)]),
 })));

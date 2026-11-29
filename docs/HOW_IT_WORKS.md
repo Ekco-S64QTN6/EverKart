@@ -10,12 +10,12 @@ player's machine from their own files.
 | In the game | Where it comes from |
 |---|---|
 | The zone around the track | the zone's `.s3d` world mesh, its textures and its baked vertex lighting |
-| The track | a modelled road laid along a route planned over the zone's real floor: the zone's own floor texture (at the zone's own texture scale, lit by the zone's baked light), banded kerbs in the zone's trim, low walls in the zone's stone along both edges, each edge out to the zone's own walls; the zone's ground shaped to sit just under it |
+| The track | a modelled road laid along a route planned over the zone's real floor: the zone's own floor texture (at the zone's own texture scale, lit by the zone's baked light), banded kerbs in the zone's trim, low walls in the zone's stone along both edges, each edge out to the zone's own walls; the zone's ground shaped to sit just under it; round an island whose shore drops into the sea, a sand beach at the water's edge in the zone's own sand (Erud's Crossing) |
 | Trees, braziers, banners, furniture | the zone's placed objects (`objects.wld` + `<zone>_obj.s3d`), including those built as a rig with a mesh per bone (the swaying trees of Mischief and Growth); only clutter standing on the road is removed |
 | Dragons, drakes, wurms, giants, wolves, orcs, guards | the zone's `<zone>_chr.s3d`, skinned, playing their own EverQuest animations; models without an animation borrow it from a matching skeleton, as EverQuest does |
 | Racers | all 13 classic player races, male and female (`global_chr.s3d`, iksar from `global4_chr.s3d`), in every armor set the race has, and EverQuest NPC models. Each is seated as a kart driver from its own standing pose: sitting up, head level, legs stretched ahead in the kart's tub, both hands on the steering wheel |
 | Weapons, shields and armor | EverQuest's held items (`gequip.s3d`: ~90 swords, daggers, maces, axes, two-handers, polearms, staves and shields, sorted by their textures) on the characters' hand and shield bones; every fighter armed at random for a fighting style its race favours (sword and board, two-handers, dual wield, casters, monks), and dressed in one of its race's armor sets (leather, chain, plate) |
-| Life beside the track | named NPCs at their real spawn points (Brewall's maps), raids, a monk training racnar, landmark scenes per zone, and dragons breathing fire at passing karts (`scenes`, `vignettes`, `npcs3d` in `tracks/*.json`) |
+| Life beside the track | EverQuest being played in each zone by its own races: parties camping the zone's monsters (sitting to rest, buffing, pulling, killing, looting, resting again), raids at a plane's zone-in rezzing after a wipe, players running through and trains of monsters on their heels, a crowd cheering the karts by; named NPCs at their real spawn points (Brewall's maps), raids, kiters, a monk training racnar, dragons breathing fire at passing karts, and the sea's creatures off a beach - sharks circling, swordfish and fish leaping, mermaids watching (`people`, `scenes`, `vignettes`, `npcs3d` in `tracks/*.json`) |
 | Karts | an original design, built from EverQuest textures (plank wood, iron) and flying real EverQuest banners |
 | Spells (items) | EverQuest's spell icons and each spell's own particle effect: `spells_us.txt` gives the effect, `spellsnew.eff` its emitters, `spellsnew.edd` each emitter, with the sprites in `SpellEffects/` |
 | Sky (outdoor zones) | the sky its zone header names, from `sky.s3d`: the textures `sky.wld` gives that sky number, projected flat across a shallow dome at EverQuest's own tiling, with its sun and moon through a day and a night; sky 0 is no dome (the zone's fog colour is its sky: Faydark, Everfrost, Nektulos); each zone's fog colour and distances are its real header values (`tracks/zone_headers.json`) |
@@ -60,7 +60,7 @@ followed by the countdown.
 | `roadbed.js` | shaping the zone's ground to sit just under the road |
 | `kart.js` | kart physics: grip, drifting, mini-turbos, jumps |
 | `race.js` | the track's line, progress and laps, CPU drivers and rubber banding |
-| `npcs.js` | the zone's inhabitants: named NPCs, raids, trains, fights, herds |
+| `npcs.js` | the zone's inhabitants: named NPCs, camps, raids, travellers and trains, crowds, herds |
 | `items.js`, `eqfx.js` | spells as items, and EverQuest's particle effects |
 | `weather.js` | rain and snow by zone |
 | `frontend/` | every screen outside the race: title, main menu, racer carousel, track cover flow, campaign (cups, standings, podium), options, loading (`frontend.js`), the 3D showroom of karts behind them (`showroom.js`), one stylesheet (`frontend.css`) |

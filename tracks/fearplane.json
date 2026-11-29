@@ -123,23 +123,38 @@
    "title": "The temple of Cazic-Thule"
   },
   {
+   "kind": "camp",
+   "title": "The raid at the zone-in, rezzing after a wipe",
+   "along": 0.03,
+   "count": 18,
+   "dead": 6,
+   "stand": 0.3,
+   "radius": 26
+  },
+  {
    "kind": "fight",
    "title": "A raid on the golems",
    "along": 0.3,
-   "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM",
-    "pc_DWM",
-    "pc_ERM"
-   ],
    "foes": [
     "GOL"
    ],
    "pairs": 4,
-   "heroHeight": 6.5,
    "foeHeight": 16,
-   "radius": 22
+   "radius": 20
+  },
+  {
+   "kind": "travel",
+   "title": "Training the zone-in",
+   "along": 0.5,
+   "span": 0.1,
+   "group": 2,
+   "count": 1,
+   "chase": [
+    "SCA"
+   ],
+   "chasers": 5,
+   "chaseHeight": 6,
+   "sow": 1
   },
   {
    "kind": "herd",
@@ -149,6 +164,34 @@
    "count": 3,
    "height": 10,
    "radius": 24
+  },
+  {
+   "kind": "camp",
+   "title": "A group camping the scarecrows",
+   "along": 0.82,
+   "count": 5,
+   "foes": [
+    "SCA"
+   ],
+   "foeHeight": 6,
+   "radius": 9
   }
+ ],
+ "people": [
+  "pc_DWM_pl",
+  "pc_DAF_pl",
+  "pc_ERM_pl",
+  "pc_HIF_pl",
+  "pc_ELF_ch",
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_OGM_a3",
+  "pc_TRM_a3",
+  "pc_HUF_a3",
+  "pc_HIM_a3",
+  "pc_GNM_a2",
+  "pc_DAM_a3",
+  "pc_HAF_a2",
+  "pc_DWF_a3"
  ]
 }

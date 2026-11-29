@@ -60,7 +60,7 @@ These are the user's expectations. Meet them by default — the user should neve
 
 ---
 
-## 3. Current state (2026-11-24)
+## 3. Current state (2026-11-29)
 
 - **Veeshan's Peak is the reference track** — waiting for the user's play-test of the
   2026-11-23 03:18 build. Point to point, ~10,300 units: zone-in platform in the lava cave →
@@ -96,6 +96,13 @@ These are the user's expectations. Meet them by default — the user should neve
   100cc / 150cc chosen before the racer, a second controller layout (Triggers), Start pausing on a
   controller, spin-outs that end facing down the road, karts that trade speed only when they
   really collide, CPU racers that go round a slower kart. Waiting for the user's drive.
+- **Life beside every track** (2026-11-29) — EverQuest being played by each zone's own races:
+  camps that pull, kill, loot and rest; raids at the planes' zone-ins (rezzing after a wipe in
+  Fear and Hate); players and trains running through; a cheering crowd. Waiting for the user's
+  drive.
+- **Erud's Crossing rebuilt** (2026-11-28) — a sandy 50-wide loop at the water's edge round Kerra
+  Isle on a beach built into the zone, sharks, leaping swordfish and fish and mermaids in the sea.
+  Waiting for the user's drive.
 - **New: Butcherblock Mountains** (2026-11-22) — a lap of ~11,000 along the zone's own dirt
   paths: the shore below the docks, south, east to the giant dwarf statue at Kaladim's gate,
   back west along the southern path and up the central valley; its orcs, dwarves and wildlife
@@ -194,7 +201,9 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
 - [ ] **Play-test 2026-11-23, life beside the track** (user): roaming creatures walk onto the road
   and sink into it - keep every creature off the road; the off-track life is generic, boring and
   repetitive - make it varied and specific to each zone; arm and armor the fighters properly
-  (armor sets, varied weapons and shields).
+  (armor sets, varied weapons and shields). (2026-11-29: the varied, zone-specific life is the
+  "Life beside every track" item below - each zone's races in the armor of its level, camps,
+  trains, raids, crowds; travellers now carry their weapons too.)
 - [ ] **A full handling and route review of every track** (user, 2026-11-24): balance
   long straights against sweeping, flowing bends and a smaller number of deliberate hairpins
   that reward the e-brake hop; smooth bumps and awkward kinks at their source. Check route
@@ -267,17 +276,55 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   (`FAF`, gfaydark_chr.s3d) has no wing geometry and no wing texture at all: it is drawn as
   EverQuest has it. Ask the user which creature they meant by "faerie drakes" (a winged model
   from another zone, or wings added to the fairies).
-- [ ] **Erud's Crossing — shoreline circuit and dusk pass** (user play-test, 2026-11-24):
-  the first build is playable, but the intended course is lower on the sandy shoreline, looping
-  smoothly around the Kerran island with the open ocean visible on the right. Remove the
-  seaward barrier while retaining the landward wall; replace the current kinked corners with
-  flowing racing arcs, keep a few deliberate e-brake turns, and lock the zone to a starry dusk.
-  - [x] Initial source pass: let the planner consider beach floors down to z -55 and favour a
-    lower -28 contour; increase corner radius to 82; use the zone's islandrock.bmp for the
-    landward wall, leave the seaward edge open, and lock the sky at late dusk (18.5).
-  - [ ] Re-export against the local zone mesh, inspect the new route and road shots, then adjust
-    waypoints to the exact shoreline and play-test the AppImage. The current waypoint loop is
-    retained pending that geometry check.
+- [ ] **Life beside every track: a lived-in EverQuest world** (user, 2026-11-29: the scenery off the
+  track is still very basic and does not look like a lived-in EverQuest world; improve it on all
+  tracks, from what each zone is known for). Built 2026-11-29 on all 17 tracks, waiting for the
+  user's drive:
+  - [x] **Camps that play EverQuest** (every `fight` and `camp` scene): the party sits to rest
+    (EverQuest's own sit, P02), casters get up to buff; the puller runs out to the monster where
+    it spawns, hits it and runs back with it on his heels; the party stands and kills it (melee
+    round it, nukes, the tank healed - EverQuest's spell effects); it dies (D05) and lies there,
+    one kneels to loot (P05), they sit again; the corpse rots away and the monster pops again.
+  - [x] **Raids at the zone-in** (the planes, Kael, the temple, Veeshan's Peak): rings of raiders
+    resting and buffing; in Fear and Hate the corpses of a wipe, rezzed one by one by clerics.
+  - [x] **Players running through the zone** beside the road (`travel`), some under Spirit of the
+    Wolf, and trains: a newbie running from a pack of the zone's monsters.
+  - [x] **The crowd cheers and waves** the karts by (S01 / S03): packed two deep along the start
+    straight, and knots of onlookers round the lap; creatures beside the road turn on a kart that
+    comes too close.
+  - [x] **Seen from the road:** camps sit just past the wall and pull along the road (on a wide
+    road the old scenes, 15-30 past the wall, were specks at racing speed).
+  - [x] **Each zone's own people** (`people`): Nektulos' dark elves, trolls and ogres, Halas'
+    barbarians, Butcherblock's dwarves and gnomes, Faydark's wood and half elves, Karana's humans
+    and halflings, Erudites at the dock, raiders in plate in the planes; every race its own height.
+  - [x] Each zone's signature scenes: the dock at Erud's Crossing (waiting for the boat), Lockjaw
+    and the dervish camp in the Oasis, the orc camp in Butcherblock, Kael's giant trains, Karana's
+    hill giant kited by a druid, Blackburrow's gnolls in Everfrost ...
+  - [ ] The user drives the tracks and says whether it feels lived in.
+- [ ] **Erud's Crossing — rebuilt round Kerra Isle at the water's edge** (user, 2026-11-28; built
+  the same day, waiting for the user's drive). The 2026-11-24 shoreline pass still ran up on the
+  island's slopes (the route followed the island's floor, up to ~40 above the sea), wound in and
+  out, was narrow, and had Kerrans standing in the sea. Rebuilt at the source:
+  - [x] **A beach at water level** (`beach`, `tools/export_gltf.py`): level sand 2.6 above the sea
+    all round the island, from under the island's foot out past the road, then down into the
+    water - part of the zone, in its own sand texture and scale. The dock and the stilt hut now
+    stand on the beach beside the road.
+  - [x] **A looping, gradual line** (`line: "spline"`): designed from the island's outline (a
+    smoothed loop that keeps the road's inner wall clear of the island's foot, the dock and the
+    hut), with broad sweeps on the west, south and north-east sides; no bend tighter than radius
+    185 (a kart turns at ~50). Lap 4,960, 3 laps; the start on the north shore, racing west
+    toward the setting sun past the sunken ship.
+  - [x] **Wide:** 50 across the whole lap (5 kart lengths), plank kerbs; the island-rock wall on
+    the island side only (no shortcut over the island), the sea side open, the water ~20 past the
+    kerb. A kart that drives into the sea is fished out and put back on the road (`sea`).
+  - [x] **The sea's own creatures** (from the zone's own models): sharks circling with their fins
+    up, swordfish and schools of fish leaping clear with EverQuest's splash ring, mermaids at the
+    surface watching the karts. The Kerrans only on the island side (`npcs3d` `side`), the
+    village and campfire as before.
+  - [x] **Dusk you can race in:** the zone has no baked light at all (the ambient is all of its
+    light); at 18.5 the game's light was already night (the road ~7% bright). Now 18.0 - the sun
+    on the sea's horizon, a pink sky - with the zone's ambient back at 0.6.
+  - [ ] The user drives it: width, flow, the sea life, the dusk light.
 
 ### P4 — Racing feel
 - [x] **Play-test 2026-11-24** (user), fixed at the source, waiting for the next drive:
@@ -357,6 +404,27 @@ The design: **docs/MULTIPLAYER.md** (what each needs, measured costs, the netcod
 ---
 
 ## 5. Feedback log (what the user said, and what was done)
+
+### 2026-11-29 — "the npc scenery off track is still very basic"
+- The life beside the tracks still looks basic, not like a lived-in EverQuest world: improve it on
+  every track, taking inspiration from what each zone is known for → camps that pull, fight, loot
+  and rest; raids at the zone-in (rezzing after a wipe in Fear and Hate); players running
+  through the zone and trains; the crowd cheering; each zone's own races; signature scenes per
+  zone; the crowd packed along the start and round the lap; scenes moved up to the road's wall
+  (P3, "Life beside every track"). Built the same day, waiting for the user's drive.
+
+### 2026-11-28 — "Kerra Island needs to be rebuilt"
+- The course was too windy: it should loop round gradually → a smooth loop designed from the
+  island's outline, broad sweeps, no bend under radius 185 (P3).
+- It ran too high, up in the island's interior: it should be at water level round the island's
+  edge, on sand added round the island → a beach built into the zone at water level, the whole
+  lap on it (P3).
+- The track should be 3-5 kart lengths wide, like the other tracks → 50 across everywhere (P3).
+- Kerrans were standing in the water where there should be mermaids, sharks and other sea life
+  → sharks, swordfish, fish and mermaids from the zone's own models; Kerrans on the island side
+  only (P3).
+- A beach course like the classic kart racers' island tracks: no hills, a sandy track round the
+  outer edge of the island → the design above.
 
 ### 2026-11-24 — multiplayer; controller, look behind, classes; bumps, spin-outs; bats; a new track
 - "Add to the roadmap and explore how to handle multiplayer: local up to 4 players each with a
@@ -566,7 +634,8 @@ Crushbone routes; stable routes; EQ sound effects; menus for 14 tracks; NPCs kep
   or the floor lies under lava / water (avoid textures; except a `plan_over_box` causeway).
   Steps up to 7 (or `step_up`), drops to 12; no diagonal moves past blocked corners. A*
   between waypoints prefers corridor centres; waypoints snap to the connected floor most of
-  them share (ties: the upper floor — Oasis's hidden plane at z −262 loses). Open courses run
+  them share (ties: the upper floor — Oasis's hidden plane at z −262 loses). A course on open
+  ground can skip routing (`line: "spline"`: the waypoints are the line). Open courses run
   start to finish; where the course comes back along a road it already took, each direction
   keeps right (two lanes).
 - **Track surface** (`game/src/course.js`, `roadbed.js`): road bed = a straight cross-section
@@ -588,19 +657,20 @@ Crushbone routes; stable routes; EQ sound effects; menus for 14 tracks; NPCs kep
 
 | # | Zone | Course | Inhabitants | Music |
 |---|---|---|---|---|
-| 1 | Temple of Veeshan (NW wing) | lap: corridors and octagon junctions | dragons, drakes, wurms | `templeveeshan_1` |
-| 2 | Kael Drakkal | lap: outer ring and the raised arena | Kael giants, ice wolves | `kael_3` |
-| 3 | Greater Faydark | lap: forest, north leg under Kelethin | orcs, elf guards, wolves, unicorns | `gfaydark_4` |
-| 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres | `nro_2` |
-| 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins | `halas_0` |
-| 6 | Nektulos Forest | lap: cobbled S-bends under the pines | bears, wolves, zombies, spiders | `nektulos_0` |
-| 7 | Lavastorm Mountains | lap between the lava flows | drakes, efreeti, fire goblins, snakes | `lavastorm_0` |
-| 8 | Plane of Fear | lap round Cazic-Thule's temple | golems, tentacle terrors, scarelings | `innothule_2` |
-| 9 | Plane of Hate | lap through Innoruuk's plaza | spectres, zombies, mimics, wisps | `neriakc_12` |
-| 10 | Plane of Growth | lap round Tunare's tree | treants, unicorns, wolves, bears | `felwithea_0` |
-| 11 | Plane of Mischief | lap through Bristlebane's garden | rats, bixies, unicorns, mimics | `rivervale_0` |
-| 12 | Estate of Unrest | lap round the mansion | undead | `eerie_2` |
-| 13 | **Veeshan's Peak** (reference) | point to point: zone-in → Hoshkar → pillow room → Phara Dar | Hoshkar, Silverwing (raid), Phara Dar, drakes, wurms, racnar | `templeveeshan_3` |
-| 14 | Butcherblock Mountains (new, 2026-11-22) | lap ~11,000: the shore below the docks → the dwarven path south → east to the giant dwarf statue at Kaladim's gate → the southern path west → up the central valley | (not yet placed) | `butcher` |
-| 15 | North Karana (new, 2026-11-23) | lap ~7,400: crossroads → south road → the plains past the druid circle → the diagonal west road | gnolls, hill giants, griffons, lions, wolves, centaurs | `northkarana_1` |
-| 16 | East Commonlands (new, 2026-11-23) | lap ~8,200: below the Freeport gate → the winding road north → the east plain → past the Nektulos turning | Deathfist orcs, Freeport militia, pumas, wolves | `freporte_0` |
+| 1 | Temple of Veeshan (NW wing) | lap: corridors and octagon junctions | dragons, drakes, wurms; a raid at the zone-in, a wurm raid, a group camping drakes | `templeveeshan_1` |
+| 2 | Kael Drakkal | lap: outer ring and the raised arena | Kael giants, ice wolves; a raid at the zone-in, a Kael train, camps on Tormax's giants and dire wolves | `kael_3` |
+| 3 | Greater Faydark | lap: forest, north leg under Kelethin | orcs, elf guards, wolves, unicorns; wood and half elf newbies camping orc pawns, an orc train to Kelethin | `gfaydark_4` |
+| 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres; a group on Lockjaw, a camp at the dervish tents | `nro_2` |
+| 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins; Halas' barbarians camping snow orcs, a gnoll train out of Blackburrow | `halas_0` |
+| 6 | Nektulos Forest | lap: cobbled S-bends under the pines | bears, wolves, zombies, spiders; dark elves, trolls and ogres camping, a zombie train | `nektulos_0` |
+| 7 | Lavastorm Mountains | lap between the lava flows | drakes, efreeti, fire goblins, snakes; a group waiting for Nagafen's lair, a goblin train | `lavastorm_0` |
+| 8 | Plane of Fear | lap round Cazic-Thule's temple | golems, tentacle terrors, scarelings; the raid at the zone-in rezzing after a wipe, a train | `innothule_2` |
+| 9 | Plane of Hate | lap through Innoruuk's plaza | spectres, zombies, mimics, wisps; the raid at the zone-in rezzing after a wipe | `neriakc_12` |
+| 10 | Plane of Growth | lap round Tunare's tree | treants, unicorns, wolves, bears; a raid buffing up, camps on the wolves | `felwithea_0` |
+| 11 | Plane of Mischief | lap through Bristlebane's garden | rats, bixies, unicorns, mimics; a raid buffing up, camps on the gorillas | `rivervale_0` |
+| 12 | Estate of Unrest | lap round the mansion | undead; parties camping the yard, a train out of the mansion | `eerie_2` |
+| 13 | **Veeshan's Peak** (reference) | point to point: zone-in → Hoshkar → pillow room → Phara Dar | Hoshkar, Silverwing (raid), Phara Dar, drakes, wurms, racnar; the raid buffing up, a group camping drakes | `templeveeshan_3` |
+| 14 | Butcherblock Mountains (new, 2026-11-22) | lap ~11,000: the shore below the docks → the dwarven path south → east to the giant dwarf statue at Kaladim's gate → the southern path west → up the central valley | Crushbone orcs, Kaladim's guards, aviaks, wildlife; dwarves and gnomes camping the orc camp, an orc train | `butcher` |
+| 15 | North Karana (new, 2026-11-23) | lap ~7,400: crossroads → south road → the plains past the druid circle → the diagonal west road | gnolls, hill giants, griffons, lions, wolves, centaurs; a druid kiting a hill giant, a gnoll train, camps on lions | `northkarana_1` |
+| 16 | East Commonlands (new, 2026-11-23) | lap ~8,200: below the Freeport gate → the winding road north → the east plain → past the Nektulos turning | Deathfist orcs, Freeport militia, pumas, wolves; a party camping griffons, an orc train to Freeport | `freporte_0` |
+| 17 | Erud's Crossing (new 2026-11-24, rebuilt 2026-11-28) | lap ~4,960 on a beach at the water's edge round Kerra Isle: north shore past the sunken ship → west sweep → the village beach by the dock and the stilt hut → east shore | Kerrans; sharks, swordfish, fish, mermaids; the boat to Erudin, Erudites waiting on the dock | `erudsxing_0` |

@@ -118,23 +118,23 @@
    "title": "Tunare"
   },
   {
+   "kind": "camp",
+   "title": "The raid buffing up",
+   "along": 0.04,
+   "count": 16,
+   "stand": 0.35,
+   "radius": 24
+  },
+  {
    "kind": "fight",
    "title": "A raid on the treants",
    "along": 0.35,
-   "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM",
-    "pc_DWM",
-    "pc_ERM"
-   ],
    "foes": [
     "TRE"
    ],
    "pairs": 3,
-   "heroHeight": 6.5,
    "foeHeight": 26,
-   "radius": 24
+   "radius": 20
   },
   {
    "kind": "herd",
@@ -144,7 +144,45 @@
    "count": 3,
    "height": 10,
    "radius": 28
+  },
+  {
+   "kind": "camp",
+   "title": "A group camping the wolves",
+   "along": 0.55,
+   "count": 5,
+   "foes": [
+    "WLM",
+    "DIW"
+   ],
+   "foeHeight": 7,
+   "radius": 9
+  },
+  {
+   "kind": "travel",
+   "title": "Raiders running to Tunare",
+   "along": 0.85,
+   "span": 0.12,
+   "group": 4,
+   "count": 2,
+   "sow": 0.8
   }
  ],
- "plan_cleared": true
+ "plan_cleared": true,
+ "people": [
+  "pc_DWM_pl",
+  "pc_DAF_pl",
+  "pc_ERM_pl",
+  "pc_HIF_pl",
+  "pc_ELF_ch",
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_OGM_a3",
+  "pc_TRM_a3",
+  "pc_HUF_a3",
+  "pc_HIM_a3",
+  "pc_GNM_a2",
+  "pc_DAM_a3",
+  "pc_HAF_a2",
+  "pc_DWF_a3"
+ ]
 }
