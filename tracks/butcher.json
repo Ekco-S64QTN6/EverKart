@@ -260,5 +260,251 @@
   "pc_ELM_a1",
   "pc_HUM_lo",
   "pc_DWF_a0"
+ ],
+ "life": [
+  {
+   "kind": "watch",
+   "title": "Gnomes cheering from the rocks",
+   "along": 0.7,
+   "roles": [
+    {
+     "who": [
+      "pc_GNM_a0",
+      "pc_GNF_lo",
+      "pc_HOM_a1"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "The dwarven smithy",
+   "along": 0.2,
+   "intro": true,
+   "rank": 1.5,
+   "radius": 12,
+   "props": [
+    {
+     "model": "FORGE",
+     "at": [
+      -6,
+      6
+     ]
+    },
+    {
+     "model": "ANVIL1",
+     "at": [
+      2,
+      4
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "BARREL3",
+     "at": [
+      8,
+      7
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_a2"
+     ],
+     "count": 1,
+     "does": "hammer",
+     "place": "prop",
+     "prop": 1,
+     "anvil": 4.4
+    },
+    {
+     "who": [
+      "pc_DWM_lo"
+     ],
+     "count": 1,
+     "does": "craft",
+     "place": "prop",
+     "prop": 0
+    },
+    {
+     "who": [
+      "pc_GNF_lo",
+      "pc_HOM_a1"
+     ],
+     "count": 2,
+     "does": "watch",
+     "at": [
+      5,
+      0
+     ],
+     "to": 1,
+     "react": "wave"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Miners at the rock face",
+   "along": 0.48,
+   "radius": 12,
+   "props": [
+    {
+     "model": "CART",
+     "at": [
+      -7,
+      3
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "crushbone:PICK1",
+     "at": [
+      -10,
+      7
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_a1",
+      "pc_DWF_a1",
+      "pc_GNM_a0"
+     ],
+     "count": 3,
+     "does": "mine",
+     "at": [
+      5,
+      8
+     ],
+     "target": [
+      5,
+      13
+     ]
+    },
+    {
+     "who": [
+      "pc_DWM_lo"
+     ],
+     "count": 1,
+     "does": "haul",
+     "place": "prop",
+     "prop": 0,
+     "target": [
+      4,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "muster",
+   "title": "Kaladim's guards at the gate",
+   "along": 0.6,
+   "who": [
+    "KAM"
+   ],
+   "height": 4.5,
+   "count": 6
+  },
+  {
+   "kind": "trade",
+   "title": "Haggling on the docks",
+   "along": 0.95,
+   "radius": 12,
+   "props": [
+    {
+     "model": "FISHCART",
+     "at": [
+      0,
+      7
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "CRATEA",
+     "at": [
+      -5,
+      4
+     ]
+    },
+    {
+     "model": "BARREL3",
+     "at": [
+      5,
+      4
+     ]
+    }
+   ],
+   "who": [
+    "pc_DWM_lo"
+   ],
+   "with": [
+    "pc_GNF_lo",
+    "pc_HOM_a1",
+    "pc_HUM_lo"
+   ],
+   "customers": 3
+  },
+  {
+   "kind": "loop",
+   "title": "Aviaks wheeling over the cliffs",
+   "along": 0.35,
+   "roles": [
+    {
+     "who": [
+      "AVI"
+     ],
+     "height": 5,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      35,
+      55
+     ],
+     "reach": [
+      40,
+      60
+     ],
+     "speed": [
+      14,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Brownies foraging",
+   "along": 0.8,
+   "roles": [
+    {
+     "who": [
+      "BRM",
+      "BRF"
+     ],
+     "height": 2.5,
+     "count": 4,
+     "does": "graze",
+     "reach": 8,
+     "react": "flee"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Dwarven warriors sparring",
+   "along": 0.03,
+   "who": [
+    "pc_DWM_a2",
+    "pc_DWF_a1"
+   ],
+   "count": 2
+  }
  ]
 }

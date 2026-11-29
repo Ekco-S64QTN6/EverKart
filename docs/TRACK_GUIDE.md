@@ -306,6 +306,34 @@ foes) and look at it from the road (`road_shots.mjs` 20 path points before it), 
 up (`scene_shots.mjs`). An `at` place on top of an object (a monument, a block) puts the party on
 it: give `at` its height (`[x, y, z]`) or use `along`.
 
+### B3b. Each zone's own life (`life`)
+The vignettes are EverQuest being *played*; `life` is the zone being *lived in* - and it is what
+makes one zone unlike another: **with the HUD off and only the life beside the road in view, a
+player should know which zone they are in.** Give every track its own mix (`game/src/life.js`), from
+what the zone is known for: Faydark's druids chanting at a fairy ring and woodcutters under
+Kelethin, Nektulos' necromancers raising the dead and wisps in the dark, Karana's farmers and
+griffons circling overhead, Fear's cultists round a green fire and adventurers running feared,
+Butcherblock's dwarven smithy and miners, Mischief's tea party where everyone keeps changing seats.
+Every track has at least one of each of the five kinds, and one conflict.
+
+An entry is a place - `along` (beside the road part way round the lap; `side`, `out` how far past
+the wall) or `at` (EQ x, y[, z]) - the zone's own objects set there as `props`, and its `roles`:
+
+| key | what |
+|---|---|
+| `kind` | `loop` (ambient loopers), `work` (workers and crafters), `watch` (spectators who react to the karts), `duel` / `chase` / `trade` / `ritual` (conflict: different every round), `story` (a scene that implies a larger event: `scene` `campfire`, `pyre`, `caravan`, `muster`) - each fills in default roles; `roles` replaces them |
+| `props` | `[{model, at: [along, out], yaw, scale, lift}]` - any of a zone's placed objects (`<zone>_obj.s3d`): `"CAMPFIRE"` from the track's own zone, `"butcher:ANVIL1"` from another's (exported by `tools/export_npcs.py`; animated textures - a campfire's flames - cycle as in the zone) |
+| `roles` | `[{who, count, does, place, react, ...}]` - `who`: `pc_*` people or the zone's models (`height` for those); `place`: `ring` (round the place, `ring` its radius), `line` (along the road, `gap`), `rank` (rows facing the road, `per` a row), `prop` (beside prop `prop`, `reach` off it), `center`, or `at: [along, out]` |
+| `does` | loopers: `pace` (a beat along the road, `reach`), `ring`, `stops` (from spot to spot, `at`: the clips done at each), `graze` / `wander` (beasts: a few steps, head down), `fly` (circling overhead: `alt`, `reach`, `speed`); workers: `hammer` (sparks off the anvil: `anvil` its height), `chop`, `mine`, `dig`, `haul` (between its spot and `to` / `target`), `craft` / `fletch` / `cook` / `pray` (kneeling at it), `fish`, `shoot` (archery at `to`), `play` (a bard: `instrument` T02 lute / T03 flute), `chant` / `cast` (`fx` spells); people: `idle`, `guard`, `watch`, `cheer`, `sit`, `mourn`, `fear` (feared: dashes, crouches, looks round), `swap` (to someone else's spot - Mischief; `sits`), `spar` (in pairs, `duel`), `chase` (`chase`), `trade` / `shop` (`trade`) |
+| `react` | how it takes a kart coming by (a cheap check of the karts nearby: distance, and whether one is coming its way): `watch` (its head turns to follow the kart, its body when it passes behind), `cheer`, `wave`, `fist` (a fist shaken at one that cuts close - EverQuest's rude, S04), `flinch`, `cower`, `snarl`, `flee`, `none`; then it goes back to what it was doing |
+| `intro`, `rank` | a sight for the race intro's flyover (the five lowest `rank`s, vignettes included) |
+| `fx` | a ritual's surge (every few seconds, all at once): an EverQuest spell effect (`fear`, `snare`, `root`, `buff`, `lightning` ...) |
+
+Everything is EverQuest's own animation (S04 rude, C09 archery, T02 / T03 lute and flute, D01 / D02
+flinching, L08 crouching are exported with the rest), queued as small loops with random lengths and
+counts, so lap two never repeats lap one frame for frame. Check: `node game/tools/scene_shots.mjs
+<track> <outdir>` (every entry is a scene), `node game/tools/perf_check.mjs <track>` (the frame rate).
+
 ### B4. Characters look and move right
 - Player characters carry EQ items (`gequip.s3d`) on their hand / shield bones and fight in
   their style (`LOADOUT` / `STYLE_CLIPS` in `game/src/npcs.js`): sword and board, two-handers,

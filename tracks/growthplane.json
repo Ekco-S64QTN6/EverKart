@@ -184,5 +184,190 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "Rangers camped in the grove",
+   "along": 0.52,
+   "props": [
+    {
+     "model": "butcher:CAMPFIRE"
+    }
+   ],
+   "who": [
+    "pc_ELF_ch",
+    "pc_HUM_a3",
+    "pc_HAF_a2",
+    "pc_HIF_pl"
+   ],
+   "count": 4
+  },
+  {
+   "kind": "work",
+   "title": "A ranger fletching arrows",
+   "along": 0.66,
+   "props": [
+    {
+     "model": "gfaydark:CRATEB",
+     "at": [
+      -3,
+      5
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_ELF_ch"
+     ],
+     "count": 1,
+     "does": "fletch",
+     "place": "prop"
+    },
+    {
+     "who": [
+      "pc_HUM_a3"
+     ],
+     "count": 1,
+     "does": "shoot",
+     "at": [
+      3,
+      3
+     ],
+     "target": [
+      12,
+      16
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "ritual",
+   "title": "Druids of Tunare round the old tree",
+   "along": 0.2,
+   "intro": true,
+   "rank": 1.5,
+   "fx": "root",
+   "radius": 13,
+   "roles": [
+    {
+     "who": [
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUF_a3"
+     ],
+     "count": 6,
+     "does": "chant",
+     "place": "ring",
+     "ring": 6
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Gathering herbs in the glade",
+   "along": 0.45,
+   "roles": [
+    {
+     "who": [
+      "pc_HAF_a2",
+      "pc_GNM_a2",
+      "pc_HIF_pl"
+     ],
+     "count": 3,
+     "does": "stops",
+     "reach": 10,
+     "at": [
+      "P05",
+      "P05",
+      "O01"
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Unicorns grazing",
+   "along": 0.62,
+   "who": [
+    "UNI"
+   ],
+   "height": 10,
+   "count": 3,
+   "route": "graze",
+   "reach": 14,
+   "react": "flee"
+  },
+  {
+   "kind": "loop",
+   "title": "Treants walking the grove",
+   "along": 0.78,
+   "out": 25,
+   "who": [
+    "TRE"
+   ],
+   "height": 24,
+   "count": 2,
+   "route": "wander",
+   "reach": 18,
+   "react": "none"
+  },
+  {
+   "kind": "loop",
+   "title": "Wisps among the leaves",
+   "along": 0.92,
+   "roles": [
+    {
+     "who": [
+      "WIL"
+     ],
+     "height": 3,
+     "count": 4,
+     "does": "fly",
+     "alt": [
+      6,
+      14
+     ],
+     "reach": [
+      8,
+      14
+     ],
+     "speed": [
+      4,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Wood elves waving from the roots",
+   "along": 0.1,
+   "roles": [
+    {
+     "who": [
+      "pc_ELF_ch",
+      "pc_HIF_pl",
+      "pc_HAF_a2"
+     ],
+     "count": 4,
+     "does": "cheer",
+     "place": "line",
+     "react": "wave"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Rangers sparring",
+   "along": 0.3,
+   "who": [
+    "pc_ELF_ch",
+    "pc_HUM_a3"
+   ],
+   "count": 2
+  }
  ]
 }

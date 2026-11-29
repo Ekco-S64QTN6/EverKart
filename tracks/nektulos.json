@@ -183,5 +183,160 @@
   "pc_TRM_a1",
   "pc_OGM_a1",
   "pc_DAM_a2"
+ ],
+ "life": [
+  {
+   "kind": "work",
+   "title": "An ogre splitting logs",
+   "along": 0.75,
+   "props": [
+    {
+     "model": "crushbone:LOG",
+     "at": [
+      0,
+      4
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_OGM_a1",
+      "pc_TRM_a1"
+     ],
+     "count": 2,
+     "does": "chop",
+     "place": "prop",
+     "reach": 4
+    }
+   ]
+  },
+  {
+   "kind": "ritual",
+   "title": "Necromancers raising the dead",
+   "along": 0.28,
+   "intro": true,
+   "rank": 1.5,
+   "fx": "snare",
+   "radius": 11,
+   "roles": [
+    {
+     "who": [
+      "pc_DAM_a0",
+      "pc_DAF",
+      "pc_DAM_a1"
+     ],
+     "count": 4,
+     "does": "chant",
+     "place": "ring",
+     "ring": 4.5
+    },
+    {
+     "who": [
+      "ZOM"
+     ],
+     "height": 6,
+     "count": 1,
+     "does": "idle",
+     "place": "center",
+     "react": "snarl"
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Neriak's guards on patrol",
+   "along": 0.44,
+   "who": [
+    "NGM"
+   ],
+   "height": 6,
+   "count": 3,
+   "route": "pace",
+   "reach": 22
+  },
+  {
+   "kind": "loop",
+   "title": "Zombies shambling in the dark",
+   "along": 0.66,
+   "who": [
+    "ZOM"
+   ],
+   "height": 6,
+   "count": 3,
+   "route": "wander",
+   "reach": 12,
+   "react": "snarl"
+  },
+  {
+   "kind": "watch",
+   "title": "A dark figure watching from the trees",
+   "along": 0.12,
+   "out": 20,
+   "roles": [
+    {
+     "who": [
+      "pc_DAM_a2"
+     ],
+     "count": 1,
+     "does": "guard",
+     "react": "watch"
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Wisps drifting off the path",
+   "along": 0.85,
+   "roles": [
+    {
+     "who": [
+      "WIL"
+     ],
+     "height": 3,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      3,
+      7
+     ],
+     "reach": [
+      6,
+      12
+     ],
+     "speed": [
+      3,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "Trolls and ogres round a fire",
+   "along": 0.95,
+   "props": [
+    {
+     "model": "CAMPFIRE"
+    }
+   ],
+   "who": [
+    "pc_TRM_a1",
+    "pc_OGM_a1",
+    "pc_DAF_a1"
+   ],
+   "count": 4
+  },
+  {
+   "kind": "duel",
+   "title": "Young dark elves sparring",
+   "along": 0.55,
+   "who": [
+    "pc_DAM_a0",
+    "pc_DAF_a1"
+   ],
+   "count": 2
+  }
  ]
 }

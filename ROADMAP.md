@@ -98,8 +98,9 @@ These are the user's expectations. Meet them by default — the user should neve
   really collide, CPU racers that go round a slower kart. Waiting for the user's drive.
 - **Life beside every track** (2026-11-29) — EverQuest being played by each zone's own races:
   camps that pull, kill, loot and rest; raids at the planes' zone-ins (rezzing after a wipe in
-  Fear and Hate); players and trains running through; a cheering crowd. Waiting for the user's
-  drive.
+  Fear and Hate); players and trains running through; a cheering crowd; and each zone's own life
+  (`life`: loopers, workers, onlookers who react to the karts, a conflict, a story scene per zone).
+  Nothing pops in or out of view. Waiting for the user's drive.
 - **Erud's Crossing rebuilt** (2026-11-28) — a sandy 50-wide loop at the water's edge round Kerra
   Isle on a beach built into the zone, sharks, leaping swordfish and fish and mermaids in the sea.
   Waiting for the user's drive.
@@ -278,6 +279,24 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   from another zone, or wings added to the fairies).
 - [x] **Flyover pop-in** (user, 2026-11-29): nothing beside the track pops in or out of view during
   the flyover or the race (fixed and checked on all 17 tracks: `game/tools/pop_check.mjs`).
+- [x] **Each zone's own life** (user, 2026-11-29; built the same day, waiting for the user's drive):
+  `life` in every track file (`game/src/life.js`, docs/TRACK_GUIDE.md B3b) - loopers (guards on
+  their beat, beasts grazing, griffons and fairies overhead), workers and crafters (a dwarven smithy
+  throwing sparks, woodcutters, miners, a fletcher, fishermen, a bard), onlookers who react to the
+  karts (heads turning after a kart, cheering, waving, a merchant's fist shaken at one that cuts too
+  close, cowering in Fear), a conflict per zone (sparring that ends differently every round, chases
+  that turn about, haggling, Cazic-Thule's cultists surging round their fire) and scenes that tell a
+  story (campfires, a pyre, a caravan, guards mustering, Mischief's tea party where everyone keeps
+  changing seats); props are the zones' own objects (campfires, anvils, forges, wagons, hay, stocks,
+  the pipe organ). Every track has one of each kind and its own mix (see the roster). An update
+  budget (near / far / out of view), one draw per character (its pieces merged over one texture at
+  load) and walks measured once keep it cheap. Measured on the RTX 3060 at 1080p (`perf_check.mjs`:
+  15 s of racing on autopilot, clear weather, no frame cap; the build before this pass and this one
+  run track by track, interleaved): every track faster - on average 223 → 374 fps, the 95th-percentile
+  frame 7.3 → 3.4 ms, the 99th 10.8 → 4.0 ms - with ~8% more characters. Found on the way: every
+  weapon and shield beside the track, and the props, were black (EverQuest's items carry no normals:
+  the lighting failed) - fixed.
+  - [ ] The user drives the tracks: can you tell the zone from the life alone?
 - [ ] **Life beside every track: a lived-in EverQuest world** (user, 2026-11-29: the scenery off the
   track is still very basic and does not look like a lived-in EverQuest world; improve it on all
   tracks, from what each zone is known for). Built 2026-11-29 on all 17 tracks, waiting for the
@@ -676,20 +695,20 @@ Crushbone routes; stable routes; EQ sound effects; menus for 14 tracks; NPCs kep
 
 | # | Zone | Course | Inhabitants | Music |
 |---|---|---|---|---|
-| 1 | Temple of Veeshan (NW wing) | lap: corridors and octagon junctions | dragons, drakes, wurms; a raid at the zone-in, a wurm raid, a group camping drakes | `templeveeshan_1` |
-| 2 | Kael Drakkal | lap: outer ring and the raised arena | Kael giants, ice wolves; a raid at the zone-in, a Kael train, camps on Tormax's giants and dire wolves | `kael_3` |
-| 3 | Greater Faydark | lap: forest, north leg under Kelethin | orcs, elf guards, wolves, unicorns; wood and half elf newbies camping orc pawns, an orc train to Kelethin | `gfaydark_4` |
-| 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres; a group on Lockjaw, a camp at the dervish tents | `nro_2` |
-| 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins; Halas' barbarians camping snow orcs, a gnoll train out of Blackburrow | `halas_0` |
-| 6 | Nektulos Forest | lap: cobbled S-bends under the pines | bears, wolves, zombies, spiders; dark elves, trolls and ogres camping, a zombie train | `nektulos_0` |
-| 7 | Lavastorm Mountains | lap between the lava flows | drakes, efreeti, fire goblins, snakes; a group waiting for Nagafen's lair, a goblin train | `lavastorm_0` |
-| 8 | Plane of Fear | lap round Cazic-Thule's temple | golems, tentacle terrors, scarelings; the raid at the zone-in rezzing after a wipe, a train | `innothule_2` |
-| 9 | Plane of Hate | lap through Innoruuk's plaza | spectres, zombies, mimics, wisps; the raid at the zone-in rezzing after a wipe | `neriakc_12` |
-| 10 | Plane of Growth | lap round Tunare's tree | treants, unicorns, wolves, bears; a raid buffing up, camps on the wolves | `felwithea_0` |
-| 11 | Plane of Mischief | lap through Bristlebane's garden | rats, bixies, unicorns, mimics; a raid buffing up, camps on the gorillas | `rivervale_0` |
-| 12 | Estate of Unrest | lap round the mansion | undead; parties camping the yard, a train out of the mansion | `eerie_2` |
-| 13 | **Veeshan's Peak** (reference) | point to point: zone-in → Hoshkar → pillow room → Phara Dar | Hoshkar, Silverwing (raid), Phara Dar, drakes, wurms, racnar; the raid buffing up, a group camping drakes | `templeveeshan_3` |
-| 14 | Butcherblock Mountains (new, 2026-11-22) | lap ~11,000: the shore below the docks → the dwarven path south → east to the giant dwarf statue at Kaladim's gate → the southern path west → up the central valley | Crushbone orcs, Kaladim's guards, aviaks, wildlife; dwarves and gnomes camping the orc camp, an orc train | `butcher` |
-| 15 | North Karana (new, 2026-11-23) | lap ~7,400: crossroads → south road → the plains past the druid circle → the diagonal west road | gnolls, hill giants, griffons, lions, wolves, centaurs; a druid kiting a hill giant, a gnoll train, camps on lions | `northkarana_1` |
-| 16 | East Commonlands (new, 2026-11-23) | lap ~8,200: below the Freeport gate → the winding road north → the east plain → past the Nektulos turning | Deathfist orcs, Freeport militia, pumas, wolves; a party camping griffons, an orc train to Freeport | `freporte_0` |
-| 17 | Erud's Crossing (new 2026-11-24, rebuilt 2026-11-28) | lap ~4,960 on a beach at the water's edge round Kerra Isle: north shore past the sunken ship → west sweep → the village beach by the dock and the stilt hut → east shore | Kerrans; sharks, swordfish, fish, mermaids; the boat to Erudin, Erudites waiting on the dock | `erudsxing_0` |
+| 1 | Temple of Veeshan (NW wing) | lap: corridors and octagon junctions | dragons, drakes, wurms; a raid at the zone-in, a wurm raid, a group camping drakes; the raid forming up, clerics buffing the tank, a bard playing | `templeveeshan_1` |
+| 2 | Kael Drakkal | lap: outer ring and the raised arena | Kael giants, ice wolves; a raid at the zone-in, a Kael train, camps on Tormax's giants and dire wolves; giants at attention, Coldain prisoners, a giant at the forge | `kael_3` |
+| 3 | Greater Faydark | lap: forest, north leg under Kelethin | orcs, elf guards, wolves, unicorns; wood and half elf newbies camping orc pawns, an orc train to Kelethin; druids at a fairy ring, woodcutters, a fletcher and archers, fairies darting | `gfaydark_4` |
+| 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres; a group on Lockjaw, a camp at the dervish tents; a caravan watering, fishermen, a desert trader's stall | `nro_2` |
+| 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins; Halas' barbarians camping snow orcs, a gnoll train out of Blackburrow; barbarians round a fire in the snow, a goblin igloo camp, a shaman | `halas_0` |
+| 6 | Nektulos Forest | lap: cobbled S-bends under the pines | bears, wolves, zombies, spiders; dark elves, trolls and ogres camping, a zombie train; necromancers raising the dead, Neriak's patrols, wisps, a watcher in the trees | `nektulos_0` |
+| 7 | Lavastorm Mountains | lap between the lava flows | drakes, efreeti, fire goblins, snakes; a group waiting for Nagafen's lair, a goblin train; the fire goblins' camp, gnomes at the steam vents, drakes wheeling | `lavastorm_0` |
+| 8 | Plane of Fear | lap round Cazic-Thule's temple | golems, tentacle terrors, scarelings; the raid at the zone-in rezzing after a wipe, a train; cultists round the green fire, adventurers running feared, a pyre | `innothule_2` |
+| 9 | Plane of Hate | lap through Innoruuk's plaza | spectres, zombies, mimics, wisps; the raid at the zone-in rezzing after a wipe; a prisoner in the stocks, a bard at the pipe organ, raiders at the well | `neriakc_12` |
+| 10 | Plane of Growth | lap round Tunare's tree | treants, unicorns, wolves, bears; a raid buffing up, camps on the wolves; druids round the old tree, herb gatherers, treants walking | `felwithea_0` |
+| 11 | Plane of Mischief | lap through Bristlebane's garden | rats, bixies, unicorns, mimics; a raid buffing up, camps on the gorillas; a tea party of seat-swappers, a gnome running in circles, living chess, rats watching | `rivervale_0` |
+| 12 | Estate of Unrest | lap round the mansion | undead; parties camping the yard, a train out of the mansion; a pyre for the dead, grave diggers, frightened newbies at the gate | `eerie_2` |
+| 13 | **Veeshan's Peak** (reference) | point to point: zone-in → Hoshkar → pillow room → Phara Dar | Hoshkar, Silverwing (raid), Phara Dar, drakes, wurms, racnar; the raid buffing up, a group camping drakes; a bard for the raid, monks sparring, racnar prowling | `templeveeshan_3` |
+| 14 | Butcherblock Mountains (new, 2026-11-22) | lap ~11,000: the shore below the docks → the dwarven path south → east to the giant dwarf statue at Kaladim's gate → the southern path west → up the central valley | Crushbone orcs, Kaladim's guards, aviaks, wildlife; dwarves and gnomes camping the orc camp, an orc train; a dwarven smithy throwing sparks, miners, haggling on the docks, Kaladim's guards mustered | `butcher` |
+| 15 | North Karana (new, 2026-11-23) | lap ~7,400: crossroads → south road → the plains past the druid circle → the diagonal west road | gnolls, hill giants, griffons, lions, wolves, centaurs; a druid kiting a hill giant, a gnoll train, camps on lions; farmers bringing in the hay, the druid circle, griffons overhead, centaurs | `northkarana_1` |
+| 16 | East Commonlands (new, 2026-11-23) | lap ~8,200: below the Freeport gate → the winding road north → the east plain → past the Nektulos turning | Deathfist orcs, Freeport militia, pumas, wolves; a party camping griffons, an orc train to Freeport; the tunnel bazaar's stalls, a caravan for Freeport, the militia mustered, a campfire bard | `freporte_0` |
+| 17 | Erud's Crossing (new 2026-11-24, rebuilt 2026-11-28) | lap ~4,960 on a beach at the water's edge round Kerra Isle: north shore past the sunken ship → west sweep → the village beach by the dock and the stilt hut → east shore | Kerrans; sharks, swordfish, fish, mermaids; the boat to Erudin, Erudites waiting on the dock; Kerran warriors sparring, Erudites fishing off the beach, a Qeynos trader | `erudsxing_0` |

@@ -35,6 +35,8 @@ ITEM_SPELLS = {
     "heal": "Light Healing",          # a cleric healing the tank; a corpse rezzed
     "buff": "Courage",                # a party buffing up at its camp
     "clarity": "Clarity",
+    "fear": "Fear",                   # Cazic-Thule's cultists at their fire (the Plane of Fear)
+    "root": "Root",                   # druids at their circle
 }
 EFFECT_FIELD = 145
 EFF_SIZE, EDD_SIZE = 268, 416

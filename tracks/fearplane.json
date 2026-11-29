@@ -193,5 +193,146 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "ritual",
+   "title": "Cultists of Cazic-Thule round the green fire",
+   "along": 0.4,
+   "intro": true,
+   "rank": 1.5,
+   "fx": "fear",
+   "radius": 14,
+   "props": [
+    {
+     "model": "GFIRE",
+     "scale": 1.4
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_DAM_a3",
+      "pc_ERM_pl",
+      "pc_DAF_pl",
+      "pc_TRM_a3"
+     ],
+     "count": 6,
+     "does": "chant",
+     "place": "ring",
+     "ring": 7
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Adventurers running in terror",
+   "along": 0.2,
+   "radius": 16,
+   "roles": [
+    {
+     "who": [
+      "pc_GNM_a2",
+      "pc_HAF_a2",
+      "pc_HUM_a3",
+      "pc_ELF_ch"
+     ],
+     "count": 4,
+     "does": "fear",
+     "reach": 14,
+     "react": "cower"
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Cowering behind the wall",
+   "along": 0.58,
+   "roles": [
+    {
+     "who": [
+      "pc_HIF_pl",
+      "pc_DWF_a3",
+      "pc_GNM_a2"
+     ],
+     "count": 3,
+     "does": "watch",
+     "place": "line",
+     "react": "cower"
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "pyre",
+   "title": "Burning the fallen",
+   "along": 0.74,
+   "props": [
+    {
+     "model": "BFIRE",
+     "scale": 0.8
+    }
+   ],
+   "who": [
+    "pc_DWM_pl",
+    "pc_HIF_pl",
+    "pc_ERM_pl",
+    "pc_BAM_a3"
+   ],
+   "count": 5
+  },
+  {
+   "kind": "loop",
+   "title": "Tentacle terrors writhing",
+   "along": 0.9,
+   "who": [
+    "TEN"
+   ],
+   "height": 10,
+   "count": 2,
+   "route": "wander",
+   "reach": 8,
+   "react": "snarl"
+  },
+  {
+   "kind": "loop",
+   "title": "Imps over the temple",
+   "along": 0.12,
+   "roles": [
+    {
+     "who": [
+      "IMP"
+     ],
+     "height": 3,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      18,
+      30
+     ],
+     "reach": [
+      20,
+      35
+     ],
+     "speed": [
+      12,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "chase",
+   "title": "A scarecrow after a gnome",
+   "along": 0.95,
+   "reach": 9,
+   "who": [
+    "pc_GNM_a2"
+   ],
+   "with": [
+    "SCA"
+   ],
+   "height": 4
+  }
  ]
 }

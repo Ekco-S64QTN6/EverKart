@@ -181,5 +181,133 @@
   "pc_GNF_a1",
   "pc_HAM_a2",
   "pc_ERM_a1"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "pyre",
+   "title": "Burning the dead",
+   "along": 0.4,
+   "intro": true,
+   "rank": 1.5,
+   "props": [
+    {
+     "model": "fearplane:BFIRE",
+     "scale": 0.7
+    }
+   ],
+   "who": [
+    "pc_HUM_a1",
+    "pc_ELF_a1",
+    "pc_HIF",
+    "pc_GNF_a1"
+   ],
+   "count": 5
+  },
+  {
+   "kind": "loop",
+   "title": "Ghouls shambling in the yard",
+   "along": 0.68,
+   "who": [
+    "GHU"
+   ],
+   "height": 6.5,
+   "count": 3,
+   "route": "wander",
+   "reach": 10,
+   "react": "snarl"
+  },
+  {
+   "kind": "watch",
+   "title": "Frightened newbies at the gate",
+   "along": 0.05,
+   "roles": [
+    {
+     "who": [
+      "pc_GNF_a1",
+      "pc_HAM_a2",
+      "pc_ELF_a1"
+     ],
+     "count": 4,
+     "does": "watch",
+     "place": "line",
+     "react": "cower"
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Spectres drifting through the trees",
+   "along": 0.9,
+   "roles": [
+    {
+     "who": [
+      "SPE"
+     ],
+     "height": 7,
+     "count": 2,
+     "does": "fly",
+     "alt": [
+      3,
+      6
+     ],
+     "reach": [
+      10,
+      16
+     ],
+     "speed": [
+      3,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Digging up the old graves",
+   "along": 0.15,
+   "props": [
+    {
+     "model": "BONEPILE",
+     "at": [
+      0,
+      7
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_a2",
+      "pc_HUM_a1"
+     ],
+     "count": 2,
+     "does": "dig",
+     "place": "prop",
+     "reach": 3.5
+    },
+    {
+     "who": [
+      "pc_DAM_a1"
+     ],
+     "count": 1,
+     "does": "guard",
+     "react": "watch"
+    }
+   ]
+  },
+  {
+   "kind": "chase",
+   "title": "A zombie after a halfling",
+   "along": 0.6,
+   "reach": 9,
+   "who": [
+    "pc_HAM_a2"
+   ],
+   "with": [
+    "ZOM"
+   ],
+   "height": 6
+  }
  ]
 }

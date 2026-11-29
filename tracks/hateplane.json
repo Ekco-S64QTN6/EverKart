@@ -195,5 +195,198 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "watch",
+   "title": "Raiders cheering the karts",
+   "along": 0.45,
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "title": "A prisoner in Innoruuk's stocks",
+   "along": 0.2,
+   "intro": true,
+   "rank": 1.5,
+   "radius": 12,
+   "props": [
+    {
+     "model": "STOCKS",
+     "at": [
+      0,
+      5
+     ]
+    },
+    {
+     "model": "GALLOWS1",
+     "at": [
+      10,
+      9
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_GNM_a2"
+     ],
+     "count": 1,
+     "does": "pray",
+     "place": "prop",
+     "prop": 0,
+     "reach": 1.2,
+     "react": "none"
+    },
+    {
+     "who": [
+      "SPE"
+     ],
+     "height": 7,
+     "count": 2,
+     "does": "pace",
+     "reach": 8,
+     "react": "snarl"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "A bard at the pipe organ",
+   "along": 0.36,
+   "props": [
+    {
+     "model": "PIPEORGAN",
+     "at": [
+      0,
+      7
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_HIM_a3"
+     ],
+     "count": 1,
+     "does": "play",
+     "place": "prop",
+     "reach": 4,
+     "instrument": "T03"
+    },
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 3,
+     "does": "cheer",
+     "at": [
+      -5,
+      2
+     ],
+     "react": "cheer"
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "Raiders resting at the well",
+   "along": 0.58,
+   "props": [
+    {
+     "model": "WELL"
+    }
+   ],
+   "who": [
+    "pc_DWM_pl",
+    "pc_DAF_pl",
+    "pc_ERM_pl",
+    "pc_HIF_pl",
+    "pc_ELF_ch",
+    "pc_HUM_a3",
+    "pc_BAM_a3",
+    "pc_OGM_a3",
+    "pc_TRM_a3"
+   ],
+   "count": 5
+  },
+  {
+   "kind": "loop",
+   "title": "Wisps over the plaza",
+   "along": 0.9,
+   "roles": [
+    {
+     "who": [
+      "WIL"
+     ],
+     "height": 3,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      8,
+      14
+     ],
+     "reach": [
+      10,
+      18
+     ],
+     "speed": [
+      5,
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Raiders sparring before the pull",
+   "along": 0.72,
+   "who": [
+    "pc_BAM_a3",
+    "pc_OGM_a3",
+    "pc_DWM_pl",
+    "pc_TRM_a3"
+   ],
+   "count": 4
+  },
+  {
+   "kind": "loop",
+   "title": "The dead walking the streets",
+   "along": 0.08,
+   "who": [
+    "ZOM"
+   ],
+   "height": 6,
+   "count": 3,
+   "route": "wander",
+   "reach": 10,
+   "react": "snarl"
+  }
  ]
 }

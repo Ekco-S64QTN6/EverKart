@@ -108,7 +108,10 @@ FRAME_S = 0.1                    # EQ animation frames run at ~10 per second
 # T04 / T05 / T06 casting (T06: a dragon's breath), T07 flying kick, T08 rapid punches, T09 big punch;
 # L09 swim (fish, swordfish, sea horses)
 CLIPS = ["P01", "O01", "P02", "P03", "P05", "L01", "L02", "L09", "D05", "S01", "S02", "S03", "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C10", "C11",
-         "T04", "T05", "T06", "T07", "T08", "T09"]
+         "T04", "T05", "T06", "T07", "T08", "T09",
+         # the life beside the track: S04 rude (a fist shaken at a kart), C09 archery, T02 / T03 a bard's
+         # lute and flute, D01 / D02 flinching, L08 crouching (cowering in the Plane of Fear)
+         "S04", "C09", "T02", "T03", "D01", "D02", "L08"]
 
 
 def find_donor(chars, code, suffixes):
@@ -344,10 +347,83 @@ def export_items(names=ITEMS):
     print(f"  items: {len(names)} held items exported")
 
 
+def life_who(v):
+    """Everyone a `life` entry names: its own `who` / `with` and each role's `who`."""
+    return v.get("who", []) + v.get("with", []) + [w for r in v.get("roles", []) for w in r.get("who", [])]
+
+
+def props_of(cfg):
+    """The zone objects a track's life uses as props (`life[].props[].model`): "NAME" from the track's
+    own zone, "zone:NAME" from another zone's objects (a forge from Butcherblock in Kaladim's camp)."""
+    out = []
+    for v in cfg.get("life", []):
+        for p in v.get("props", []):
+            src, _, name = p["model"].rpartition(":")
+            out.append((src or cfg["zone"], name))
+    return list(dict.fromkeys(out))
+
+
+def export_props(props):
+    """game/public/props/<zone>_<NAME>.glb: one of a zone's placed objects (a campfire, an anvil, a
+    wagon) on its own, in game axes, its origin where EverQuest places it; animated textures (a
+    campfire's flames) keep their frames, as the zone's do."""
+    from export_gltf import TRANSLUCENT, axes, load_textures
+    out = ROOT / "game" / "public" / "props"
+    out.mkdir(parents=True, exist_ok=True)
+    by_zone = {}
+    for zone, name in props:
+        by_zone.setdefault(zone, []).append(name)
+    for zone, names in by_zone.items():
+        archives = [read_archive(p) for p in (eq(f"{zone}_obj.s3d"), eq(f"{zone}_2_obj.s3d")) if p.exists()]
+        meshes, wlds = {}, {}
+        for files in archives:
+            wld = Wld(files[next(k for k in files if k.endswith(".wld"))])
+            for m in wld.meshes():
+                meshes.setdefault(m["name"].replace("_DMSPRITEDEF", ""), (m, wld))
+        textures = load_textures(archives)
+        for name in names:
+            if name not in meshes:
+                print(f"  prop {zone}:{name}: not among {zone}'s objects")
+                continue
+            m, wld = meshes[name]
+            mats = wld.material_list(m["material_list"])
+            g = Gltf()
+            pos = axes(m["verts"]).astype(np.float32)
+            uv = np.stack([m["uv"][:, 0], -m["uv"][:, 1]], axis=1).astype(np.float32)
+            prims = []
+            for mi in np.unique(m["tri_material"]):
+                mat = mats[mi] if mi < len(mats) else None
+                if not mat or not mat["visible"] or mat["texture"] not in textures:
+                    continue
+                mode = mat["render"] & 0xFF
+                tri = m["tris"][m["tri_material"] == mi][:, [0, 2, 1]]
+                used, inv = np.unique(tri.ravel(), return_inverse=True)
+                mm = {"name": mat["name"], "doubleSided": True, "pbrMetallicRoughness": {
+                    "baseColorTexture": {"index": g.texture(mat["texture"], textures[mat["texture"]], mode in MASKED)},
+                    "metallicFactor": 0.0, "roughnessFactor": 1.0}, "extras": {"eqRender": mat["render"]}}
+                frames = [f for f in (mat.get("frames") or []) if f in textures]
+                if len(frames) > 1:
+                    mm["extras"]["eqFrames"] = [g.texture(f, textures[f], mode in MASKED) for f in frames]
+                    mm["extras"]["eqSleep"] = mat.get("sleep") or 150
+                if mode in MASKED:
+                    mm.update(alphaMode="MASK", alphaCutoff=0.5)
+                elif mode in TRANSLUCENT:
+                    mm.update(alphaMode="BLEND")
+                g.j["materials"].append(mm)
+                prims.append({"attributes": {"POSITION": g.accessor(pos[used], "VEC3"), "TEXCOORD_0": g.accessor(uv[used], "VEC2")},
+                              "indices": g.accessor(inv.astype(np.uint32), "SCALAR", target=34963), "material": len(g.j["materials"]) - 1})
+            if prims:
+                g.node(name, prims)
+                g.save(out / f"{zone}_{name}.glb")
+    print(f"  props: {sum(len(n) for n in by_zone.values())} zone objects exported")
+
+
 def people_of(cfg):
     """The player characters a track names (its `people`, its scenes' heroes and crews) that are
     not in HEROES: pc_<race>_a<armor> (a dark elf in leather: pc_DAM_a1) - (file, model, armor)."""
     named = list(cfg.get("people", []))
+    for v in cfg.get("life", []):                     # the zone's life: who does what
+        named += [w for w in life_who(v) if w.startswith("pc_")]
     for v in cfg.get("vignettes", []):
         for k in ("heroes", "crew", "people"):
             named += v.get(k, [])
@@ -368,6 +444,7 @@ def main_skinned(names):
     heroes = list(HEROES)
     for name in names:                                # each zone's own adventurers (Neriak's dark elves ...)
         heroes += [h for h in people_of(json.loads((ROOT / "tracks" / f"{name}.json").read_text())) if h not in heroes]
+    export_props([p for name in names for p in props_of(json.loads((ROOT / "tracks" / f"{name}.json").read_text()))])
     for file, model, armor in heroes:
         global_chars.armor = armor
         export_skinned("pc", model, global_chars, donor=ANIM_FROM[model], out_name=file)
@@ -376,6 +453,8 @@ def main_skinned(names):
         cfg = json.loads((ROOT / "tracks" / f"{name}.json").read_text())
         chars = Characters(cfg["zone"])
         models = [n["model"] for n in cfg.get("npcs3d", [])] + [s["model"] for s in cfg.get("scenes", [])]
+        for v in cfg.get("life", []):
+            models += [m for m in life_who(v) if not m.startswith("pc_")]
         for v in cfg.get("vignettes", []):            # the zone's scenes in the race intro
             models += [m for m in v.get("foes", []) + v.get("heroes", []) + v.get("models", []) + v.get("chase", []) + ([v["model"]] if v.get("model") else [])
                        + [v[k] for k in ("foe", "hero") if isinstance(v.get(k), str)] if not m.startswith("pc_")]

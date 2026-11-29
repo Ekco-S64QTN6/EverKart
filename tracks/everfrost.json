@@ -213,5 +213,143 @@
   "pc_ERM",
   "pc_BAM_a2",
   "pc_HAM_a1"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "Barbarians round a fire in the snow",
+   "along": 0.43,
+   "intro": true,
+   "rank": 1.5,
+   "props": [
+    {
+     "model": "CAMPFIRE2"
+    }
+   ],
+   "who": [
+    "pc_BAM_a1",
+    "pc_BAF_a1",
+    "pc_BAM_lo",
+    "pc_BAF_a0"
+   ],
+   "count": 5
+  },
+  {
+   "kind": "loop",
+   "title": "Mammoths on the tundra",
+   "along": 0.2,
+   "out": 35,
+   "who": [
+    "MAM"
+   ],
+   "height": 20,
+   "count": 2,
+   "route": "graze",
+   "reach": 20,
+   "react": "none"
+  },
+  {
+   "kind": "duel",
+   "title": "A friendly bout outside Halas",
+   "along": 0.68,
+   "who": [
+    "pc_BAM_a1",
+    "pc_BAM_a2",
+    "pc_BAF_a1"
+   ],
+   "count": 2
+  },
+  {
+   "kind": "story",
+   "title": "An ice goblin camp",
+   "along": 0.88,
+   "radius": 14,
+   "props": [
+    {
+     "model": "IGLOO",
+     "at": [
+      0,
+      10
+     ]
+    },
+    {
+     "model": "ICEGOBFLAG",
+     "at": [
+      -6,
+      4
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "GOB"
+     ],
+     "height": 4,
+     "count": 3,
+     "does": "wander",
+     "reach": 7,
+     "react": "snarl"
+    },
+    {
+     "who": [
+      "GOB"
+     ],
+     "height": 4,
+     "count": 1,
+     "does": "pace",
+     "reach": 8,
+     "react": "snarl"
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Halas' folk cheering",
+   "along": 0.04,
+   "roles": [
+    {
+     "who": [
+      "pc_BAM_lo",
+      "pc_BAF_a0",
+      "pc_BAM_a1"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "A shaman calling the spirits",
+   "along": 0.56,
+   "roles": [
+    {
+     "who": [
+      "pc_BAF_a1"
+     ],
+     "count": 1,
+     "does": "chant",
+     "fx": [
+      "buff",
+      "clarity",
+      "wolf"
+     ]
+    },
+    {
+     "who": [
+      "pc_BAM_lo"
+     ],
+     "count": 2,
+     "does": "pray",
+     "at": [
+      2,
+      2
+     ]
+    }
+   ]
+  }
  ]
 }

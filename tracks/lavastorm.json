@@ -182,5 +182,151 @@
   "pc_DWF_a2",
   "pc_HIF",
   "pc_DAF_a2"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "title": "The fire goblins' camp",
+   "along": 0.22,
+   "intro": true,
+   "rank": 1.5,
+   "radius": 14,
+   "props": [
+    {
+     "model": "GOBTENT",
+     "at": [
+      0,
+      10
+     ]
+    },
+    {
+     "model": "butcher:CAMPFIRE",
+     "at": [
+      0,
+      3
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "GOB"
+     ],
+     "height": 4,
+     "count": 4,
+     "does": "wander",
+     "reach": 7,
+     "react": "snarl"
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Drakes wheeling over the lava",
+   "along": 0.6,
+   "roles": [
+    {
+     "who": [
+      "DRK"
+     ],
+     "height": 14,
+     "count": 2,
+     "does": "fly",
+     "alt": [
+      45,
+      70
+     ],
+     "reach": [
+      60,
+      90
+     ],
+     "speed": [
+      20,
+      28
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Gnomes surveying the steam vents",
+   "along": 0.42,
+   "props": [
+    {
+     "model": "STEAM",
+     "at": [
+      0,
+      8
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_GNM_a1"
+     ],
+     "count": 2,
+     "does": "craft",
+     "place": "prop",
+     "reach": 4
+    },
+    {
+     "who": [
+      "pc_DWF_a2"
+     ],
+     "count": 1,
+     "does": "dig",
+     "at": [
+      5,
+      6
+     ],
+     "target": [
+      5,
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Adventurers cheering from the rocks",
+   "along": 0.8,
+   "roles": [
+    {
+     "who": [
+      "pc_DAM_a1",
+      "pc_HUM_a1",
+      "pc_OGM_a1",
+      "pc_HIF"
+     ],
+     "count": 4,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Testing their fire resistance",
+   "along": 0.95,
+   "who": [
+    "pc_TRM_a2",
+    "pc_HUM_a1"
+   ],
+   "count": 2
+  },
+  {
+   "kind": "loop",
+   "title": "A goblin patrol",
+   "along": 0.06,
+   "who": [
+    "GOB"
+   ],
+   "height": 4,
+   "count": 3,
+   "route": "pace",
+   "reach": 16,
+   "react": "snarl"
+  }
  ]
 }

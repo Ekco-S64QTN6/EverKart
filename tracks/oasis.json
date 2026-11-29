@@ -225,5 +225,205 @@
   "pc_OGM_a2",
   "pc_DAF_a2",
   "pc_BAF_a1"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "caravan",
+   "title": "A caravan watering at the oasis",
+   "along": 0.4,
+   "intro": true,
+   "rank": 1.5,
+   "radius": 16,
+   "props": [
+    {
+     "model": "GWAGON1",
+     "at": [
+      0,
+      14
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "GTENT1",
+     "at": [
+      -16,
+      10
+     ]
+    },
+    {
+     "model": "butcher:CRATEA",
+     "at": [
+      -6,
+      5
+     ]
+    },
+    {
+     "model": "butcher:BARREL3",
+     "at": [
+      7,
+      5
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_a1",
+      "pc_HOM_a2"
+     ],
+     "count": 2,
+     "does": "haul",
+     "place": "prop",
+     "prop": 2,
+     "to": 0
+    },
+    {
+     "who": [
+      "pc_TRM_a2"
+     ],
+     "count": 1,
+     "does": "guard"
+    },
+    {
+     "who": [
+      "pc_ERF_a1",
+      "pc_HIM_a1"
+     ],
+     "count": 2,
+     "does": "sit",
+     "at": [
+      -10,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Fishing at the water's edge",
+   "along": 0.7,
+   "side": "left",
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_a1",
+      "pc_DWM_a2",
+      "pc_HOM_a2"
+     ],
+     "count": 2,
+     "does": "fish",
+     "place": "line",
+     "gap": 6
+    }
+   ]
+  },
+  {
+   "kind": "trade",
+   "title": "A desert trader's stall",
+   "along": 0.15,
+   "radius": 12,
+   "props": [
+    {
+     "model": "BTENT1",
+     "at": [
+      0,
+      10
+     ]
+    },
+    {
+     "model": "butcher:CRATEA",
+     "at": [
+      -3,
+      4
+     ]
+    },
+    {
+     "model": "butcher:BARREL3",
+     "at": [
+      3,
+      4
+     ]
+    }
+   ],
+   "who": [
+    "pc_HUM_a1"
+   ],
+   "with": [
+    "pc_ELF_a2",
+    "pc_DAF_a2",
+    "pc_OGM_a2",
+    "pc_BAF_a1"
+   ],
+   "customers": 3
+  },
+  {
+   "kind": "loop",
+   "title": "Crocodiles basking",
+   "along": 0.85,
+   "who": [
+    "ALL"
+   ],
+   "height": 6,
+   "count": 3,
+   "route": "graze",
+   "reach": 6,
+   "react": "snarl"
+  },
+  {
+   "kind": "loop",
+   "title": "Spectres drifting round the ruins",
+   "along": 0.95,
+   "roles": [
+    {
+     "who": [
+      "SPE"
+     ],
+     "height": 7,
+     "count": 2,
+     "does": "fly",
+     "alt": [
+      2,
+      5
+     ],
+     "reach": [
+      10,
+      16
+     ],
+     "speed": [
+      3,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Sunburnt adventurers cheering",
+   "along": 0.05,
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_a1",
+      "pc_OGM_a2",
+      "pc_BAF_a1",
+      "pc_HOM_a2"
+     ],
+     "count": 4,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Sparring in the sand",
+   "along": 0.3,
+   "who": [
+    "pc_TRM_a2",
+    "pc_OGM_a2"
+   ],
+   "count": 2
+  }
  ]
 }

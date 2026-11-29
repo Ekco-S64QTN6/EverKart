@@ -15,7 +15,7 @@ player's machine from their own files.
 | Dragons, drakes, wurms, giants, wolves, orcs, guards | the zone's `<zone>_chr.s3d`, skinned, playing their own EverQuest animations; models without an animation borrow it from a matching skeleton, as EverQuest does |
 | Racers | all 13 classic player races, male and female (`global_chr.s3d`, iksar from `global4_chr.s3d`), in every armor set the race has, and EverQuest NPC models. Each is seated as a kart driver from its own standing pose: sitting up, head level, legs stretched ahead in the kart's tub, both hands on the steering wheel |
 | Weapons, shields and armor | EverQuest's held items (`gequip.s3d`: ~90 swords, daggers, maces, axes, two-handers, polearms, staves and shields, sorted by their textures) on the characters' hand and shield bones; every fighter armed at random for a fighting style its race favours (sword and board, two-handers, dual wield, casters, monks), and dressed in one of its race's armor sets (leather, chain, plate) |
-| Life beside the track | EverQuest being played in each zone by its own races: parties camping the zone's monsters (sitting to rest, buffing, pulling, killing, looting, resting again), raids at a plane's zone-in rezzing after a wipe, players running through and trains of monsters on their heels, a crowd cheering the karts by; named NPCs at their real spawn points (Brewall's maps), raids, kiters, a monk training racnar, dragons breathing fire at passing karts, and the sea's creatures off a beach - sharks circling, swordfish and fish leaping, mermaids watching (`people`, `scenes`, `vignettes`, `npcs3d` in `tracks/*.json`) |
+| Life beside the track | EverQuest being played in each zone by its own races: parties camping the zone's monsters (sitting to rest, buffing, pulling, killing, looting, resting again), raids at a plane's zone-in rezzing after a wipe, players running through and trains of monsters on their heels, a crowd cheering the karts by; each zone's own life (`life`: guards on their beat, smiths, woodcutters, druid circles, chases, rituals, campfires, caravans - and onlookers who turn their heads after a kart, cheer, or shake a fist at one that cuts too close), set among the zone's own objects (a campfire, an anvil, a wagon from `<zone>_obj.s3d`); named NPCs at their real spawn points (Brewall's maps), raids, kiters, a monk training racnar, dragons breathing fire at passing karts, and the sea's creatures off a beach - sharks circling, swordfish and fish leaping, mermaids watching (`people`, `scenes`, `vignettes`, `npcs3d` in `tracks/*.json`) |
 | Karts | an original design, built from EverQuest textures (plank wood, iron) and flying real EverQuest banners |
 | Spells (items) | EverQuest's spell icons and each spell's own particle effect: `spells_us.txt` gives the effect, `spellsnew.eff` its emitters, `spellsnew.edd` each emitter, with the sprites in `SpellEffects/` |
 | Sky (outdoor zones) | the sky its zone header names, from `sky.s3d`: the textures `sky.wld` gives that sky number, projected flat across a shallow dome at EverQuest's own tiling, with its sun and moon through a day and a night; sky 0 is no dome (the zone's fog colour is its sky: Faydark, Everfrost, Nektulos); each zone's fog colour and distances are its real header values (`tracks/zone_headers.json`) |
@@ -32,6 +32,26 @@ Built from the track, with nothing to set up. First comes a **flyover**: a drone
 the road past each of the course's sights, cut together in course order. Then comes one
 **crane move** from high in front of the grid, down over the racers, into your chase camera,
 followed by the countdown.
+
+## No pop-in
+
+Everything beside the track is in the scene and on the GPU before the race intro starts (every
+shader compiled, every texture uploaded). What is drawn is decided each frame from the camera's
+view of *that* frame, out to the fog's far edge; anything that appears, vanishes, respawns or
+resets (travellers coming and going, a monster popping, a corpse rotting away) does so only out of
+sight. `game/tools/pop_check.mjs` checks it (0 on every track, intro and racing).
+
+## The update budget
+
+Life beside the track costs little: in view and near (or reacting to a kart) it is updated fully
+every frame; in view but far, its animation every other frame and its behaviour ten times a second;
+out of view, its animation waits (caught up the moment it is seen) and its behaviour runs twice a
+second on the time gone by. Walks and patrols measure the ground once when they start, not with a
+ray every frame, and each character is drawn in one go: EverQuest splits a character into a piece
+per texture (13 on average, up to 24), each piece was a draw of its own with its own copy of the
+skeleton; at load the pieces are merged into one mesh over one texture (the model's textures packed
+side by side, each piece's repeating texture wrapped inside its own tile by the shader).
+`game/tools/perf_check.mjs` measures the frame rate on this machine's GPU.
 
 ## The build (`tools/`)
 
@@ -60,7 +80,8 @@ followed by the countdown.
 | `roadbed.js` | shaping the zone's ground to sit just under the road |
 | `kart.js` | kart physics: grip, drifting, mini-turbos, jumps |
 | `race.js` | the track's line, progress and laps, CPU drivers and rubber banding |
-| `npcs.js` | the zone's inhabitants: named NPCs, camps, raids, travellers and trains, crowds, herds |
+| `npcs.js` | the zone's inhabitants: named NPCs, camps, raids, travellers and trains, crowds, herds; what is drawn and how often each is updated |
+| `life.js` | each zone's own life (`life` in the track): loopers, workers, onlookers who react to the karts, conflicts, scenes that tell a story; the zone's objects as props |
 | `items.js`, `eqfx.js` | spells as items, and EverQuest's particle effects |
 | `weather.js` | rain and snow by zone |
 | `frontend/` | every screen outside the race: title, main menu, racer carousel, track cover flow, campaign (cups, standings, podium), options, loading (`frontend.js`), the 3D showroom of karts behind them (`showroom.js`), one stylesheet (`frontend.css`) |

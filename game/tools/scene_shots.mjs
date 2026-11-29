@@ -8,7 +8,7 @@ import fs from 'node:fs';
 const [track, out, only, secs = '0', step = '3'] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], defaultViewport: { width: 960, height: 540 }, protocolTimeout: 900000 });
+  args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'], defaultViewport: { width: 960, height: 540 }, protocolTimeout: 900000 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('[error]', e.message));
 page.on('console', (m) => { if (/vignette|error/i.test(m.text())) console.log('[page]', m.text().slice(0, 200)); });

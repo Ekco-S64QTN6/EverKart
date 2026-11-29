@@ -353,5 +353,150 @@
   "pc_HIF",
   "pc_HIM_a1",
   "pc_ERF_a2"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "title": "A Kerran tiki shrine",
+   "along": 0.45,
+   "side": "left",
+   "radius": 10,
+   "props": [
+    {
+     "model": "TIKI",
+     "at": [
+      0,
+      6
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "CPM",
+      "CPF"
+     ],
+     "height": 6.3,
+     "count": 3,
+     "does": "idle",
+     "place": "ring",
+     "ring": 5,
+     "look": true
+    },
+    {
+     "who": [
+      "pc_ERF_a2"
+     ],
+     "count": 1,
+     "does": "pray",
+     "place": "prop",
+     "reach": 3
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Kerran warriors sparring",
+   "along": 0.3,
+   "side": "left",
+   "intro": true,
+   "rank": 1.5,
+   "roles": [
+    {
+     "who": [
+      "CPM"
+     ],
+     "height": 6.5,
+     "count": 2,
+     "does": "spar"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Erudites fishing from the beach",
+   "along": 0.55,
+   "side": "right",
+   "out": 10,
+   "roles": [
+    {
+     "who": [
+      "pc_ERM",
+      "pc_ERF_a0",
+      "pc_ERM_a2"
+     ],
+     "count": 3,
+     "does": "fish",
+     "place": "line",
+     "gap": 9
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Kerrans watching the race",
+   "along": 0.75,
+   "side": "left",
+   "roles": [
+    {
+     "who": [
+      "CPM",
+      "CPF"
+     ],
+     "height": 6.3,
+     "count": 4,
+     "does": "watch",
+     "place": "line",
+     "gap": 3,
+     "react": "none",
+     "look": true
+    }
+   ]
+  },
+  {
+   "kind": "trade",
+   "title": "A trader from Qeynos at the landing",
+   "along": 0.12,
+   "side": "left",
+   "radius": 12,
+   "props": [
+    {
+     "model": "butcher:CRATEA",
+     "at": [
+      -3,
+      4
+     ]
+    },
+    {
+     "model": "butcher:BARREL3",
+     "at": [
+      3,
+      4
+     ]
+    }
+   ],
+   "who": [
+    "pc_HUM_a1"
+   ],
+   "with": [
+    "pc_ERM",
+    "pc_ERF_a2",
+    "pc_HIF"
+   ],
+   "customers": 2
+  },
+  {
+   "kind": "loop",
+   "title": "Kerrans walking the shore",
+   "along": 0.9,
+   "side": "left",
+   "who": [
+    "CPF"
+   ],
+   "height": 6,
+   "count": 2,
+   "route": "pace",
+   "reach": 20
+  }
  ]
 }

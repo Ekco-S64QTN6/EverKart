@@ -215,5 +215,275 @@
   "pc_HIM_a2",
   "pc_BAM_a2",
   "pc_DAF_a1"
+ ],
+ "life": [
+  {
+   "kind": "work",
+   "title": "A bard busking by the Freeport road",
+   "along": 0.1,
+   "roles": [
+    {
+     "who": [
+      "pc_HIM_a2"
+     ],
+     "count": 1,
+     "does": "play",
+     "instrument": "T03"
+    },
+    {
+     "who": [
+      "pc_HOM_a2",
+      "pc_ELF_a2",
+      "pc_DAF_a1"
+     ],
+     "count": 3,
+     "does": "cheer",
+     "at": [
+      -4,
+      2
+     ],
+     "react": "cheer"
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Travellers waving from the roadside",
+   "along": 0.68,
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_a1",
+      "pc_TRM_a1",
+      "pc_HUF_a2",
+      "pc_OGM_a2"
+     ],
+     "count": 4,
+     "does": "cheer",
+     "place": "line",
+     "react": "wave"
+    }
+   ]
+  },
+  {
+   "kind": "trade",
+   "title": "The Commonlands bazaar",
+   "along": 0.22,
+   "intro": true,
+   "rank": 1.5,
+   "radius": 14,
+   "props": [
+    {
+     "model": "LEANTO",
+     "at": [
+      0,
+      9
+     ]
+    },
+    {
+     "model": "CRATEA",
+     "at": [
+      -4,
+      4
+     ]
+    },
+    {
+     "model": "BARREL3",
+     "at": [
+      4,
+      4
+     ]
+    }
+   ],
+   "who": [
+    "pc_HUM_a1"
+   ],
+   "with": [
+    "pc_DAM_a2",
+    "pc_TRM_a1",
+    "pc_HOM_a2",
+    "pc_ELF_a2",
+    "pc_BAM_a2"
+   ],
+   "customers": 4
+  },
+  {
+   "kind": "trade",
+   "title": "A second stall",
+   "along": 0.24,
+   "radius": 12,
+   "out": 22,
+   "props": [
+    {
+     "model": "LEANTO4",
+     "at": [
+      0,
+      9
+     ]
+    },
+    {
+     "model": "CRATEB",
+     "at": [
+      -3,
+      4
+     ]
+    }
+   ],
+   "who": [
+    "pc_ERM_a1"
+   ],
+   "with": [
+    "pc_HUF_a2",
+    "pc_OGM_a2",
+    "pc_DAF_a1"
+   ],
+   "customers": 2
+  },
+  {
+   "kind": "story",
+   "scene": "caravan",
+   "title": "A caravan bound for Freeport",
+   "along": 0.58,
+   "radius": 16,
+   "props": [
+    {
+     "model": "WAGON",
+     "at": [
+      0,
+      12
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "CRATEA",
+     "at": [
+      -9,
+      4
+     ]
+    },
+    {
+     "model": "CRATEB",
+     "at": [
+      -11,
+      6
+     ]
+    },
+    {
+     "model": "BARREL3",
+     "at": [
+      9,
+      4
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_a1",
+      "pc_HOM_a2"
+     ],
+     "count": 2,
+     "does": "haul",
+     "place": "prop",
+     "prop": 1,
+     "to": 0
+    },
+    {
+     "who": [
+      "pc_HUM_a1"
+     ],
+     "count": 1,
+     "does": "guard"
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "muster",
+   "title": "The Freeport militia",
+   "along": 0.75,
+   "who": [
+    "FPM"
+   ],
+   "height": 6,
+   "count": 6
+  },
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "Travellers at a campfire",
+   "along": 0.95,
+   "props": [
+    {
+     "model": "CAMPFIRE"
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_TRM_a1",
+      "pc_DAF_a1",
+      "pc_HIM_a2",
+      "pc_HUF_a2"
+     ],
+     "count": 4,
+     "does": "sit",
+     "place": "ring",
+     "ring": 4.2
+    },
+    {
+     "who": [
+      "pc_HIM_a2"
+     ],
+     "count": 1,
+     "does": "play",
+     "at": [
+      3,
+      6
+     ],
+     "instrument": "T02"
+    }
+   ]
+  },
+  {
+   "kind": "chase",
+   "title": "An orc chasing a halfling",
+   "along": 0.38,
+   "reach": 10,
+   "who": [
+    "pc_HOM_a2"
+   ],
+   "with": [
+    "ORC"
+   ],
+   "height": 7
+  },
+  {
+   "kind": "loop",
+   "title": "Griffons over the plain",
+   "along": 0.05,
+   "roles": [
+    {
+     "who": [
+      "GRI"
+     ],
+     "height": 9,
+     "count": 2,
+     "does": "fly",
+     "alt": [
+      50,
+      70
+     ],
+     "reach": [
+      60,
+      80
+     ],
+     "speed": [
+      18,
+      24
+     ]
+    }
+   ]
+  }
  ]
 }

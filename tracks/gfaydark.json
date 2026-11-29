@@ -260,5 +260,251 @@
   "pc_DWM_lo",
   "pc_ELM_a1",
   "pc_HUM_lo"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "Newbies round a campfire",
+   "along": 0.86,
+   "props": [
+    {
+     "model": "CAMPFIRE"
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_ELF_lo",
+      "pc_HAF_a0",
+      "pc_GNF_lo",
+      "pc_HUM_lo"
+     ],
+     "count": 4,
+     "does": "sit",
+     "place": "ring",
+     "ring": 4.2
+    },
+    {
+     "who": [
+      "pc_ELM_a0"
+     ],
+     "count": 1,
+     "does": "play",
+     "at": [
+      3,
+      6
+     ],
+     "instrument": "T03"
+    }
+   ]
+  },
+  {
+   "kind": "ritual",
+   "title": "Druids chanting at the fairy ring",
+   "along": 0.33,
+   "intro": true,
+   "rank": 1.5,
+   "fx": "buff",
+   "radius": 12,
+   "roles": [
+    {
+     "who": [
+      "pc_ELF_lo",
+      "pc_HAF_a0",
+      "pc_ELM_a0"
+     ],
+     "count": 5,
+     "does": "chant",
+     "place": "ring",
+     "ring": 5
+    },
+    {
+     "who": [
+      "FAF"
+     ],
+     "height": 4,
+     "count": 1,
+     "does": "idle",
+     "place": "center"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "Woodcutters below Kelethin",
+   "along": 0.47,
+   "radius": 12,
+   "props": [
+    {
+     "model": "crushbone:LOG",
+     "at": [
+      0,
+      4
+     ]
+    },
+    {
+     "model": "crushbone:LOG",
+     "at": [
+      3,
+      6
+     ],
+     "yaw": 70
+    },
+    {
+     "model": "CRATEB",
+     "at": [
+      -8,
+      3
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_ELM_a1",
+      "pc_HAM_a1"
+     ],
+     "count": 2,
+     "does": "chop",
+     "place": "prop",
+     "prop": 0,
+     "reach": 3.5
+    },
+    {
+     "who": [
+      "pc_HAF_a0"
+     ],
+     "count": 1,
+     "does": "haul",
+     "place": "prop",
+     "prop": 2,
+     "to": 0
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "A fletcher and the rangers at the butts",
+   "along": 0.62,
+   "radius": 14,
+   "props": [
+    {
+     "model": "CRATEB",
+     "at": [
+      -4,
+      5
+     ]
+    },
+    {
+     "model": "northkarana:HAYBALE",
+     "at": [
+      9,
+      14
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "BARREL4",
+     "at": [
+      -7,
+      6
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_ELM_a0"
+     ],
+     "count": 1,
+     "does": "fletch",
+     "place": "prop",
+     "prop": 0
+    },
+    {
+     "who": [
+      "pc_ELF_lo",
+      "pc_HIF_lo"
+     ],
+     "count": 2,
+     "does": "shoot",
+     "at": [
+      -3,
+      3
+     ],
+     "to": 1
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Kelethin's guards on their beat",
+   "along": 0.74,
+   "who": [
+    "GFM"
+   ],
+   "height": 6,
+   "count": 2,
+   "route": "pace",
+   "reach": 18,
+   "react": "watch"
+  },
+  {
+   "kind": "loop",
+   "title": "Fairies darting between the trees",
+   "along": 0.18,
+   "roles": [
+    {
+     "who": [
+      "FAF"
+     ],
+     "height": 4,
+     "count": 4,
+     "does": "fly",
+     "alt": [
+      5,
+      10
+     ],
+     "reach": [
+      8,
+      14
+     ],
+     "speed": [
+      12,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Wood elves waving from the roots",
+   "along": 0.96,
+   "roles": [
+    {
+     "who": [
+      "pc_ELF_lo",
+      "pc_ELM_a0",
+      "pc_HAF_a0"
+     ],
+     "count": 4,
+     "does": "cheer",
+     "place": "line",
+     "react": "wave"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Half elves sparring in the glade",
+   "along": 0.05,
+   "who": [
+    "pc_HAM_a1",
+    "pc_HAF_a0",
+    "pc_ELM_a1"
+   ],
+   "count": 2
+  }
  ]
 }

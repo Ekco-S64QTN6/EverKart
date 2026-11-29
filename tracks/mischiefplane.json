@@ -180,5 +180,236 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "work",
+   "title": "A bard playing to the bixies",
+   "along": 0.27,
+   "roles": [
+    {
+     "who": [
+      "pc_HIF_pl"
+     ],
+     "count": 1,
+     "does": "play",
+     "instrument": "T02"
+    },
+    {
+     "who": [
+      "BIX"
+     ],
+     "height": 3,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      3,
+      6
+     ],
+     "reach": [
+      3,
+      5
+     ],
+     "speed": [
+      4,
+      7
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "title": "A tea party in the garden",
+   "along": 0.2,
+   "intro": true,
+   "rank": 1.5,
+   "radius": 12,
+   "props": [
+    {
+     "model": "POMTABLEW200"
+    },
+    {
+     "model": "POMCHAIRW200",
+     "at": [
+      -5,
+      0
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "POMCHAIRW200",
+     "at": [
+      5,
+      0
+     ],
+     "yaw": -90
+    },
+    {
+     "model": "POMCHAIRW200",
+     "at": [
+      0,
+      5
+     ],
+     "yaw": 180
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_GNM_a2",
+      "pc_HAF_a2",
+      "pc_OGM_a3",
+      "pc_DWF_a3",
+      "GOR"
+     ],
+     "height": 8,
+     "count": 4,
+     "does": "swap",
+     "place": "ring",
+     "ring": 4,
+     "sits": true,
+     "react": "cheer"
+    }
+   ]
+  },
+  {
+   "kind": "chase",
+   "title": "Running in circles for no reason",
+   "along": 0.38,
+   "reach": 8,
+   "speed": 13,
+   "who": [
+    "pc_GNM_a2"
+   ]
+  },
+  {
+   "kind": "chase",
+   "title": "A gorilla after a gnome (and back)",
+   "along": 0.68,
+   "reach": 11,
+   "who": [
+    "pc_HAF_a2"
+   ],
+   "with": [
+    "GOR"
+   ],
+   "height": 8
+  },
+  {
+   "kind": "loop",
+   "title": "A game of living chess",
+   "along": 0.52,
+   "radius": 16,
+   "props": [
+    {
+     "model": "POMKINGB200",
+     "at": [
+      -6,
+      6
+     ]
+    },
+    {
+     "model": "POMKINGW200",
+     "at": [
+      6,
+      6
+     ]
+    },
+    {
+     "model": "POMPAWNB200",
+     "at": [
+      -3,
+      10
+     ]
+    },
+    {
+     "model": "POMPAWNW200",
+     "at": [
+      3,
+      10
+     ]
+    },
+    {
+     "model": "POMKNIGHTB200",
+     "at": [
+      -8,
+      12
+     ]
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_HUF_a3",
+      "pc_ERM_pl"
+     ],
+     "count": 4,
+     "does": "swap",
+     "react": "cheer"
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Rats in a row watching the race",
+   "along": 0.9,
+   "roles": [
+    {
+     "who": [
+      "RAT"
+     ],
+     "height": 3,
+     "count": 5,
+     "does": "watch",
+     "place": "line",
+     "gap": 2.4,
+     "react": "none",
+     "look": true
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Bixies bickering",
+   "along": 0.12,
+   "roles": [
+    {
+     "who": [
+      "BIX"
+     ],
+     "height": 3,
+     "count": 2,
+     "does": "spar"
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Mephits flitting about",
+   "along": 0.75,
+   "roles": [
+    {
+     "who": [
+      "MEP"
+     ],
+     "height": 3,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      4,
+      9
+     ],
+     "reach": [
+      5,
+      10
+     ],
+     "speed": [
+      10,
+      16
+     ]
+    }
+   ]
+  }
  ]
 }

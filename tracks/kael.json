@@ -177,5 +177,167 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "muster",
+   "title": "Kael's giants at attention",
+   "along": 0.15,
+   "intro": true,
+   "rank": 1.5,
+   "who": [
+    "STG"
+   ],
+   "height": 22,
+   "count": 4,
+   "roles": [
+    {
+     "who": [
+      "STG"
+     ],
+     "height": 22,
+     "count": 4,
+     "does": "guard",
+     "place": "rank",
+     "per": 4,
+     "at": [
+      0,
+      4
+     ]
+    },
+    {
+     "who": [
+      "FSG"
+     ],
+     "height": 22,
+     "count": 1,
+     "does": "pace",
+     "reach": 14
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "title": "Coldain prisoners",
+   "along": 0.35,
+   "radius": 12,
+   "roles": [
+    {
+     "who": [
+      "COM",
+      "COF"
+     ],
+     "height": 4.5,
+     "count": 3,
+     "does": "pray",
+     "place": "line",
+     "gap": 3,
+     "react": "none"
+    },
+    {
+     "who": [
+      "STG"
+     ],
+     "height": 22,
+     "count": 1,
+     "does": "pace",
+     "reach": 10,
+     "at": [
+      0,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Giants sparring in the arena",
+   "along": 0.7,
+   "roles": [
+    {
+     "who": [
+      "STG",
+      "FSG"
+     ],
+     "height": 22,
+     "count": 2,
+     "does": "spar"
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Dire wolves on the prowl",
+   "along": 0.88,
+   "who": [
+    "DIW"
+   ],
+   "height": 8,
+   "count": 3,
+   "route": "wander",
+   "reach": 10,
+   "react": "snarl"
+  },
+  {
+   "kind": "watch",
+   "title": "Raiders cheering the karts",
+   "along": 0.52,
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "A giant at the forge",
+   "along": 0.95,
+   "props": [
+    {
+     "model": "butcher:FORGE",
+     "at": [
+      -8,
+      9
+     ],
+     "scale": 2.5
+    },
+    {
+     "model": "butcher:ANVIL1",
+     "at": [
+      4,
+      6
+     ],
+     "scale": 2.6
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "FSG"
+     ],
+     "height": 22,
+     "count": 1,
+     "does": "hammer",
+     "place": "prop",
+     "prop": 1,
+     "reach": 7,
+     "anvil": 11.5
+    }
+   ]
+  }
  ]
 }

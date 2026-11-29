@@ -55,6 +55,9 @@ class Batch {
   draw(scale) {
     this.mat.uniforms.scale.value = scale;
     const n = Math.min(this.p.length, MAX);
+    if (n === 0 && this.shown === 0) return;        // nothing to draw, nothing drawn last frame: no uploads
+    this.points.visible = n > 0;
+    this.shown = n;
     const A = this.a;
     for (let i = 0; i < n; i++) {
       const q = this.p[i];
@@ -229,6 +232,12 @@ export class EqFx {
       this.batches[key] = new Batch(this.scene, tex, additive);
     }
     return this.batches[key];
+  }
+
+  // every spell's particle batch made now (its texture loaded, its shader compiled before the race
+  // draws its first frame): made on a spell's first cast, each cost a stall mid-race
+  prewarm() {
+    for (const spell of Object.values(this.spells)) for (const stage of spell.stages) for (const slot of stage) this.batch(slot.emitter.texture, slot.emitter.additive);
   }
 
   // play stage 0 (cast), 1 (projectile) or 2 (impact) of an item's spell on an anchor

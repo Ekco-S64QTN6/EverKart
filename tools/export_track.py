@@ -799,6 +799,9 @@ def main(name):
         # intro vignettes: EQ (x, y[, z]) -> game (x, z or None, -y)
         "vignettes": [{**v, "pos": [v["at"][0], v["at"][2] if len(v["at"]) > 2 else None, -v["at"][1]]} if "at" in v else v
                       for v in vignettes],
+        # the zone's life beside the track (game/src/life.js): EQ (x, y[, z]) -> game (x, z or None, -y)
+        "life": [{**v, "pos": [v["at"][0], v["at"][2] if len(v["at"]) > 2 else None, -v["at"][1]]} if "at" in v else v
+                 for v in cfg.get("life", [])],
         "course": course,
     }
     dest = ROOT / "game" / "public" / "tracks"

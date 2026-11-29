@@ -232,5 +232,233 @@
   "pc_BAM_lo",
   "pc_HAF_a2",
   "pc_ELF_lo"
+ ],
+ "life": [
+  {
+   "kind": "work",
+   "title": "A farmer at the grindstone, a ranger at the butts",
+   "along": 0.25,
+   "radius": 14,
+   "props": [
+    {
+     "model": "SHARPEN",
+     "at": [
+      -4,
+      5
+     ]
+    },
+    {
+     "model": "HAYBALE",
+     "at": [
+      10,
+      15
+     ],
+     "yaw": 90
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_lo"
+     ],
+     "count": 1,
+     "does": "craft",
+     "place": "prop",
+     "prop": 0
+    },
+    {
+     "who": [
+      "pc_ELF_lo",
+      "pc_HAM_a1"
+     ],
+     "count": 2,
+     "does": "shoot",
+     "at": [
+      -1,
+      3
+     ],
+     "to": 1
+    }
+   ]
+  },
+  {
+   "kind": "ritual",
+   "title": "The druid circle",
+   "along": 0.52,
+   "intro": true,
+   "rank": 1.5,
+   "fx": "root",
+   "radius": 12,
+   "roles": [
+    {
+     "who": [
+      "pc_ELM_a1",
+      "pc_HUF_a1",
+      "pc_HAF_a2",
+      "pc_ELF_lo"
+     ],
+     "count": 5,
+     "does": "sit",
+     "place": "ring",
+     "ring": 5
+    },
+    {
+     "who": [
+      "pc_HUF_a1"
+     ],
+     "count": 1,
+     "does": "chant",
+     "place": "center"
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "caravan",
+   "title": "Farmers bringing in the hay",
+   "along": 0.2,
+   "radius": 16,
+   "props": [
+    {
+     "model": "GWAGON1",
+     "at": [
+      2,
+      14
+     ],
+     "yaw": 90
+    },
+    {
+     "model": "HAYBALE",
+     "at": [
+      -12,
+      4
+     ]
+    },
+    {
+     "model": "HAYBALE",
+     "at": [
+      -14,
+      7
+     ],
+     "yaw": 30
+    },
+    {
+     "model": "HAYBALE",
+     "at": [
+      -11,
+      9
+     ],
+     "yaw": 80
+    }
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_HUM_lo",
+      "pc_HOM_a1",
+      "pc_HUF_a1"
+     ],
+     "count": 3,
+     "does": "haul",
+     "place": "prop",
+     "prop": 1,
+     "to": 0,
+     "reach": 4
+    },
+    {
+     "who": [
+      "pc_HAF_a2"
+     ],
+     "count": 1,
+     "does": "sit",
+     "at": [
+      6,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Centaurs roaming the plains",
+   "along": 0.75,
+   "out": 40,
+   "who": [
+    "CEN"
+   ],
+   "height": 9,
+   "count": 3,
+   "route": "wander",
+   "reach": 25,
+   "react": "none"
+  },
+  {
+   "kind": "loop",
+   "title": "Griffons circling overhead",
+   "along": 0.38,
+   "roles": [
+    {
+     "who": [
+      "GRI"
+     ],
+     "height": 9,
+     "count": 3,
+     "does": "fly",
+     "alt": [
+      55,
+      80
+     ],
+     "reach": [
+      60,
+      90
+     ],
+     "speed": [
+      18,
+      26
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "muster",
+   "title": "Qeynos guards at the outpost",
+   "along": 0.95,
+   "who": [
+    "QCM"
+   ],
+   "height": 6,
+   "count": 6
+  },
+  {
+   "kind": "watch",
+   "title": "Halflings cheering at the crossroads",
+   "along": 0.05,
+   "roles": [
+    {
+     "who": [
+      "pc_HOM_a1",
+      "pc_HAF_a2",
+      "pc_HOF_a0"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "chase",
+   "title": "A gnoll chasing a halfling",
+   "along": 0.86,
+   "reach": 10,
+   "who": [
+    "pc_HOF_a0"
+   ],
+   "with": [
+    "BGM"
+   ],
+   "height": 6
+  }
  ]
 }

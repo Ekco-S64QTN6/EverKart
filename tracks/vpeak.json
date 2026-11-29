@@ -560,5 +560,162 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "work",
+   "title": "A bard playing for the raid",
+   "along": 0.06,
+   "roles": [
+    {
+     "who": [
+      "pc_HUF_a3"
+     ],
+     "count": 1,
+     "does": "play",
+     "instrument": "T02"
+    },
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 3,
+     "does": "cheer",
+     "at": [
+      -4,
+      2
+     ],
+     "react": "cheer"
+    }
+   ]
+  },
+  {
+   "kind": "watch",
+   "title": "Raiders lining the octagon",
+   "along": 0.2,
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Two monks sparring",
+   "along": 0.35,
+   "who": [
+    "pc_HUM_mnk"
+   ],
+   "count": 2
+  },
+  {
+   "kind": "loop",
+   "title": "Racnar prowling",
+   "along": 0.5,
+   "who": [
+    "RAP"
+   ],
+   "height": 8,
+   "count": 2,
+   "route": "wander",
+   "reach": 10,
+   "react": "snarl"
+  },
+  {
+   "kind": "loop",
+   "title": "Drakes over the lava",
+   "along": 0.45,
+   "roles": [
+    {
+     "who": [
+      "DRK"
+     ],
+     "height": 18,
+     "count": 2,
+     "does": "fly",
+     "alt": [
+      30,
+      45
+     ],
+     "reach": [
+      40,
+      60
+     ],
+     "speed": [
+      16,
+      22
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "story",
+   "scene": "campfire",
+   "title": "A group resting before the peak",
+   "along": 0.8,
+   "who": [
+    "pc_DWM_pl",
+    "pc_DAF_pl",
+    "pc_ERM_pl",
+    "pc_HIF_pl",
+    "pc_ELF_ch",
+    "pc_HUM_a3",
+    "pc_BAM_a3",
+    "pc_OGM_a3",
+    "pc_TRM_a3"
+   ],
+   "count": 4,
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 4,
+     "does": "sit",
+     "place": "ring",
+     "ring": 3.5
+    },
+    {
+     "who": [
+      "pc_ERM_pl"
+     ],
+     "count": 1,
+     "does": "chant",
+     "place": "center",
+     "fx": [
+      "buff"
+     ]
+    }
+   ]
+  }
  ]
 }

@@ -212,5 +212,147 @@
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
+ ],
+ "life": [
+  {
+   "kind": "story",
+   "scene": "muster",
+   "title": "The raid forming up",
+   "along": 0.15,
+   "intro": true,
+   "rank": 1.5,
+   "who": [
+    "pc_DWM_pl",
+    "pc_DAF_pl",
+    "pc_ERM_pl",
+    "pc_HIF_pl",
+    "pc_ELF_ch",
+    "pc_HUM_a3",
+    "pc_BAM_a3",
+    "pc_OGM_a3",
+    "pc_TRM_a3"
+   ],
+   "count": 8
+  },
+  {
+   "kind": "ritual",
+   "title": "Clerics buffing the main tank",
+   "along": 0.45,
+   "fx": "buff",
+   "roles": [
+    {
+     "who": [
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_DAF_pl"
+     ],
+     "count": 4,
+     "does": "chant",
+     "place": "ring",
+     "ring": 4
+    },
+    {
+     "who": [
+      "pc_DWM_pl"
+     ],
+     "count": 1,
+     "does": "guard",
+     "place": "center"
+    }
+   ]
+  },
+  {
+   "kind": "duel",
+   "title": "Raiders sparring",
+   "along": 0.8,
+   "who": [
+    "pc_BAM_a3",
+    "pc_TRM_a3",
+    "pc_OGM_a3"
+   ],
+   "count": 2
+  },
+  {
+   "kind": "watch",
+   "title": "Raiders cheering the karts",
+   "along": 0.9,
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 5,
+     "does": "cheer",
+     "place": "line"
+    }
+   ]
+  },
+  {
+   "kind": "work",
+   "title": "A bard playing for the raid",
+   "along": 0.62,
+   "roles": [
+    {
+     "who": [
+      "pc_HUF_a3"
+     ],
+     "count": 1,
+     "does": "play",
+     "instrument": "T02"
+    },
+    {
+     "who": [
+      "pc_DWM_pl",
+      "pc_DAF_pl",
+      "pc_ERM_pl",
+      "pc_HIF_pl",
+      "pc_ELF_ch",
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_OGM_a3",
+      "pc_TRM_a3"
+     ],
+     "count": 3,
+     "does": "sit",
+     "place": "ring",
+     "ring": 3.5
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "Drakes on the wing",
+   "along": 0.28,
+   "roles": [
+    {
+     "who": [
+      "DRK"
+     ],
+     "height": 14,
+     "count": 2,
+     "does": "fly",
+     "alt": [
+      12,
+      18
+     ],
+     "reach": [
+      18,
+      26
+     ],
+     "speed": [
+      14,
+      18
+     ]
+    }
+   ]
+  }
  ]
 }
