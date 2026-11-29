@@ -276,6 +276,8 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   (`FAF`, gfaydark_chr.s3d) has no wing geometry and no wing texture at all: it is drawn as
   EverQuest has it. Ask the user which creature they meant by "faerie drakes" (a winged model
   from another zone, or wings added to the fairies).
+- [x] **Flyover pop-in** (user, 2026-11-29): nothing beside the track pops in or out of view during
+  the flyover or the race (fixed and checked on all 17 tracks: `game/tools/pop_check.mjs`).
 - [ ] **Life beside every track: a lived-in EverQuest world** (user, 2026-11-29: the scenery off the
   track is still very basic and does not look like a lived-in EverQuest world; improve it on all
   tracks, from what each zone is known for). Built 2026-11-29 on all 17 tracks, waiting for the
@@ -404,6 +406,23 @@ The design: **docs/MULTIPLAYER.md** (what each needs, measured costs, the netcod
 ---
 
 ## 5. Feedback log (what the user said, and what was done)
+
+### 2026-11-29 — "a living, breathing EverQuest world": pop-in, life per zone, the sky
+- During the pre-race flyover, people and creatures beside the track popped in and out of view as
+  the camera moved → fixed (P3, "Flyover pop-in"): the culling used the camera's previous frame
+  (lookAt leaves the matrices a frame behind - every cut of the flyover hid the new view's NPCs for
+  a frame) and a fixed 1100-unit range (dragons and giants popped at it in zones that see further);
+  travellers appeared and vanished at the ends of their stretch, monsters respawned and corpses
+  vanished in view. Now: this frame's view, drawn out to the fog's far edge, and everything that
+  appears, vanishes, respawns or resets does it only out of sight; every shader and texture is on
+  the GPU before the intro starts. Checked on all 17 tracks (`game/tools/pop_check.mjs`, intro and
+  20 s of racing): 0 pops (Veeshan's Peak had 29, North Karana 16).
+- The life beside the track should differ zone by zone - a player should know the zone from the
+  life alone: loopers, workers and crafters, spectators who react to the karts, a conflict scene
+  per zone, scenes that tell a story; a cheap update budget so it costs no frame rate → P3, "Each
+  zone's own life".
+- The sky, weather, clouds and time of day are not a 1:1 match with EverQuest: diagnose from the
+  files first, then fix, with side-by-side evidence → P3, "EverQuest's sky, 1:1".
 
 ### 2026-11-29 — "the npc scenery off track is still very basic"
 - The life beside the tracks still looks basic, not like a lived-in EverQuest world: improve it on

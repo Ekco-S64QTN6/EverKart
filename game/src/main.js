@@ -300,7 +300,7 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
   pauseEl.querySelector('[data-act=restart]').onclick = () => { location.search = camp ? '?campaign' : `?track=${trackName}&racer=${racer.code}_${racer.armor}`; };
   pauseEl.querySelector('[data-act=title]').onclick = () => { location.search = '?menu'; };
   pauseEl.querySelector('[data-act=quit]').onclick = () => (window.everkart?.quit ? window.everkart.quit() : window.close());
-  window.__ek = { karts, track, player, scene, camera, npcs, zone, sfx, eqfx, cast, decorOnRoad: course.userData.decorOnRoad, road: course.userData.roadDebug, groundAt: (x, y, z) => cast(zone.collider, new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 60)?.point.y ?? null, npcCount: npcs.placed.length, fights: npcs.fights.length };
+  window.__ek = { THREE, karts, track, player, scene, camera, npcs, zone, sfx, eqfx, cast, decorOnRoad: course.userData.decorOnRoad, road: course.userData.roadDebug, groundAt: (x, y, z) => cast(zone.collider, new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 60)?.point.y ?? null, npcCount: npcs.placed.length, fights: npcs.fights.length };
 
   // debug: what is drawn at a screen pixel (tools: which mesh / material is that?)
   window.__pick = (px, py) => {
@@ -695,6 +695,14 @@ async function start(trackName, racer = { code: 'HUM', armor: 3 }, opts = {}) {
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
+  // everything the intro will show is in the scene and on the GPU before the camera moves: every
+  // shader compiled and every texture uploaded now - the first sight of a creature, a prop or an
+  // animated texture would otherwise stall a frame just as the flyover reaches it
+  for (const s of npcs.placed) for (const m of s.meshes) m.visible = true;
+  renderer.compile(scene, camera);
+  const warm = new Set(zone.frames);
+  scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture) warm.add(v); });
+  for (const tx of warm) if (tx.image) renderer.initTexture(tx);
   opts.close?.();                                     // the front end's loading screen: the race is ready
   requestAnimationFrame(frame);
   // heartbeat into the desktop app's log file: where the race was when it stopped

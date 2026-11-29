@@ -123,6 +123,16 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
   let feature = null;
   const data = track.data;
   const tooClose = (p, r) => placed.some((s) => s.npc.position.distanceTo(p) < r + s.radius + 6);
+  // what the camera sees this frame (update): inside its view and nearer than the fog's far edge
+  // (past it everything is the fog's colour). Things beside the track appear, vanish, respawn or
+  // reset only where it does not: nothing pops in or out in front of the lens.
+  const view = { frustum: new THREE.Frustum(), eye: new THREE.Vector3(), far: 1100, ready: false, ball: new THREE.Sphere() };
+  function seen(p, r = 6) {
+    if (!view.ready) return true;
+    if (p.distanceToSquared(view.eye) > (view.far + r) ** 2) return false;
+    view.ball.center.copy(p); view.ball.center.y += r * 0.5; view.ball.radius = r + 4;
+    return view.frustum.intersectsSphere(view.ball);
+  }
   const named = [];                                  // named NPCs (Hoshkar, Phara Dar ...): the intro can show them
 
   // EverQuest's held items, loaded once
@@ -154,7 +164,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     // a player character's own: sitting to rest, kneeling, cheering, waving (a monster's P02 / S01
     // are other things)
     const pc = model.file.startsWith('pc_');
-    const s = { height, radius: height * 0.45, npc, mixer, idle: act('P01') || act('O01') || act('P03'), fidget: act('O01'),
+    const s = { file: model.file, height, radius: height * 0.45, npc, mixer, idle: act('P01') || act('O01') || act('P03'), fidget: act('O01'),
       walk: act('L01') || act('L02'), run: act('L02') || act('L01'), swimClip: act('L09'), attack, breathClip: act('T06'), style,
       die: act('D05'), sit: pc ? act('P02') : null, kneel: pc ? act('P05') : null, cheer: pc ? act('S01') : null,
       mourn: pc ? act('S02') : null, wave: pc ? act('S03') : null, cast: ['T05', 'T04', 'T06'].map(act).find(Boolean) || null,
@@ -551,8 +561,8 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     if (C.phase === 'rest') {
       if (F?.dead) {                                       // the corpse rots away
         F.deadT += dt;
-        if (F.deadT > 7) F.npc.position.y -= dt * F.height * 0.15;
-        if (F.deadT > 10) F.npc.visible = false;
+        if (F.deadT > 7 && F.deadT <= 12) F.npc.position.y -= dt * F.height * 0.22;   // sinks into the ground, all of it
+        if (F.deadT > 12) F.npc.visible = false;
       }
       if ((C.buffT -= dt) <= 0) {                          // a caster gets up and buffs someone
         C.buffT = (C.foe ? 6 : 3) + Math.random() * 5;
@@ -575,7 +585,8 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
             ['wait', 1], ['go', cl.seat, false], ['face', C.c], ['sit']);
         }
       }
-      if (F && C.t <= 0 && (!F.dead || F.deadT > 10.5) && C.heroes.every((s) => s.dead || free(s))) campPull(C);
+      // (it pops again where it spawns only out of sight: nothing appears in front of the camera)
+      if (F && C.t <= 0 && (!F.dead || F.deadT > 12.5) && C.heroes.every((s) => s.dead || free(s)) && !seen(C.home ?? C.foeAt, F.height)) campPull(C);
     } else if (C.phase === 'fight') {
       if ((C.spellT -= dt) <= 0) {                         // the casters' spells: nukes at the monster, heals on the tank
         C.spellT = 1.5 + Math.random() * 2.5;
@@ -586,9 +597,10 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         }
       }
       if (C.t <= 0) campKill(C);
-    } else if (C.t <= 0) {                                 // a pull gone wrong: back to the start of it
+    } else if (C.t <= 0 && seen(C.c, 12)) C.t = 3;          // (a reset is never seen)
+    else if (C.t <= 0) {                                   // a pull gone wrong: back to the start of it
       for (const s of C.heroes) { s.jobs = []; s.go = null; s.fighting = null; s.busy = 0; if (!s.dead) { s.npc.position.copy(s.seat); setAct(s, s.idle, { fade: 0 }); s.seated = false; s.jobs.push(['sit']); } }
-      die(F); F.deadT = 11; F.npc.visible = false;
+      die(F); F.deadT = 13; F.npc.visible = false;
       C.phase = 'rest'; C.t = 4;
     }
   }
@@ -675,7 +687,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     const n = v.count || 2, size = v.group || 3;
     for (let g = 0; g < n; g++) {
       const dir = v.dir ?? (g % 2 ? -1 : 1);
-      const G = { lane, dir, u: (lane.len * (g + 0.5)) / n, speed: (v.sow ?? 0.5) > Math.random() ? 27 : 19, members: [], sowT: Math.random() * 4 };
+      const G = { lane, dir, u: (lane.len * (g + 0.5)) / n, speed: (v.sow ?? 0.5) > Math.random() ? 27 : 19, members: [], sowT: Math.random() * 4, state: 'run' };
       G.sow = G.speed > 20;
       const crew = [...Array.from({ length: size }, () => heroes[Math.floor(Math.random() * heroes.length)]),
         ...(chasers.length ? Array.from({ length: v.chasers || 4 }, () => chasers[Math.floor(Math.random() * chasers.length)]) : [])];
@@ -683,11 +695,14 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
         const foe = k >= size;
         const s = spawn(m, foe ? (v.chaseHeight || 7) * (0.9 + Math.random() * 0.2) : heightOf(m), lane.pts[0].clone(), 0, { fixed: true, trip: G });   // (EverQuest's players run with weapons in hand)
         const back = foe ? size * 5.5 + 6 + (k - size) * ((v.chaseHeight || 7) * 0.8 + 3) : k * 5.5;
-        G.members.push({ s, back, side: (k % 2 ? 1 : -1) * (k ? 1.2 : 0) });
-        const clip = s.run || s.walk, pace = clip === s.run ? s.runSpeed : s.walkSpeed;
-        setAct(s, clip, { fade: 0, speed: THREE.MathUtils.clamp(G.speed / pace, 0.5, 2.5) });
+        const clip = s.run || s.walk, pace = clip === s.run ? s.runSpeed : s.walkSpeed, ts = THREE.MathUtils.clamp(G.speed / pace, 0.5, 2.5);
+        G.members.push({ s, back, side: (k % 2 ? 1 : -1) * (k ? 1.2 : 0), foe, clip, ts });
+        setAct(s, clip, { fade: 0, speed: ts });
       });
+      G.tail = Math.max(...G.members.map((m) => m.back));
+      G.u = THREE.MathUtils.clamp(G.u, G.dir > 0 ? G.tail : 0, G.dir > 0 ? lane.len : lane.len - G.tail);   // everyone on the lane
       trips.push(G);
+
     }
     return lane.pts[Math.floor(lane.pts.length / 2)];
   }
@@ -697,22 +712,49 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     const u = THREE.MathUtils.clamp((d - L.cum[k - 1]) / ((L.cum[k] - L.cum[k - 1]) || 1), 0, 1);
     return { p: L.pts[k - 1].clone().lerp(L.pts[k], u), fwd: L.pts[k].clone().sub(L.pts[k - 1]).setY(0).normalize() };
   }
-  function tripStep(G, dt, karts) {
-    const L = G.lane, tail = Math.max(...G.members.map((m) => m.back));
-    if (G.away) {                                          // gone (zoned): back at the start when no one is looking
-      const start = G.dir > 0 ? L.pts[0] : L.pts.at(-1);
-      if (karts.some((k) => k.pos.distanceTo(start) < 200)) return;
-      G.away = false; G.u = G.dir > 0 ? 0 : L.len; G.sowT = 0;
+  // any of a stretch of a lane (from a to b along it) in view?
+  const laneSeen = (L, a, b) => {
+    for (let k = 0; k <= 4; k++) if (seen(laneAt(L, THREE.MathUtils.clamp(a + ((b - a) * k) / 4, 0, L.len)).p, 8)) return true;
+    return false;
+  };
+  function tripStep(G, dt) {
+    const L = G.lane, tail = G.tail, lo = G.dir > 0 ? tail : 0, hi = G.dir > 0 ? L.len : L.len - tail;
+    if (G.state === 'away') {                              // gone (zoned): back at the start when no one is looking
+      const u0 = G.dir > 0 ? lo : hi;
+      if (laneSeen(L, u0, u0 - G.dir * tail)) return;
+      G.state = 'run'; G.u = u0; G.sowT = 0;
+      for (const m of G.members) { m.s.npc.visible = true; m.endD = null; m.stop = false; setAct(m.s, m.clip, { fade: 0, speed: m.ts }); }
     }
-    G.u += G.dir * G.speed * dt;
-    if (G.dir > 0 ? G.u - tail > L.len : G.u + tail < 0) { G.away = true; for (const m of G.members) m.s.npc.visible = false; return; }
+    if (G.state === 'run') {
+      G.u = THREE.MathUtils.clamp(G.u + G.dir * G.speed * dt, lo, hi);
+      if (G.u === (G.dir > 0 ? hi : lo)) { G.state = 'end'; G.endT = 0; }
+    }
+    if (G.state === 'end') {                               // the end of the open ground: they stop (a train catches its
+      G.endT += dt;                                        // runners: they turn and fight), and go once out of sight
+      if (G.endT > 1.5 && !laneSeen(L, G.u, G.u - G.dir * tail)) {
+        G.state = 'away';
+        for (const m of G.members) m.s.npc.visible = false;
+        return;
+      }
+    }
+    const train = G.members.some((m) => m.foe);
     for (const m of G.members) {
-      const d = G.u - G.dir * m.back;
-      m.s.npc.visible = d >= 0 && d <= L.len;
-      if (!m.s.npc.visible) continue;
+      let d = G.u - G.dir * m.back;
+      if (G.state === 'end') {                             // closing up behind the leader, then standing
+        const want = G.u - G.dir * m.back * 0.35;
+        m.endD ??= d;
+        m.endD += Math.sign(want - m.endD) * Math.min(Math.abs(want - m.endD), G.speed * dt);
+        d = m.endD;
+        if (Math.abs(want - m.endD) < 0.01 && !m.stop) {
+          m.stop = true;
+          if (train) setAct(m.s, m.s.attack[0] || m.s.idle, { fade: 0.25 });
+          else setAct(m.s, m.s.idle, { fade: 0.3 });
+        }
+      }
       const { p, fwd } = laneAt(L, d), f = fwd.multiplyScalar(G.dir);
       m.s.npc.position.copy(p).add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(m.side));
-      m.s.npc.rotation.y = faceYaw(f);
+      if (m.stop && train && !m.foe) turnTo(m.s, faceYaw(f.clone().negate()), dt, 4);   // facing the train
+      else if (!m.stop) m.s.npc.rotation.y = faceYaw(f);
     }
     if (G.sow && (G.sowT -= dt) <= 0) {                    // Spirit of the Wolf: the leader re-casts it on the run
       G.sowT = 10 + Math.random() * 6;
@@ -993,7 +1035,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
           for (let k = 0; k < group; k++) {
             const s = spawn(m, H * (0.9 + Math.random() * 0.2), c.clone().setY(water - H * 4), 0, { fixed: true, unarmed: true });
             s.radius = R;
-            s.npc.visible = false;                         // under the water until it leaps
+            // (deep under the opaque sea until it leaps: never hidden and shown again - nothing pops)
             s.npc.rotation.order = 'YXZ';
             s.swim = { how: 'leap', school, k, water, t: null };
             if (s.swimClip) { s.idle?.stop(); s.swimClip.play(); }
@@ -1048,7 +1090,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     if (W.t < 0) return;
     const u = Math.min(1, W.t / S.dur), lat = new THREE.Vector3(-S.dir.z, 0, S.dir.x).multiplyScalar((W.k % 2 ? 1 : -1) * Math.ceil(W.k / 2) * s.height * 0.9);
     const from = S.from.clone().add(lat), rise = S.h + S.len * 0.3;
-    if (before < 0) { splash(from.clone().setY(W.water), S.len * 1.4); s.npc.visible = true; }
+    if (before < 0) splash(from.clone().setY(W.water), S.len * 1.4);
     const p = from.clone().addScaledVector(S.dir, S.dist * u);
     p.y = W.water - S.len * 0.3 + rise * 4 * u * (1 - u) - s.height * 0.5;
     s.npc.position.copy(p);
@@ -1056,7 +1098,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     s.npc.rotation.x = Math.atan2((rise * 4 * (1 - 2 * u)) / S.dur, S.dist / S.dur);
     if (u >= 1) {                                         // back in: under the water till the next leap
       splash(p.clone().setY(W.water), S.len * 1.6);
-      s.npc.visible = false;
+      s.npc.position.y = W.water - s.height * 4;           // back down out of sight
       W.t = null;
       S.going -= 1;
       if (S.going <= 0) { S.going = 0; S.wait = 3 + Math.random() * 7; }
@@ -1200,10 +1242,21 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     if (clip) { clip.reset().setLoop(THREE.LoopOnce, 1); clip.clampWhenFinished = false; clip.play(); }
   }
 
-  const frustum = new THREE.Frustum(), viewProj = new THREE.Matrix4(), sphere = new THREE.Sphere();
+  const frustum = view.frustum, viewProj = new THREE.Matrix4(), sphere = new THREE.Sphere();
   function update(dt, karts = [], eqfx = null, camera = null) {
-    if (camera) frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const eye = camera?.position;
+    if (camera) {
+      // this frame's view: the camera was just moved and turned (lookAt), but its matrices are
+      // brought up to date only when the scene is drawn - culling by them used the last frame's
+      // view, so on a cut of the intro (and at the edges of any quick turn) NPCs in the new view
+      // were left hidden for a frame and popped in
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      view.eye.copy(camera.position);
+      view.far = scene.fog ? scene.fog.far : camera.far;   // past the fog's far edge all is the fog's colour
+      view.ready = true;
+    }
+    const eye = view.eye;
+
     for (const sp of splashes) {                             // the rings open and fade
       sp.t += dt;
       const u = sp.t / 0.9;
@@ -1214,7 +1267,7 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
     }
     if (splashes.some((sp) => sp.done)) splashes.splice(0, splashes.length, ...splashes.filter((sp) => !sp.done));
     for (const C of camps) campStep(C, dt);
-    for (const G of trips) tripStep(G, dt, karts);
+    for (const G of trips) tripStep(G, dt);
     for (const s of placed) {
       // out of the camera's view or far off (a speck at most) it is not drawn, and its animation
       // waits - caught up when it is in view again (skinned meshes are never culled by three.js:
@@ -1222,7 +1275,9 @@ export async function placeNpcs(scene, track, collider, zoneFile) {
       if (camera && !s.aboard) {
         sphere.center.copy(s.npc.position).y += s.height * 0.5;
         sphere.radius = Math.max(s.height * 3, 8);
-        const show = sphere.center.distanceToSquared(eye) < 1100 * 1100 && frustum.intersectsSphere(sphere);
+        // (drawn out to the fog's far edge, like the zone: a fixed 1100 popped dragons in and out
+        // in the zones that see further)
+        const show = sphere.center.distanceToSquared(eye) < (view.far + sphere.radius) ** 2 && frustum.intersectsSphere(sphere);
         if (show !== s.shown) { s.shown = show; for (const m of s.meshes) m.visible = show; }
       }
       if (!s.shown) s.lag = (s.lag || 0) + dt;

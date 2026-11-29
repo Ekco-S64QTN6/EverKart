@@ -143,7 +143,7 @@ export async function loadZone(file, params) {
   };
   // the time of day dims the whole zone (its light is baked): 1 = noon
   const setLight = (l) => { for (const m of mats) m.color.setScalar(Math.pow(l, 2.2)); };   // l: display brightness
-  return { visual, collider, look, setLight, animate };
+  return { visual, collider, look, setLight, animate, frames: animated.flatMap((a) => a.frames) };
 }
 
 // Merge extra solid geometry (world space) into the zone collider and rebuild its BVH.
