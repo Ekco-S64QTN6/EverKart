@@ -47,13 +47,18 @@ def keep_faces(verts, tris):
     return ok
 
 
+# the caster races' robes, as EverQuest numbers its armor: a body mesh of its own (<race>01) in one of
+# seven cloths (clk04..clk10)
+ROBES = range(10, 17)
+
+
 class Characters:
     def __init__(self, zone=None, archive=None):
         """zone: reads Everquest/<zone>_chr.s3d; archive: any character .s3d path."""
         self.files = read_archive(archive or need(f"{zone}_chr.s3d"))
         self.frame = 0                    # animation frame used for posing (-1 = last)
         self.anim_source = None           # borrow animations from another race code (EQ shares them)
-        self.armor = None                 # classic armor material: 1 leather, 2 chain, 3 plate, ...
+        self.armor = None                 # classic armor material: 1 leather, 2 chain, 3 plate, 10-16 a caster's robes
         self.variant = None               # NPC texture set (a dragon's colour): every part, the head too
         self.anim_archive = None          # Characters holding anim_source's tracks (default: this one)
         self.seated = False               # a kart driver: this model's own standing pose, seated (_seat)
@@ -272,8 +277,12 @@ class Characters:
         """Classic armor: <race><part>00<variant>.bmp -> the chosen material if it exists."""
         import re
         if self.variant:
-            m = re.match(r"([a-z]{3})(ch|fa|ft|hn|lg|ua|he)00(\d\d)\.bmp$", tex or "")
-            alt = m and f"{m.group(1)}{m.group(2)}{self.variant:02d}{m.group(3)}.bmp"
+            m = re.match(r"([a-z]{3}[a-z]{2})\d\d(\d\d)\.bmp$", tex or "")
+            alt = m and f"{m.group(1)}{self.variant:02d}{m.group(2)}.bmp"
+            return alt if alt and alt in self.files else tex
+        if self.armor in ROBES:                      # the robe body's cloth, in this robe's colours
+            m = re.match(r"clk04(\d\d)\.bmp$", tex or "")
+            alt = m and f"clk{self.armor - 6:02d}{m.group(1)}.bmp"
             return alt if alt and alt in self.files else tex
         m = re.match(r"([a-z]{3})(ch|fa|ft|hn|lg|ua)00(\d\d)\.bmp$", tex or "")
         if m and self.armor:
@@ -312,7 +321,8 @@ class Characters:
         self.last_skeleton = {"tracks": [b[0] for b in bones], "parents": parents, "world": world}
         joints = []
 
-        mesh_names = {f"{name}_DMSPRITEDEF", f"{name}HE00_DMSPRITEDEF",
+        body = f"{name}01_DMSPRITEDEF" if self.armor in ROBES else f"{name}_DMSPRITEDEF"     # (a robe is its own body)
+        mesh_names = {body, f"{name}HE00_DMSPRITEDEF",
                       f"{name}EYE_L_DMSPRITEDEF", f"{name}EYE_R_DMSPRITEDEF"}
         verts, uvs, tris, tri_tex, base = [], [], [], [], 0
         self.last_materials = []          # per triangle: (texture name or None, render mode)

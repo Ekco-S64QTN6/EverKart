@@ -3,7 +3,6 @@
  "zone": "erudsxing",
  "title": "Erud's Crossing",
  "sub": "Round the Kerran isle, on the sand",
- "menu_name": "Erud's Crossing",
  "half_width": 25,
  "laps": 3,
  "music_zone": "erudsxing",
@@ -198,11 +197,6 @@
    "right": false
   }
  },
- "item_rows": [
-  0.18,
-  0.5,
-  0.8
- ],
  "npcs3d": [
   {
    "model": "CPM",
@@ -285,7 +279,12 @@
   {
    "kind": "swim",
    "title": "A school of fish",
-   "model": "FIS",
+   "models": [
+    "FIS",
+    "FIS.1",
+    "FIS.2",
+    "FIS.3"
+   ],
    "how": "leap",
    "count": 12,
    "group": 4,
@@ -295,7 +294,8 @@
     20,
     70
    ],
-   "phase": 0.6
+   "phase": 0.6,
+   "intro": false
   },
   {
    "kind": "ship",
@@ -322,14 +322,14 @@
    ],
    "crewCount": 10,
    "crew": [
-    "pc_HUM",
-    "pc_ERM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_GNF",
-    "pc_BAM",
-    "pc_DAF"
+    "pc_HUM_a0",
+    "pc_ERM_a10",
+    "pc_HUM_a1",
+    "pc_ELF_a0",
+    "pc_DWM_a1",
+    "pc_HIF_a13",
+    "pc_GNF_a1",
+    "pc_BAM_a1"
    ]
   },
   {
@@ -346,11 +346,11 @@
   }
  ],
  "people": [
-  "pc_ERM",
-  "pc_ERF_a0",
+  "pc_ERM_a10",
+  "pc_ERF_a13",
   "pc_ERM_a2",
   "pc_HUM_a1",
-  "pc_HIF",
+  "pc_HIF_a13",
   "pc_HIM_a1",
   "pc_ERF_a2"
  ],
@@ -421,9 +421,9 @@
    "roles": [
     {
      "who": [
-      "pc_ERM",
+      "pc_ERM_a0",
       "pc_ERF_a0",
-      "pc_ERM_a2"
+      "pc_ERM_a1"
      ],
      "count": 3,
      "does": "fish",
@@ -479,9 +479,9 @@
     "pc_HUM_a1"
    ],
    "with": [
-    "pc_ERM",
+    "pc_ERM_a10",
     "pc_ERF_a2",
-    "pc_HIF"
+    "pc_HIF_a13"
    ],
    "customers": 2
   },

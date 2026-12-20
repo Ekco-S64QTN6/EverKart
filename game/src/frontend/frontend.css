@@ -156,10 +156,16 @@
 .fe-bar { width: min(180px, 14vw); height: 8px; background: rgba(243, 230, 196, .15); border-radius: 4px; overflow: hidden; }
 .fe-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--ek-gold-lo), var(--ek-gold)); }
 .fe-opt .note { grid-column: 1 / -1; font-size: .7em; color: var(--ek-dim); margin-top: .4vh; }
-.fe-keys { position: absolute; top: 23vh; left: 5vw; width: min(820px, 60vw); padding: 1.4vh 1.6vw; }
-.fe-keys table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 2vh, 20px); }
-.fe-keys th { text-align: left; color: var(--ek-gold); font-family: var(--ek-title); font-weight: 600; letter-spacing: .1em; padding: .8vh .6vw; }
-.fe-keys td { padding: .8vh .6vw; border-bottom: 1px solid rgba(246, 196, 83, .12); }
+.fe-opts.binds { top: 20vh; width: min(1000px, 72vw); }
+.fe-opts.binds .fe-opt { padding: .85vh 2vw; font-size: clamp(14px, 2vh, 21px); }
+.fe-opt.bind { grid-template-columns: 1fr 1.5fr; }
+.fe-opt.bind .v { display: grid; grid-template-columns: 1.3fr 1fr; font-family: var(--ek-text); font-weight: 700; letter-spacing: 0; }
+.fe-opt.bind .pad { color: var(--ek-ink, inherit); opacity: .85; }
+.fe-opt .press { grid-column: 1 / -1; color: var(--ek-gold); }
+.fe-cups.fe-join { top: 26vh; }
+.fe-join .fe-cup { min-height: 34vh; opacity: .55; }
+.fe-join .fe-cup.sel { opacity: 1; }
+.fe-note { position: absolute; left: 50%; top: 8vh; transform: translateX(-50%); padding: 1.6vh 2vw; max-width: 46em; text-align: center; }
 
 /* ---------- loading ---------- */
 .fe-load { position: absolute; inset: 0; background-size: cover; background-position: center; }
@@ -186,3 +192,15 @@
   border: 1px solid var(--ek-line) !important; border-radius: 3px !important; transform: skewX(-10deg); }
 .buttons button:focus, .buttons button:hover, #pause button:focus, #pause button:hover { background: rgba(246, 196, 83, .22) !important;
   border-color: var(--ek-gold) !important; color: var(--ek-gold-hi) !important; box-shadow: 0 0 24px rgba(255, 150, 50, .3); }
+
+/* --- online: the room ------------------------------------------------------------------------------ */
+.fe-opt input { width: 15em; font: inherit; font-family: var(--ek-text); font-weight: 700; color: var(--ek-gold-hi); background: rgba(0, 0, 0, .35); border: 1px solid var(--ek-line);
+  border-radius: 3px; padding: .3em .6em; outline: none; }
+.fe-opt input:focus { border-color: var(--ek-gold); }
+.fe-opt.off { opacity: .45; cursor: default; }
+.fe-room .fe-opts { width: 51vw; }
+.fe-table.fe-players { left: auto; right: 5vw; top: 23vh; width: 33vw; }
+.fe-table.fe-players td.g { width: 4em; }
+.fe-table.fe-players td.t { width: 4.5em; font-family: var(--ek-text); font-size: .85em; }
+.fe-list { width: min(1100px, 74vw); max-height: 60vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--ek-line) transparent; }
+.fe-says { position: absolute; left: 5vw; right: 5vw; bottom: 9vh; text-align: center; color: var(--ek-gold-hi); font-size: clamp(15px, 2.1vh, 22px); }

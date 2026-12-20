@@ -61,8 +61,7 @@ class Batch {
     this.p.push(o);
   }
 
-  update(dt, scale) {
-    this.mat.uniforms.scale.value = scale;
+  update(dt) {
     const keep = [];
     for (const q of this.p) {
       q.age += dt;
@@ -95,11 +94,12 @@ class Batch {
   }
 }
 
+// how many pixels tall something one unit tall and one unit from the camera is drawn
+export const pointScale = (camera, pixels) => pixels / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+
 export class Fx {
-  constructor(scene, renderer, camera) {
+  constructor(scene) {
     this.scene = scene;
-    this.renderer = renderer;
-    this.camera = camera;
     this.batches = {};
     this.meta = {};
     this.loader = new THREE.TextureLoader();
@@ -138,10 +138,12 @@ export class Fx {
   }
 
   update(dt) {
-    const h = this.renderer.domElement.height;
-    const scale = h / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
-    for (const b of Object.values(this.batches)) b.update(dt, scale);
+    for (const b of Object.values(this.batches)) b.update(dt);
   }
+
+  view(scale) { for (const b of Object.values(this.batches)) b.mat.uniforms.scale.value = scale; }   // before a view is drawn
+
+  clear() { for (const b of Object.values(this.batches)) { b.p = []; b.update(0); } }
 }
 
 // ready-made EQ spell looks

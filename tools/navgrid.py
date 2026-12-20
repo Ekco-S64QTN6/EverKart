@@ -7,7 +7,9 @@ height above it. Karts can climb small steps and drop off ledges, not climb them
 
 route(waypoints) then strings A* paths between consecutive waypoints (rough intent
 picked on the floorplan) into a closed loop (or, for a point-to-point course, an open
-path), preferring corridor centres.
+path), preferring corridor centres. A course it cannot connect is an error (RouteError),
+never a straight line through whatever is in the way: a gap is crossed only by a bridge the
+track file asks for (`links`).
 """
 import heapq
 
@@ -19,16 +21,29 @@ STEP_UP = 7.0       # tallest step a kart climbs (matches the game's kart tuning
 DROP = 12.0         # tallest ledge it will drive off (steep banks read as walls in game)
 BODY = (2.5, 10.0)  # height band above the floor that must be free of walls
 HEADROOM = 9.0      # minimum gap to the ceiling
+SNAP = 30.0         # a waypoint further than this from the floor it lands on is in the wrong place
+LEVEL = 12.0        # ... and one this far from the height it asks for is on the wrong floor
+
+
+class RouteError(Exception):
+    """The course cannot be drawn through the zone: `problems` names each waypoint or leg, and why."""
+
+    def __init__(self, problems):
+        self.problems = list(problems)
+        super().__init__("; ".join(self.problems))
 
 
 class NavGrid:
-    def __init__(self, verts, tris, bounds, cell=CELL, min_z=None, level_room=False, steep_walls=False, step_up=STEP_UP):
+    def __init__(self, verts, tris, bounds, cell=CELL, min_z=None, level_room=False, steep_walls=False, step_up=STEP_UP, gentle=0.0):
         """min_z: floors below this are unusable (under lava / water surfaces).
         level_room: measure corridor width over connected floor only (stairs beside a lower
         floor count as narrow), instead of in 2D.
         steep_walls: slopes too steep to drive (44-60 degrees: rock spires, dune faces) block
         like walls; without it only faces steeper than 60 degrees do.
-        step_up: tallest step taken (stairs in halls: the game grades them into a ramp)."""
+        step_up: tallest step taken (stairs in halls: the game grades them into a ramp).
+        gentle: how much further round a route goes for a gentler climb (0: the shortest way over
+        the hills; 8: a hillside of 0.7 up per unit along counts four times its length)."""
+        self.gentle = gentle
         self.level_room = level_room
         self.step_up = step_up
         # walls in this band above a floor block it; with taller steps allowed, a riser up to
@@ -84,38 +99,44 @@ class NavGrid:
         return (np.floor((pts[:, 0] - self.x0) / self.cell).astype(int),
                 np.floor((pts[:, 1] - self.y0) / self.cell).astype(int))
 
-    def _surface_samples(self, a, b, c, spacing):
-        """Points spread over each triangle about `spacing` apart (incl. vertices/edges)."""
-        out = [a, b, c, (a + b) / 2, (b + c) / 2, (a + c) / 2, (a + b + c) / 3]
+    def _sample_batches(self, a, b, c, spacing, most=2_000_000):
+        """Points spread over each triangle about `spacing` apart (incl. vertices/edges), a batch at
+        a time: a zone's big triangles make hundreds of millions of them."""
+        if not len(a):
+            return
+        for k in range(0, len(a), most // 7):
+            s = slice(k, k + most // 7)
+            x, y, z = a[s], b[s], c[s]
+            yield np.concatenate([x, y, z, (x + y) / 2, (y + z) / 2, (x + z) / 2, (x + y + z) / 3])
         size = np.maximum(np.linalg.norm(b - a, axis=1), np.linalg.norm(c - a, axis=1))
-        for k in np.unique(np.clip(np.ceil(size / spacing).astype(int), 1, 256)):   # (long ramps: no gaps)
+        steps = np.ceil(size / spacing).clip(1, 256).astype(int)   # (long ramps: no gaps)
+        for k in np.unique(steps):
             if k < 2:
                 continue
-            sel = np.ceil(size / spacing).clip(1, 256).astype(int) == k
-            if not sel.any():
-                continue
+            sel = np.flatnonzero(steps == k)
             i, j = np.meshgrid(np.arange(k + 1), np.arange(k + 1))
             m = (i + j) <= k
             u, v = i[m] / k, j[m] / k
-            out.append((a[sel][:, None] * (1 - u - v)[None, :, None] + b[sel][:, None] * u[None, :, None]
-                        + c[sel][:, None] * v[None, :, None]).reshape(-1, 3))
-        return np.concatenate(out)
+            per = max(1, most // len(u))
+            for q in range(0, len(sel), per):
+                t = sel[q:q + per]
+                yield (a[t][:, None] * (1 - u - v)[None, :, None] + b[t][:, None] * u[None, :, None]
+                       + c[t][:, None] * v[None, :, None]).reshape(-1, 3)
 
     def _sample_heights(self, a, b, c):
-        pts = self._surface_samples(a, b, c, self.cell * 0.5)
-        cx, cy = self._cells_of(pts)
-        ok = (cx >= 0) & (cy >= 0) & (cx < self.w) & (cy < self.h)
-        cx, cy, z = cx[ok], cy[ok], pts[ok, 2]
-        key = cx * self.h + cy
-        order = np.argsort(key)
-        key, z = key[order], z[order]
-        out = {}
+        """{cell: the heights (whole units) these triangles have in it}."""
+        found = [np.zeros(0, np.int64)]                # cell and height as one number, each once
+        for pts in self._sample_batches(a, b, c, self.cell * 0.5):
+            cx, cy = self._cells_of(pts)
+            ok = (cx >= 0) & (cy >= 0) & (cx < self.w) & (cy < self.h)
+            z = np.round(pts[ok, 2], 0).astype(np.int64) + 32768
+            found.append(np.unique((cx[ok].astype(np.int64) * self.h + cy[ok]) * 65536 + z))
+        both = np.unique(np.concatenate(found))
+        if not len(both):
+            return {}
+        key, z = both // 65536, (both % 65536 - 32768).astype(float)
         bounds = np.flatnonzero(np.diff(key)) + 1
-        for ks, zs in zip(np.split(key, bounds), np.split(z, bounds)):
-            if len(ks):
-                zs = np.unique(np.round(zs, 0))
-                out[(int(ks[0] // self.h), int(ks[0] % self.h))] = zs
-        return out
+        return {(int(ks[0] // self.h), int(ks[0] % self.h)): zs for ks, zs in zip(np.split(key, bounds), np.split(z, bounds))}
 
     def _sample_wall(self, a, b, c):
         return self._sample_heights(a, b, c)
@@ -238,20 +259,27 @@ class NavGrid:
         _, self._comp = connected_components(g, directed=False)
         return self._comp
 
-    def main_area(self, waypoints, radius=40.0):
-        """The connected area most waypoints stand on (ignores tree tops, roofs, hidden planes)."""
+    def main_area(self, waypoints, z_hints=None, radius=40.0):
+        """The connected area most waypoints stand on (ignores tree tops, roofs, hidden planes). A
+        waypoint that names its height (z_hints) counts only for floor at that height: a zone can
+        have several whole floors one over the other, its ceiling among them."""
         comp = self.components()
         sizes = np.bincount(comp)
         votes, heights = {}, {}
-        for x, y in waypoints:
+        for k, (x, y) in enumerate(waypoints):
             d = np.hypot(self.nodes[:, 0] * self.cell + self.x0 - x, self.nodes[:, 1] * self.cell + self.y0 - y)
             near = d < radius
+            if z_hints is not None and z_hints[k] is not None:
+                near &= np.abs(self.nodes[:, 2] - z_hints[k]) <= LEVEL
             for c in set(comp[near].tolist()):
                 votes[c] = votes.get(c, 0) + 1
                 heights.setdefault(c, []).append(float(self.nodes[near & (comp == c), 2].mean()))
+        if not votes:
+            return comp == int(np.argmax(sizes))
         # most waypoints first; between floors every waypoint stands on (the ground and a hidden
         # plane under the zone, like Oasis's at z -262), the upper one
-        best = max(votes, key=lambda c: (votes[c], np.mean(heights[c]))) if votes else int(np.argmax(sizes))
+        best = max(votes, key=lambda c: (votes[c], np.mean(heights[c])))
+        self.floors = sorted(round(float(np.mean(heights[c]))) for c in votes if votes[c] == votes[best] and sizes[c] > 500)
         return comp == best
 
     def astar(self, s, g, min_clear=1.5):
@@ -271,6 +299,8 @@ class NavGrid:
                 if self.clear[j] < min_clear and j != g:
                     continue
                 cost = gi + step * (1 + pen[j])
+                if self.gentle:
+                    cost += self.gentle * step * ((self.nodes[j, 2] - self.nodes[i, 2]) / step) ** 2
                 if cost < best.get(j, np.inf):
                     best[j] = cost
                     prev[j] = i
@@ -290,18 +320,62 @@ class NavGrid:
         return np.stack([p[:, 0] * self.cell + self.x0 + self.cell / 2,
                          p[:, 1] * self.cell + self.y0 + self.cell / 2, p[:, 2]], axis=1)
 
-    def route(self, waypoints, z_hints=None, closed=True):
-        """A* between consecutive waypoints; closed: back to the first one (a lap)."""
-        area = self.main_area(waypoints)
-        ids = [self.nearest(x, y, None if z_hints is None else z_hints[k], area) for k, (x, y) in enumerate(waypoints)]
-        full, problems = [], []
+    def route(self, waypoints, z_hints=None, closed=True, links=()):
+        """A* between consecutive waypoints; closed: back to the first one (a lap).
+
+        Returns (points, legs): legs[k] = {"from", "to" (waypoints), "clear" (the least room beside
+        the line, units), "at" (where), "squeezed" (no way through with normal room)}.
+        links: designed crossings of a gap in the floor - [((x, y), (x, y))], the two ends of a
+        bridge: the leg they lie on runs to one end, straight across, and on from the other.
+        Raises RouteError for a waypoint with no floor under it (or on another floor than it names)
+        and for a leg with no way through: nothing is ever joined by a straight line unasked."""
+        hint = lambda k: None if z_hints is None else z_hints[k]
+        area = self.main_area(waypoints, z_hints)
+        comp, problems = self.components(), []
+        ends = []
+        for p, q in links:                              # (each end on floor: its area is part of the course)
+            e = [self.nearest(*p), self.nearest(*q)]
+            for (x, y), j in zip((p, q), e):
+                gap = float(np.hypot(*(self.world(np.array([j]))[0, :2] - (x, y))))
+                if gap > SNAP:
+                    problems.append(f"bridge end ({x:.0f}, {y:.0f}): the nearest floor is {gap:.0f} units away")
+                area = area | (comp == comp[j])
+            ends.append(e)
+        ids = [self.nearest(x, y, hint(k), area) for k, (x, y) in enumerate(waypoints)]
+        at = self.world(np.array(ids))
+        for k, (x, y) in enumerate(waypoints):
+            off = float(np.hypot(at[k, 0] - x, at[k, 1] - y))
+            if off > SNAP:
+                problems.append(f"waypoint {k} ({x:.0f}, {y:.0f}): no floor of the course there - the nearest is "
+                                f"{off:.0f} units away at ({at[k, 0]:.0f}, {at[k, 1]:.0f}, z {at[k, 2]:.0f})")
+            elif hint(k) is not None and abs(at[k, 2] - hint(k)) > LEVEL:
+                problems.append(f"waypoint {k} ({x:.0f}, {y:.0f}): asks for the floor at z {hint(k):.0f} but lands at z {at[k, 2]:.0f}"
+                                f" - the course is on another floor there")
+        full, legs = [], []
         for k in range(len(ids) if closed else len(ids) - 1):
-            a, b = ids[k], ids[(k + 1) % len(ids)]
-            p = self.astar(a, b) or self.astar(a, b, min_clear=0.5)
+            a, b, k1 = ids[k], ids[(k + 1) % len(ids)], (k + 1) % len(ids)
+            name = f"leg {k} -> {k1}, ({at[k, 0]:.0f}, {at[k, 1]:.0f}, z {at[k, 2]:.0f}) to ({at[k1, 0]:.0f}, {at[k1, 1]:.0f}, z {at[k1, 2]:.0f})"
+            p, squeezed = self.astar(a, b), False
+            if p is None:                               # (one kart wide: reported, never silent)
+                p, squeezed = self.astar(a, b, min_clear=0.5), True
+            if p is None:                               # a gap: only a bridge the track asks for crosses it
+                for e0, e1 in [*ends, *[e[::-1] for e in ends]]:
+                    p0, p1 = self.astar(a, e0), self.astar(e1, b)
+                    if p0 and p1:
+                        p, squeezed = p0 + p1, False
+                        break
             if p is None:
-                problems.append(k)
-                p = [a, b]
+                why = ("its ends are on floors that are not connected" if comp[a] != comp[b] else
+                       "its ends are on one floor, but a ledge or a wall closes every way between them")
+                problems.append(f"{name}: no drivable way - {why}. Move the waypoints, or cross it with a bridge (`bridges`, \"gap\": true)")
+                continue
+            room = self.clear[p] * self.cell
+            j = int(np.argmin(room))
+            spot = self.world(np.array([p[j]]))[0]
+            legs.append({"from": k, "to": k1, "clear": float(room[j]), "at": [round(float(v)) for v in spot], "squeezed": squeezed})
             full += p[:-1]
+        if problems:
+            raise RouteError(problems)
         if not closed:
             full.append(ids[-1])
-        return self.world(np.array(full)), problems
+        return self.world(np.array(full)), legs

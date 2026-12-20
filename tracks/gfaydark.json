@@ -2,9 +2,6 @@
  "name": "gfaydark",
  "zone": "gfaydark",
  "title": "Greater Faydark",
- "theme": "mario_circuit",
- "replaces_track": 15,
- "cup_slot": 2,
  "waypoints": [
   [
    -1000,
@@ -52,31 +49,7 @@
   ]
  ],
  "half_width": 24,
- "floor_reach": 75,
- "open_edges": true,
- "ground_max_z": 60,
- "sky_min_dist": 200,
- "item_rows": [
-  0.2,
-  0.6
- ],
- "coins": [
-  0.1,
-  0.12,
-  0.14,
-  0.42,
-  0.44,
-  0.46,
-  0.8,
-  0.82,
-  0.84
- ],
- "npc": {
-  "model": "ORC",
-  "yaw": 0
- },
- "scenery_dim": 0.45,
- "menu_name": "Greater Faydark",
+ "gentle": 4,
  "music3d": "gfaydark_4.ogg",
  "npcs3d": [
   {
@@ -149,29 +122,6 @@
   "road_bright": 1.5,
   "barrier": "felwood.bmp"
  },
- "skirmishes": [
-  {
-   "count": 40,
-   "heroes": [
-    "pc_HUM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_ERM",
-    "pc_DAF",
-    "pc_HOM",
-    "pc_OGM",
-    "pc_GNF"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "ORC"
-   ],
-   "foeHeight": 7,
-   "feature": true
-  }
- ],
  "vignettes": [
   {
    "kind": "fight",
@@ -252,14 +202,14 @@
  ],
  "people": [
   "pc_ELM_a0",
-  "pc_ELF_lo",
+  "pc_ELF_a0",
   "pc_HAM_a1",
   "pc_HAF_a0",
-  "pc_GNF_lo",
-  "pc_HIF_lo",
-  "pc_DWM_lo",
+  "pc_GNF_a1",
+  "pc_HIF_a13",
+  "pc_DWM_a1",
   "pc_ELM_a1",
-  "pc_HUM_lo"
+  "pc_HUM_a0"
  ],
  "life": [
   {
@@ -275,10 +225,10 @@
    "roles": [
     {
      "who": [
-      "pc_ELF_lo",
+      "pc_ELF_a0",
       "pc_HAF_a0",
-      "pc_GNF_lo",
-      "pc_HUM_lo"
+      "pc_GNF_a1",
+      "pc_HUM_a0"
      ],
      "count": 4,
      "does": "sit",
@@ -295,7 +245,7 @@
       3,
       6
      ],
-     "instrument": "T03"
+     "instrument": "T02"
     }
    ]
   },
@@ -310,7 +260,7 @@
    "roles": [
     {
      "who": [
-      "pc_ELF_lo",
+      "pc_ELF_a0",
       "pc_HAF_a0",
       "pc_ELM_a0"
      ],
@@ -424,8 +374,8 @@
     },
     {
      "who": [
-      "pc_ELF_lo",
-      "pc_HIF_lo"
+      "pc_ELF_a1",
+      "pc_ELM_a1"
      ],
      "count": 2,
      "does": "shoot",
@@ -484,7 +434,7 @@
    "roles": [
     {
      "who": [
-      "pc_ELF_lo",
+      "pc_ELF_a0",
       "pc_ELM_a0",
       "pc_HAF_a0"
      ],

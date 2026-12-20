@@ -22,11 +22,18 @@
 // fall), queued as jobs (npcs.js memberStep), with a cheap kart check for the reactions.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { addLight } from './world.js';
 
 const loader = new GLTFLoader();
 const props = {};
 const animated = new Set();                     // prop materials with EverQuest's animated frames (fire)
-const R = () => Math.random();
+// the objects loaded for a track let go (npcs.js forgetNpcs)
+export function forgetProps() {
+  for (const k of Object.keys(props)) delete props[k];
+  for (const a of animated) for (const t of a.frames) t.dispose();
+  animated.clear();
+}
+let R = Math.random;                            // (placeLife: the stage's own generator, one seed the same scenes)
 const pick = (a) => a[Math.floor(R() * a.length)];
 const span = (r, dflt) => (Array.isArray(r) ? r[0] + R() * (r[1] - r[0]) : r ?? dflt);
 
@@ -41,7 +48,7 @@ function loadProp(file) {
       const m = o.material, ud = m.userData || {};
       const glow = m.transparent || m.blending !== THREE.NormalBlending;
       o.material = glow
-        ? new THREE.MeshBasicMaterial({ map: m.map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+        ? addLight(new THREE.MeshBasicMaterial({ map: m.map, side: THREE.DoubleSide }))
         : new THREE.MeshLambertMaterial({ map: m.map, alphaTest: m.alphaTest, side: THREE.DoubleSide });
       if (o.material.map) o.material.map.colorSpace = THREE.SRGBColorSpace;
       if (ud.eqFrames?.length > 1) {
@@ -59,13 +66,14 @@ function loadProp(file) {
 }
 
 // the attack clips of each way of working (a smith's hammer, a woodcutter's axe ...)
-const STRIKE = { hammer: ['C02', 'C07', 'C02'], chop: ['C03', 'C04'], mine: ['C04', 'C03'], dig: ['C04'] };
+const STRIKE = { hammer: ['C05'], chop: ['C03', 'C04'], mine: ['C04', 'C03'], dig: ['C04'] };
 // how each role reacts to a kart by default
 const REACT = { watch: 'watch', guard: 'watch', cheer: 'cheer', trade: 'fist', hammer: 'watch', play: 'watch', fear: 'cower',
   graze: 'flee', wander: 'flee', fly: 'none', spar: 'none', chase: 'none', chant: 'none', mourn: 'none', pray: 'none', sit: 'watch' };
 
 export async function placeLife(ctx, list) {
-  const { scene, track, data, spawn, loadModel, loadHeroes, heightOf, fileOf, beside, near, groundAt, onRoadAt, awayFrom,
+  R = ctx.rnd;
+  const { scene, track, data, spawn, loadModel, loadHeroes, heightOf, fileOf, scenePlace, near, groundAt, wet, onRoadAt, awayFrom,
     setAct, turnTo, faceYaw, spells, sight, clearRun, placed } = ctx;
   const groups = [];                             // duels, chases, trades, rituals: one controller each
   const sparks = makeSparks(scene);
@@ -81,29 +89,22 @@ export async function placeLife(ctx, list) {
   };
   const onGround = (q, yHint) => {
     const y = groundAt(q.x, q.z, (yHint ?? q.y) + 15);
-    return y === null || onRoadAt(q.x, q.z, y, 1.5) ? null : q.setY(y);
+    return y === null || onRoadAt(q.x, q.z, y, 1.5) || wet(q.x, y, q.z) ? null : q.setY(y);
   };
 
   for (const [index, v] of list.entries()) {
     // --- where: beside the road part way round the lap (on the side with room), or a spot in the zone
     const size = (v.radius ?? 10) * 0.5 + 4;
-    let c = null;
+    let c = null, toWater = null;
     if (v.pos) {
       const y = groundAt(v.pos[0], v.pos[2], v.pos[1] ?? undefined);
       if (y !== null) c = new THREE.Vector3(v.pos[0], y, v.pos[2]);
     } else {
-      const only = { right: 1, left: -1 }[v.side] || 0;
-      for (const k of [1, 0.6, 0.35]) {
-        for (let t = 0; t < 40 && !c; t++) {
-          const i = (Math.floor((((v.along ?? 0.5) % 1) + 1) % 1 * track.n) + t * 5) % track.n;
-          const b = beside(i, (v.out ?? size) * k + 2, size * k, 8, only);
-          if (b) c = b.spot.clone();
-        }
-        if (c) break;
-      }
+      const b = scenePlace(v.along ?? 0.5, v.out ?? size, size, 8, { right: 1, left: -1 }[v.side] || 0, { water: v.by === 'water' });
+      if (b) [c, toWater] = [b.spot.clone(), v.by === 'water' ? b.out : null];
     }
     if (!c) { console.warn(`life "${v.title}": no place found`); continue; }
-    const out = awayFrom(c), side = new THREE.Vector3(-out.z, 0, out.x);   // away from the road / along it
+    const out = toWater ?? awayFrom(c), side = new THREE.Vector3(-out.z, 0, out.x);   // away from the road / along it
     const local = (a, o) => c.clone().addScaledVector(side, a).addScaledVector(out, o);
     const towardRoad = faceYaw(out.clone().negate());
 
@@ -119,6 +120,13 @@ export async function placeLife(ctx, list) {
       o.position.copy(at).y += p.lift ?? 0;
       o.rotation.y = towardRoad + THREE.MathUtils.degToRad(p.yaw ?? 0);
       o.scale.setScalar(p.scale ?? 1);
+      // on a slope a wide one (a tent, a stall) is set into the ground as far as its lowest side needs, not hung over it
+      const box = new THREE.Box3().setFromObject(o), half = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) * 0.55;
+      if (half > 1.5) {
+        let low = at.y;
+        for (let k = 0; k < 8; k++) low = Math.min(low, groundAt(at.x + Math.cos(k * Math.PI / 4) * half, at.z + Math.sin(k * Math.PI / 4) * half, at.y + 8) ?? at.y);
+        o.position.y -= Math.min(at.y - low, (box.max.y - box.min.y) * 0.35);
+      }
       scene.add(o);
       placedProps.push(o);
     }
@@ -153,6 +161,10 @@ export async function placeLife(ctx, list) {
         } else if (role.place === 'rank') {                         // rows facing the road
           const per = role.per ?? 4, row = Math.floor(k / per), col = k % per;
           at = onGround(local((col - (per - 1) / 2) * 2.6, (role.at?.[1] ?? 2) + row * 2.8), c.y);
+        } else if (toWater && !role.place) {                        // along the shore, each at the water's own edge
+          const a = (k - (n - 1) / 2) * (role.gap ?? 5);
+          for (let o = -8; o <= 14; o += 1) { const q = onGround(local(a, o), c.y); if (q) at = q; else if (at) break; }
+          yaw = faceYaw(out);
         } else if (role.place === 'line') {                         // along the road, facing it
           at = onGround(local((k - (n - 1) / 2) * (role.gap ?? 3) + (role.at?.[0] ?? 0), (role.at?.[1] ?? 0) + (R() - 0.5)), c.y);
         } else if (role.place === 'prop' || role.at) {             // beside a prop, or at an offset
@@ -164,9 +176,9 @@ export async function placeLife(ctx, list) {
         at ??= spotNear(c, role.spread ?? v.radius ?? 10);
         if (!at || (role.place !== 'center' && crowded(at, 1.4))) at = spotNear(c, (role.spread ?? v.radius ?? 10) * 1.3);
         if (!at) continue;
-        // armed for the work (a smith's one hand, a woodcutter's or miner's two), a fighter as its race
-        // fights; everyone else's hands free
-        const gear = { hammer: 'one', chop: 'two', mine: 'two', dig: 'two', fish: 'staff' }[does] ?? (['spar', 'guard', 'pace', 'chase', 'fear', 'ring', 'sit'].includes(does) ? null : 'none');
+        // the tool for the work (a smith's hammer, a miner's pick, a bard's lute: loadout.js), a fighter
+        // armed as its class fights; everyone else's hands free
+        const gear = { hammer: 'hammer', chop: 'axe', mine: 'pick', dig: 'shovel', fish: 'pole', play: 'lute', shoot: 'bow' }[does] ?? (['spar', 'guard', 'pace', 'chase', 'fear', 'ring', 'sit'].includes(does) ? null : 'none');
         const s = spawn(m, h, at, yaw, { jobs: [], unarmed: (role.unarmed ?? gear === 'none'), gear: gear === 'none' ? null : gear });
         s.radius = h * 0.3;
         // what it works at / faces: a point beside the place (`target`: [along, out]), a prop (`to`,
@@ -183,7 +195,9 @@ export async function placeLife(ctx, list) {
     if (!members.length) { console.warn(`life "${v.title}": no one placed`); continue; }
     group(v, members, c, out, side);
     const top = Math.max(...members.map((s) => s.height));
-    sight({ pos: c.clone(), height: Math.max(top, 6), radius: v.radius ?? 10, title: v.title, rank: v.rank ?? 40 + index }, !!v.intro);
+    const up = members.every((s) => s.life.move) ? members.reduce((a, s) => a + s.life.alt, 0) / members.length : 0;   // (flyers: where they fly)
+    sight({ pos: c.clone().setY(c.y + up), height: Math.max(top, 6), radius: v.radius ?? 10, title: v.title, rank: v.rank ?? 40 + index,
+      flying: members.every((s) => s.life.move) ? () => members.map((s) => s.npc.position) : null }, !!v.intro);
   }
 
   // the kinds' default roles (an entry can give its own `roles` instead)
@@ -313,7 +327,7 @@ export async function placeLife(ctx, list) {
         break;
       case 'play':                               // a bard: the lute or the flute, a song at a time
         face(L.target ?? L.c);
-        J.push(['act', L.role.instrument ?? pick(['T02', 'T03']), 6 + R() * 6, { loop: true }]);
+        J.push(['act', L.role.instrument ?? 'T02', 6 + R() * 6, { loop: true }]);
         J.push(['act', 'S01', 0]);
         wait(1, 3);
         break;

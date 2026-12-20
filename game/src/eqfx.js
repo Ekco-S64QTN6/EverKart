@@ -52,8 +52,7 @@ class Batch {
     scene.add(this.points);
   }
 
-  draw(scale) {
-    this.mat.uniforms.scale.value = scale;
+  draw() {
     const n = Math.min(this.p.length, MAX);
     if (n === 0 && this.shown === 0) return;        // nothing to draw, nothing drawn last frame: no uploads
     this.points.visible = n > 0;
@@ -210,10 +209,8 @@ function stepParticle(q, dt) {
 }
 
 export class EqFx {
-  constructor(scene, renderer, camera) {
+  constructor(scene) {
     this.scene = scene;
-    this.renderer = renderer;
-    this.camera = camera;
     this.batches = {};
     this.emitters = [];
     this.spells = {};
@@ -256,28 +253,36 @@ export class EqFx {
   update(dt) {
     for (const em of this.emitters) em.update(dt);
     this.emitters = this.emitters.filter((em) => !em.done);
-    const h = this.renderer.domElement.height;
-    const scale = h / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
     for (const b of Object.values(this.batches)) {
       b.p = b.p.filter((q) => stepParticle(q, dt));
       if (b.p.length > MAX) b.p.splice(0, b.p.length - MAX);
-      b.draw(scale);
+      b.draw();
     }
+  }
+
+  // before a view is drawn: a particle's size on the screen (particles.js pointScale)
+  view(scale) { for (const b of Object.values(this.batches)) b.mat.uniforms.scale.value = scale; }
+
+  // the race starts again: no spell still in the air
+  clear() {
+    this.emitters = [];
+    for (const b of Object.values(this.batches)) { b.p = []; b.draw(); }
   }
 }
 
 // Attachment points on a kart + driver. EQ ids: 0 origin, 1 chest, 2 head, 3 feet,
 // 4 / 5 the two hands (cast emitters pair them).
-export function kartAnchor(kart) {
+export function kartAnchor(kart) {                   // (where the kart is drawn: kart.seen)
   const up = new THREE.Vector3(0, 1, 0);
+  const ahead = () => new THREE.Vector3(Math.sin(kart.seenYaw), 0, -Math.cos(kart.seenYaw));
   return {
     basis() {
-      const fwd = kart.forward();
+      const fwd = ahead();
       return { up, fwd, right: new THREE.Vector3(-fwd.z, 0, fwd.x) };
     },
     point(id) {
-      const fwd = kart.forward(), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-      const p = kart.pos.clone();
+      const fwd = ahead(), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+      const p = kart.seen.clone();
       if (id === 1) return p.add(new THREE.Vector3(0, 4, 0));
       if (id === 2) return p.add(new THREE.Vector3(0, 5.6, 0));
       if (id === 3) return p.add(new THREE.Vector3(0, 0.4, 0));

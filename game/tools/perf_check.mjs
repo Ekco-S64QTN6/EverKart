@@ -2,16 +2,14 @@
 // over `secs` seconds of racing, the frame rate with no frame cap, frame times (median, 95th, 99th
 // percentile) and the CPU time the life beside the track takes each frame (npcs.update).
 //   node tools/perf_check.mjs [tracks...] [secs=20] [port=5199] [q=<more url params>]   (needs the dev server)
-import puppeteer from 'puppeteer-core';
+import { launch } from './browser.mjs';
 import { TRACK_IDS } from './tracks.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => args.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1) ?? d;
 const secs = parseFloat(opt('secs', '20')), port = opt('port', '5199'), extra = opt('q', '');
 const tracks = args.filter((a) => !a.includes('=')).length ? args.filter((a) => !a.includes('=')) : TRACK_IDS;
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true, protocolTimeout: 900000,
-  args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu', '--disable-frame-rate-limit', '--disable-gpu-vsync'],
-  defaultViewport: { width: 1920, height: 1080 } });
+const browser = await launch({ width: 1920, height: 1080, args: ['--disable-frame-rate-limit', '--disable-gpu-vsync'] });
 const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0; };
 const rows = [];
 for (const track of tracks) {

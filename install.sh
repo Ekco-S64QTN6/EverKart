@@ -89,8 +89,8 @@ if py_ok; then ok "Python $(python3 -c 'import platform; print(platform.python_v
 if node_ok; then ok "Node.js $(node --version)"; else add_need "$NODE_PKGS"; warn "Node.js 18 or newer (with npm) is missing"; fi
 if have ffmpeg; then ok "FFmpeg"; else add_need "$FF_PKGS"; warn "FFmpeg is missing"; fi
 if [ "$BUILD_ONLY" = 0 ] && ! fuse_ok; then add_need "$FUSE_PKGS"; warn "FUSE 2 (runs AppImages) is missing"; fi
-if have fluidsynth && soundfont_ok; then ok "FluidSynth and a General MIDI soundfont (the zones' music)"
-else add_music "$MUSIC_PKGS"; warn "FluidSynth / a General MIDI soundfont is missing: the game builds without music"; fi
+if have fluidsynth && soundfont_ok; then ok "FluidSynth and a General MIDI soundfont (the zones' music as EverQuest scored it)"
+else add_music "$MUSIC_PKGS"; warn "FluidSynth / a General MIDI soundfont is missing: the game gets the 16-bit soundtrack only"; fi
 
 install_pkgs() {
   case "$PM" in
@@ -109,7 +109,7 @@ if [ ${#need_pkgs[@]} -gt 0 ]; then
   have ffmpeg || die "FFmpeg is still missing"
 fi
 if [ ${#music_pkgs[@]} -gt 0 ] && [ -n "$PM" ]; then
-  if ask "Install ${music_pkgs[*]} for the music (optional, needs sudo)?"; then install_pkgs "${music_pkgs[@]}" || warn "no music: continuing without it"; fi
+  if ask "Install ${music_pkgs[*]} for the music as EverQuest scored it (optional, needs sudo)?"; then install_pkgs "${music_pkgs[@]}" || warn "continuing with the 16-bit soundtrack only"; fi
 fi
 
 # --- 2. your EverQuest files -------------------------------------------------------------------
@@ -147,7 +147,7 @@ fi
 step "Installing"
 mkdir -p "$APP_DIR" "$(dirname "$DESKTOP")" "$(dirname "$ICON")" "$(dirname "$BIN")"
 cp -f "$BUILT" "$APP.new" && mv -f "$APP.new" "$APP" && chmod +x "$APP"
-cp -f game/electron/icon.png "$ICON"
+cp -f game/brand/icon.png "$ICON"
 ln -sf "$APP" "$BIN"
 EXEC="\"$APP\""
 fuse_ok || EXEC="env APPIMAGE_EXTRACT_AND_RUN=1 \"$APP\""     # no FUSE: unpack and run each time

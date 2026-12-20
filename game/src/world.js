@@ -39,10 +39,12 @@ export const ZONE_LOOK = {
   'gfaydark.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 12 },
   'oasis.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 12 },
   'everfrost.glb': { ambient: 0.5, gain: 1.3, open: true, hour: 11 },
-  'nektulos.glb': { ambient: 0.3, gain: 1.4, open: true, hour: 23, lockHour: true },
+  'nektulos.glb': { ambient: 0.58, gain: 1.6, open: true, hour: 23, lockHour: true },
   'lavastorm.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 16 },
   'fearplane.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 13, lockHour: true },   // other planes: no day and night of Norrath
-  'hateplane.glb': { ambient: 0.4, gain: 1.6 },
+  // the Plane of Hate's fog closes at 200 (a kart covers that in 2.5 s): opened so its halls and
+  // streets are seen, its own grey darkened with the distance
+  'hateplane.glb': { ambient: 0.9, gain: 2.5, reach: [40, 720], fogDim: 0.3 },
   'growthplane.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 12, lockHour: true },
   'mischiefplane.glb': { ambient: 0.3, gain: 1.5, fogDim: 0.5 },     // under the canopy: no open sky
   'unrest.glb': { ambient: 0.34, gain: 1.5, open: true, hour: 18, lockHour: true },    // a haunted estate at dusk
@@ -52,6 +54,8 @@ export const ZONE_LOOK = {
   'erudsxing.glb': { ambient: 0.6, gain: 1.4, open: true, hour: 17.5, lockHour: true },   // dusk: the sun on the sea's horizon, held there (no baked light: the ambient is all of it)
   'ecommons.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 14 },
 };
+// EverQuest's water and lava, by the names of their (animated) textures: nobody stands in it
+const LIQUID = /^(w1|wat\d|agua|redagua|unagua|lava|underlava|veelava|velavaf|vewater|wsurface|stwt|underwater|greyunwat|sgfall)/i;
 const FOG_MIN = 260;        // the fog's far edge at least this far: a kart covers 200 units in under 3 s
 export const DAY_MINUTES = 72;   // one full day and night in EverQuest's time: an hour of Norrath is 3 minutes
 
@@ -60,7 +64,8 @@ function zoneLook(file) {
   const h = ZONE_HEADER[file] || { sky: 0, fog: [0, 0, 0], fogClip: [10, 800] };
   look.fogRgb = h.fog.map((v) => (v / 255) * (look.fogDim ?? 1));
   look.sky = new THREE.Color().setRGB(...look.fogRgb, THREE.SRGBColorSpace).getHex();
-  look.fog = [look.sky, h.fogClip[0], Math.max(FOG_MIN, h.fogClip[1])];
+  const reach = look.reach ?? h.fogClip;
+  look.fog = [look.sky, reach[0], Math.max(FOG_MIN, reach[1])];
   look.far = Math.max(look.fog[2] + 40, h.clip?.[1] ?? 2000);   // view distance: the zone's far clip
   look.outdoor = !!look.open;
   // the sky set its header names (sky.wld's LAYER<n>: 1 normal, 2 desert, 4 cottony, 5 the Plane of
@@ -68,6 +73,22 @@ function zoneLook(file) {
   if (look.outdoor) look.dome = { set: h.sky || null, hour: look.hour ?? 12, lockHour: !!look.lockHour };
   return look;
 }
+
+// a flame, smoke, a light's glow: EverQuest adds it to what is behind it (no dark box round a fire),
+// and it fades out with the distance - to nothing, not to the fog's colour
+export function addLight(mat) {
+  Object.assign(mat, { transparent: true, opacity: 1, depthWrite: false,
+    // (onto a bright sky - the Plane of Fear's - plain adding burns out to white: this keeps the flame's colour)
+    blending: THREE.CustomBlending, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+      gl_FragColor.rgb *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+    #endif`);
+  };
+  mat.customProgramCacheKey = () => 'addLight';
+  return mat;
+}
+const ADDED = 0x0b;           // EverQuest's render mode for it: added to the picture, unlit
 
 export async function loadZone(file, params) {
   const look = zoneLook(file);
@@ -77,6 +98,7 @@ export async function loadZone(file, params) {
   const visual = new THREE.Group();
   const mats = [];
   let collider = null;
+  const wet = [];                                // the surfaces of water and lava (positions, triangle by triangle)
   const animated = [];                           // EQ's animated textures: fire, lava, water
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -85,9 +107,10 @@ export async function loadZone(file, params) {
       return;
     }
     const src = o.material;
+    const fire = (src.userData?.eqRender & 0xff) === ADDED;
     const mat = new THREE.MeshBasicMaterial({
       map: src.map,
-      vertexColors: true,
+      vertexColors: !fire,
       transparent: src.transparent,
       opacity: src.opacity,
       alphaTest: src.alphaTest,
@@ -95,13 +118,14 @@ export async function loadZone(file, params) {
       side: src.side,
       depthWrite: !src.transparent,
     });
+    if (fire) addLight(mat);
     if (mat.map) {
       mat.map.colorSpace = THREE.SRGBColorSpace;
       mat.map.anisotropy = 8;
     }
     // baked light: colour = ambient + vertex colour * gain (EQ's values are dim)
     const c = o.geometry.getAttribute('color');
-    if (c) {
+    if (c && !fire) {
       const out = new Float32Array(c.count * 3);
       const sh = 1;
       // EQ's light values are display brightness (gamma space): convert, or 0.45 shows as 0.7
@@ -114,7 +138,8 @@ export async function loadZone(file, params) {
       o.geometry.setAttribute('color', new THREE.BufferAttribute(out, 3));
     }
     o.material = mat;
-    mats.push(mat);
+    if (!fire) mats.push(mat);                     // (a fire burns as bright at night)
+    if (src.userData?.eqFrames && (LIQUID.test(src.name) || LIQUID.test(src.map?.name ?? ''))) wet.push(o);
     if (src.userData?.eqFrames) animated.push({ mat, idx: src.userData.eqFrames, sleep: src.userData.eqSleep / 1000 });
     visual.add(o.clone());
   });
@@ -128,6 +153,7 @@ export async function loadZone(file, params) {
     for (const t of a.frames) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; }
     a.t = Math.random() * a.sleep * a.frames.length;
   }
+  const liquid = liquidMesh(wet);
   const animate = (dt) => {
     for (const a of animated) {
       a.t += dt;
@@ -137,7 +163,26 @@ export async function loadZone(file, params) {
   };
   // the time of day dims the whole zone (its light is baked): 1 = noon
   const setLight = (l) => { for (const m of mats) m.color.setScalar(Math.pow(l, 2.2)); };   // l: display brightness
-  return { visual, collider, look, setLight, animate, frames: animated.flatMap((a) => a.frames) };
+  return { visual, collider, liquid, look, setLight, animate, frames: animated.flatMap((a) => a.frames) };
+}
+
+// the level surfaces of the zone's water and lava as one mesh to cast rays at (npcs.js), or null
+function liquidMesh(meshes) {
+  const out = [], v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3();
+  for (const o of meshes) {
+    o.updateWorldMatrix(true, false);
+    const P = o.geometry.getAttribute('position'), I = o.geometry.index;
+    for (let k = 0; k + 2 < I.count; k += 3) {
+      v.forEach((q, j) => q.fromBufferAttribute(P, I.getX(k + j)).applyMatrix4(o.matrixWorld));
+      n.subVectors(v[1], v[0]).cross(e.subVectors(v[2], v[0])).normalize();
+      if (Math.abs(n.y) > 0.9) for (const q of v) out.push(q.x, q.y, q.z);
+    }
+  }
+  if (!out.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3));
+  g.boundsTree = new MeshBVH(g);
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
 }
 
 // Merge extra solid geometry (world space) into the zone collider and rebuild its BVH.
@@ -176,7 +221,7 @@ export function cast(collider, origin, dir, far) {
 // layer pans across the sky at the client's own rate and is coloured by the hour: a gradient from
 // the horizon to the dome's pole, the client's own values (EQ_SKY_HOUR), multiplied by its texture.
 // Drawn first, with no depth, in that order - everything else is drawn over it, as EverQuest does.
-// `light` (0.3 at night .. 1 at noon) is what the zone and the karts are lit by. The fog: under a
+// `light` (MOONLIGHT at night .. 1 at noon) is what the zone and the karts are lit by. The fog: under a
 // dome it is the colour of the dome's horizon (`fogColor`: the hour's horizon colour times the sky
 // texture) - in the Project 1999 client a zone under a sky hazes into its sky, whatever its header's
 // colour (Lavastorm's dusk haze is purple, not red; Karana's midday haze pale blue); a zone with no
@@ -201,6 +246,10 @@ const EQ_SKY_HOUR = [
 const EQ_FOG_HOUR = [[1, 1, 5], [1, 1, 5], [1, 1, 5], [1, 1, 5], [2, 2, 9], [18, 10, 15], [43, 21, 21], [51, 34, 34], [58, 48, 48],
   [65, 65, 65], [89, 89, 89], [117, 117, 117], [148, 148, 148], [148, 148, 148], [117, 117, 117], [89, 89, 89], [65, 65, 65],
   [58, 48, 48], [51, 34, 34], [43, 21, 21], [18, 10, 15], [2, 2, 9], [1, 1, 5], [1, 1, 5]];
+// EverQuest's own night is black (a torch, or a wolf's eyes): a racer has to read the road, its walls
+// and the trees against the haze at full speed, so a race's night is a moonlit one - never darker
+// than this, under a blue haze
+const MOONLIGHT = 0.56, MOON_FOG = [0.2, 0.25, 0.38];
 const atHour = (table, hour, pick = (r) => r) => {        // linear between the hour before and after
   const h = ((hour % 24) + 24) % 24, a = Math.floor(h), b = (a + 1) % 24, u = h - a;
   return pick(table[a]).map((v, k) => v + (pick(table[b])[k] - v) * u);
@@ -279,8 +328,8 @@ export async function makeSky(spec = {}) {
     dome.userData.hour = hour;
     // the zone's light and its fog's tint, from the client's fog colour for the hour
     const f = atHour(EQ_FOG_HOUR, hour).map((v) => Math.min(1, v / 148));
-    dome.userData.fogTint.setRGB(f[0], f[1], f[2], THREE.SRGBColorSpace);
-    dome.userData.light = 0.3 + 0.7 * (f[0] + f[1] + f[2]) / 3;
+    dome.userData.fogTint.setRGB(...f.map((v, k) => Math.max(v, MOON_FOG[k])), THREE.SRGBColorSpace);
+    dome.userData.light = MOONLIGHT + (1 - MOONLIGHT) * (f[0] + f[1] + f[2]) / 3;
     if (set) {                                            // the horizon as it looks from afar
       const hc = atHour(EQ_SKY_HOUR, hour, (r) => r[0]), m = set.sky.mean ?? [255, 255, 255];
       dome.userData.fogColor.setRGB(hc[0] * m[0] / 65025, hc[1] * m[1] / 65025, hc[2] * m[2] / 65025, THREE.SRGBColorSpace);
@@ -312,7 +361,7 @@ export async function makeSky(spec = {}) {
     const oc = dome.userData.overcast || 0;                 // rain or snow: a grey sky over the sun and moon
     cover.visible = !!set && oc > 0;
     cover.material.opacity = Math.min(0.92, oc);
-    cover.material.color.setRGB(0.54, 0.57, 0.61).multiplyScalar(0.3 + 0.7 * (dome.userData.light - 0.3) / 0.7);
+    cover.material.color.setRGB(0.54, 0.57, 0.61).multiplyScalar(dome.userData.light);
     dome.position.copy(cam.position);
   };
   return dome;

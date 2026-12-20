@@ -19,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from eqfiles import eq, need  # noqa: E402
-from navgrid import NavGrid  # noqa: E402
+from navgrid import HEADROOM, LEVEL, NavGrid, RouteError  # noqa: E402
 import export_gltf  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,10 +109,26 @@ def z_hints(grid, wp, hint):
     return out
 
 
-def round_corners(xy, grid, closed, rmin, passes=300):
+def route_index(xy, routed):
+    """Which point of the route each point of the line made from it belongs to, matched in order
+    along both: a corridor over another one keeps its own floor."""
+    ra = np.r_[0, np.cumsum(np.linalg.norm(np.diff(routed[:, :2], axis=0), axis=1))]
+    xa = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+    guess = np.searchsorted(ra, xa * (ra[-1] / max(xa[-1], 1e-6))).clip(0, len(routed) - 1)
+    near = np.empty(len(xy), int)
+    for i, g in enumerate(guess):
+        lo, hi = max(0, g - 60), min(len(routed), g + 61)
+        near[i] = lo + int(np.argmin(((routed[lo:hi, :2] - xy[i]) ** 2).sum(1)))
+    return near
+
+
+def round_corners(xy, grid, closed, rmin, passes=300, solid=None):
     """Round the line's corners until no turn is tighter than rmin, so a full-width road and
     its walls never fold over on the inside of a bend; a point only moves while it stays on the
-    floor (the planner's grid), clear of walls."""
+    floor (the planner's grid), clear of walls. solid: solid(i, x, y) - does a wall of the zone stand
+    at (x, y), at the height of the line's point i? No stretch of the line is ever moved onto one (a
+    wall between two rooms is thinner than the planner's cells: there is floor either side of it,
+    and a corner rounded over it would run through it)."""
     from scipy.spatial import cKDTree
     nodes = grid.world(np.arange(len(grid.nodes)))
     tree = cKDTree(nodes[:, :2])
@@ -132,6 +148,11 @@ def round_corners(xy, grid, closed, rmin, passes=300):
             out = np.minimum(out, r)
         return out
 
+    def through(i, p, q):                             # (a unit either side of the line too: not past a wall's tip)
+        run = np.hypot(*(q - p)) + 1e-9
+        side = np.array([p[1] - q[1], q[0] - p[0]]) / run
+        return any(solid(i, *(p + (q - p) * u + side * e)) for u in np.linspace(0, 1, 2 + int(run * 1.5)) for e in (-1, 0, 1))
+
     for _ in range(passes):
         tight = radius(xy) < rmin
         if not tight.any():
@@ -145,7 +166,14 @@ def round_corners(xy, grid, closed, rmin, passes=300):
         ok = (d < grid.cell * 1.5) & (grid.clear[k] * grid.cell >= 4)
         idx = np.flatnonzero(grow)
         xy = xy.copy()
-        xy[idx[ok]] = cand[idx[ok]]
+        if solid is None:
+            xy[idx[ok]] = cand[idx[ok]]
+            continue
+        for i in idx[ok]:                             # one at a time: each against its neighbours as they are now
+            ends = [xy[j % n] for j in (i - 1, i + 1) if closed or 0 <= j < n]
+            if any(through(i, cand[i], e) for e in ends) and not any(through(i, xy[i], e) for e in ends):
+                continue
+            xy[i] = cand[i]
     return xy
 
 
@@ -243,18 +271,34 @@ class WallMap:
     where the planner's 4-unit cells are not. With steep_only=False, every face (a placed object:
     a tent's sloping canvas blocks a road as surely as a wall), in its own height band."""
 
-    def __init__(self, grid, verts, tris, lo, hi, steep_only=True, band=(6.0, 12.0)):
+    def __init__(self, grid, verts, tris, line, steep_only=True, band=(6.0, 12.0), reach=72.0):
+        """line: the course's points (x, y): only what stands within `reach` of it is kept (every wall
+        of a large zone, a point per unit, took 15 GB)."""
         self.band = band
         a, b, c = verts[tris[:, 0]], verts[tris[:, 1]], verts[tris[:, 2]]
         n = np.cross(b - a, c - a)
         steep = (np.abs(n[:, 2]) / (np.linalg.norm(n, axis=1) + 1e-9) <= 0.5) if steep_only else np.ones(len(tris), bool)
         tlo, thi = np.minimum(np.minimum(a, b), c), np.maximum(np.maximum(a, b), c)
-        inb = (thi[:, 0] >= lo[0]) & (tlo[:, 0] <= hi[0]) & (thi[:, 1] >= lo[1]) & (tlo[:, 1] <= hi[1])
-        sel = steep & inb
-        pts = grid._surface_samples(a[sel], b[sel], c[sel], 0.9) if sel.any() else np.zeros((0, 3))
-        key = (np.floor(pts[:, 0]).astype(np.int64) + 100000) * 300000 + (np.floor(pts[:, 1]).astype(np.int64) + 100000)
+        # the blocks of 16 units near the line
+        q, pad = 16.0, int(np.ceil(reach / 16.0)) + 1
+        base = np.floor(line.min(axis=0) / q).astype(int) - pad
+        shape = np.floor(line.max(axis=0) / q).astype(int) + pad + 1 - base
+        near = np.zeros(shape, bool)
+        for bx, by in np.unique(np.floor(line / q).astype(int) - base, axis=0):
+            near[bx - pad:bx + pad + 1, by - pad:by + pad + 1] = True
+        lo, hi = base * q, (base + shape) * q
+        sel = steep & (thi[:, 0] >= lo[0]) & (tlo[:, 0] < hi[0]) & (thi[:, 1] >= lo[1]) & (tlo[:, 1] < hi[1])
+        keys, zs = [np.zeros(0, np.int64)], [np.zeros(0)]
+        for pts in grid._sample_batches(a[sel], b[sel], c[sel], 0.9):
+            cell = np.floor(pts[:, :2] / q).astype(int) - base
+            ok = ((cell >= 0) & (cell < shape)).all(axis=1)
+            ok[ok] = near[cell[ok, 0], cell[ok, 1]]
+            pts = pts[ok]
+            keys.append((np.floor(pts[:, 0]).astype(np.int64) + 100000) * 300000 + (np.floor(pts[:, 1]).astype(np.int64) + 100000))
+            zs.append(pts[:, 2].astype(float))
+        key, z = np.concatenate(keys), np.concatenate(zs)
         order = np.argsort(key, kind="stable")
-        key, self.z = key[order], pts[order, 2]
+        key, self.z = key[order], z[order]
         self.keys, self.start = np.unique(key, return_index=True)
         self.end = np.r_[self.start[1:], len(key)]
 
@@ -346,24 +390,93 @@ class Footprints:
         return False
 
 
+def eased(xy, z, closed, sigma=18.0):
+    """The line's heights as the game's road bed takes them (game/src/course.js): smoothed over tens
+    of units along it. A step of a few units is graded away; a cliff is not."""
+    n = len(xy)
+    d = np.linalg.norm(np.diff(np.vstack([xy, xy[:1]]) if closed else xy, axis=0), axis=1)
+    k = max(1, int(round(3 * sigma / max(1e-6, np.median(d)))))
+    out, total = np.zeros(n), np.zeros(n)
+    for j in range(-k, k + 1):
+        w = np.exp(-((j * np.median(d)) ** 2) / (2 * sigma * sigma))
+        out += w * shift(np.asarray(z, float)[:, None], -j, closed)[:, 0]
+        total += w
+    return out / total
+
+
+def check_line(xy, z, stops, floor_at, decks=(), closed=True, cut=20.0, steepest=0.7):
+    """Is the finished line (smoothed after it was routed) one a kart can drive? Looks at what stands
+    on it, the floor under it and how steeply it climbs - not only where it goes on the map.
+
+    stops: {what: hit(x, y, z)} - the zone's walls, its architecture and lava; floor_at(x, y) -> the
+    heights of the floors there; decks: path points on a deck of the track's own (a bridge, a
+    causeway: no floor of the zone's under them is needed); cut: how far the road's bed cuts into
+    the ground or fills over it; steepest: rise per unit along.
+    Returns [(kind, first point, last point, text)]: "wall" (the line runs through something solid),
+    "floor" (nothing to lay the road on, or another level), "climb"."""
+    n, decks, found = len(xy), set(int(i) for i in decks), []
+    zs = eased(xy, z, closed)
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        a, b, za, zb = xy[i], xy[j], float(z[i]), float(z[j])
+        run = float(np.hypot(*(b - a)))
+        if run < 1e-6:
+            continue
+        slope = (zs[j] - zs[i]) / run
+        if abs(slope) > steepest:
+            found.append(("climb", i, abs(slope), "steeper than a kart track: {:.1f} up or down per unit along"))
+        if i in decks:
+            continue
+        for u in np.arange(0, 1, 1 / max(1, int(np.ceil(run)))):
+            x, y = a + (b - a) * u
+            h = za + (zb - za) * u
+            near = floor_at(x, y)
+            f = min(near, key=lambda v: abs(v - h)) if near else h        # (what stands on the floor there)
+            what = next((k for k, hit in stops.items() if hit(x, y, f if abs(f - h) <= cut else h)), None)
+            if what:
+                found.append(("wall", i, 0, f"runs through {what}"))
+                break
+        near = [v for dx in (-4, 0, 4) for dy in (-4, 0, 4) for v in floor_at(a[0] + dx, a[1] + dy)]
+        off = min((abs(v - za) for v in near), default=np.inf)
+        if off > cut:
+            found.append(("floor", i, off, "no floor to lay the road on" + ("" if np.isinf(off) else ": the nearest is {:.0f} units off its height")))
+    out = []                                          # one line for each stretch, at its worst
+    for kind, i, bad, text in found:
+        o = next((o for o in out if o[0] == kind and o[4] == text and 0 <= i - o[2] <= 3), None)
+        if o:
+            o[2], o[3] = i, max(o[3], bad)
+        else:
+            out.append([kind, i, i, bad, text])
+    return [(kind, i0, i1, text.format(bad)) for kind, i0, i1, bad, text in out]
+
+
+def gap_points(cfg, xy):
+    """The path points on bridges over a gap in the floor (`bridges` with "gap": true)."""
+    out = set()
+    for b in cfg.get("bridges", []):
+        if b.get("gap"):
+            i0, i1 = (int(np.argmin(np.hypot(xy[:, 0] - x, xy[:, 1] - y))) for x, y in (b["from"], b["to"]))
+            out |= set(range(max(0, i0 - 2), i1 + 3))
+    return out
+
+
 def main(name):
     cfg = json.loads((ROOT / "tracks" / f"{name}.json").read_text())
     zone = cfg["zone"]
     closed = not cfg.get("open")                      # an open course runs start to finish once
-    # plan on the zone as it was before roads were cleared (stable), unless the track needs the
-    # cleared zone (Veeshan's Peak: its corridors are only open once their doors / statues go)
-    planner = ROOT / "work" / "zones" / zone / "planner.npz"
-    use_cleared = cfg.get("plan_cleared") or not planner.exists()
-    col = np.load(ROOT / "work" / "zones" / zone / ("collision.npz" if use_cleared else "planner.npz"))
+    # plan on the zone as it was before any road was cleared: a route planned on its own clearing
+    # moves each time it is built
+    col = np.load(ROOT / "work" / "zones" / zone / "planner.npz")
     wp = np.array(cfg["waypoints"], float)
     # route through the real 3D zone between the hand-picked waypoints
     tris = col["tris"]
-    obj = col["tri_obj"] if "tri_obj" in col else np.zeros(len(tris), bool)   # a placed object's triangles
+    obj = col["tri_obj"]                              # a placed object's triangles
+    solid = np.ones(len(tris), bool)                  # (the zone's triangles planned on)
     avoid = set(cfg.get("avoid", []))                 # lava, lake beds: never route over these
     if avoid and "tri_tex" in col:
         names = [str(n) for n in col["tex_names"]]
         bad = np.array([names[t] in avoid if t >= 0 else False for t in col["tri_tex"]])
-        tris, obj = tris[~bad], obj[~bad]
+        tris, obj, solid = tris[~bad], obj[~bad], ~bad
         print(f"  avoiding {int(bad.sum())} triangles of {sorted(avoid)}")
     verts = col["verts"]
     over = None
@@ -379,7 +492,7 @@ def main(name):
         print(f"  {len(lt)} triangles of {sorted(cfg['plan_over'])} planned as causeway")
     grid = NavGrid(verts, tris, (wp.min(axis=0) - 600, wp.max(axis=0) + 600),
                    min_z=cfg.get("min_floor_z"), level_room=cfg.get("level_room", False),
-                   steep_walls=cfg.get("steep_walls", False), **({"step_up": cfg["step_up"]} if cfg.get("step_up") else {}))
+                   steep_walls=cfg.get("steep_walls", False), gentle=cfg.get("gentle", 0.0), **({"step_up": cfg["step_up"]} if cfg.get("step_up") else {}))
     shapes = architecture(zone, cfg.get("keep_objects", []))
     under = []
     if avoid:                                         # lava / water that is not solid: the floor under it is not road
@@ -394,9 +507,7 @@ def main(name):
         print(f"  {grid.block(shapes, margin=cfg.get('architecture_margin', 4.0))} floor cells under {len(shapes)} pieces of architecture taken out")
     navgrid = grid
     footprints = Footprints([*shapes, *under], box=(wp.min(axis=0) - 700, wp.max(axis=0) + 700))
-    walls = WallMap(grid, verts, tris, wp.min(axis=0) - 700, wp.max(axis=0) + 700)
     ground = GroundQuery(verts, tris[:len(obj)][~obj])
-    things = WallMap(grid, verts, tris[:len(obj)][obj], wp.min(axis=0) - 700, wp.max(axis=0) + 700, steep_only=False, band=(1.0, 9.0))
     # the floor in a cell: what the planner routes on, and what it left out (under the margin
     # round lava and architecture, under a wall's foot or something low) - floor all the same
     # (under a branch or an arch high enough for a kart, not under a rock slab or a low roof)
@@ -414,15 +525,21 @@ def main(name):
         hints = z_hints(grid, wp, cfg.get("z_hint"))
         if cfg.get("wp_z"):                            # per-waypoint floor heights (multi-level zones)
             hints = [h if h is not None else (hints[k] if hints else None) for k, h in enumerate(cfg["wp_z"])]
-        routed, problems = grid.route(wp, hints, closed=closed)
+        routed, legs = grid.route(wp, hints, closed=closed,
+                                  links=[(b["from"], b["to"]) for b in cfg.get("bridges", []) if b.get("gap")])
+        for leg in legs:
+            if leg["squeezed"]:
+                print(f"  WARNING leg {leg['from']} -> {leg['to']} squeezes through a gap with {leg['clear']:.0f} units beside the line "
+                      f"at ({leg['at'][0]}, {leg['at'][1]}, z {leg['at'][2]}): find another way round, or bridge it")
+        if len(getattr(grid, "floors", [])) > 1 and hints is None:
+            print(f"  note: every waypoint stands on {len(grid.floors)} floors (z {', '.join(map(str, grid.floors))}); "
+                  f"the upper one is the course (z_hint or wp_z to say otherwise)")
         if os.environ.get("DEBUG_WP"):                   # where each waypoint landed on the floor
-            area = grid.main_area(wp)
+            area = grid.main_area(wp, hints)
             for k, (x, y) in enumerate(wp):
                 j = grid.nearest(x, y, None if hints is None else hints[k], area)
                 q = grid.world(np.array([j]))[0]
                 print(f"  w{k} ({x:.0f}, {y:.0f}) -> ({q[0]:.0f}, {q[1]:.0f}, z {q[2]:.0f}) clear {grid.clear[j] * grid.cell:.0f}")
-        if problems:
-            print(f"  WARNING: no drivable route after waypoints {problems}; straight line used there")
         ring = cfg.get("roundabout")
 
         def shape_line(r, closed_):
@@ -437,7 +554,8 @@ def main(name):
                 if not closed_:
                     avg[0], avg[-1] = x[0], x[-1]
                 x = x + (avg - x) * st[:, None]
-            return round_corners(x, grid, closed_, cfg.get("min_radius", 50))
+            h, stands = r[route_index(x, r), 2], WallMap(grid, verts, tris[:len(obj)][~obj], x, reach=40.0)
+            return round_corners(x, grid, closed_, cfg.get("min_radius", 50), solid=lambda i, a, b: stands.hit(a, b, h[i]))
 
         on_ring = None
         if ring:
@@ -489,18 +607,15 @@ def main(name):
         if np.abs(off).max() > 1.5:
             print(f"  WARNING: the line leaves the beach near path point {int(np.argmax(np.abs(off)))} "
                   f"({np.abs(off).max():.0f} off its height)")
-    # heights: from the route, following it (nearest routed point)
-    # (matched in order along the route, so a corridor over another one keeps its own floor)
-    ra = np.r_[0, np.cumsum(np.linalg.norm(np.diff(routed[:, :2], axis=0), axis=1))]
-    xa = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
-    guess = np.searchsorted(ra, xa * (ra[-1] / max(xa[-1], 1e-6))).clip(0, len(routed) - 1)
-    near = np.empty(len(xy), int)
-    for i, g in enumerate(guess):
-        lo, hi = max(0, g - 60), min(len(routed), g + 61)
-        near[i] = lo + int(np.argmin(((routed[lo:hi, :2] - xy[i]) ** 2).sum(1)))
+    near = route_index(xy, routed)                  # heights: from the route, following it
     z = routed[near, 2]
     z = np.convolve(np.r_[z[-2:], z, z[:2]] if closed else np.r_[[z[0]] * 2, z, [z[-1]] * 2], np.ones(5) / 5, mode="valid")
     game = np.stack([xy[:, 0], z, -xy[:, 1]], axis=1)              # EQ -> game axes
+    # (exact, near the line: the road's edges. Without the trees that come off the road once it is laid:
+    # planned between two of them, the road would be pinched to the gap that is no longer there)
+    off = export_gltf.comes_off(col, xy, z, cfg["half_width"])[solid]
+    walls = WallMap(grid, verts, np.vstack([tris[:len(obj)][~off], tris[len(obj):]]), xy)
+    things = WallMap(grid, verts, tris[:len(obj)][obj & ~off], xy, steep_only=False, band=(1.0, 9.0))
     # local room on either side of the line (corridor half width), for CPU lane choice
     node_of = [grid.nearest(*routed[j, :2], routed[j, 2]) for j in range(len(routed))]
     room = np.array([grid.clear[node_of[j]] * grid.cell for j in near])
@@ -574,6 +689,10 @@ def main(name):
             out[i] = good if z0 is not None else 0.0
         return out
     room_r, room_l = side_room(1), side_room(-1)
+
+    def floor_at(x, y):
+        cell = (int(np.floor((x - grid.x0) / grid.cell)), int(np.floor((y - grid.y0) / grid.cell)))
+        return [float(grid.nodes[j, 2]) for j in grid.by_cell.get(cell, ())] + list(extra.get(cell, [])) + ground.heights(x, y)
     if os.environ.get("DEBUG_ROOM"):                  # path indices, or EQ x:y spots (the nearest point)
         for i in sorted(dbg):
             zs = grid.nodes[:, 2]
@@ -637,6 +756,18 @@ def main(name):
         deck = sorted(set(deck) | set(range(ring_out["first"], ring_out["last"] + 1)))
         print(f"  causeway over {len(deck)} path points")
 
+    # the finished line against the zone itself: a wall across it or no floor under it stops the
+    # export (what loose things stand on the road is cleared off it: export_gltf.clear_road)
+    zone_tris = tris[:len(obj)][~obj]
+    solid_walls = WallMap(grid, verts, zone_tris, xy, reach=8.0)
+    issues = check_line(xy, z, {"a wall of the zone": solid_walls.hit, "architecture or lava": footprints.hit}, floor_at,
+                        decks={*deck, *(np.flatnonzero(on_ring).tolist() if on_ring is not None else ()), *gap_points(cfg, xy)}, closed=closed)
+    say = lambda i0, i1, text: f"path points {i0}..{i1}, at ({xy[i0][0]:.0f}, {xy[i0][1]:.0f}, z {z[i0]:.0f}): {text}"
+    broken = [say(i0, i1, text) for kind, i0, i1, text in issues if kind != "climb"]
+    for kind, i0, i1, text in issues:
+        if kind == "climb":
+            print(f"  WARNING {say(i0, i1, text)}")
+
     # U-turns (a dead-end waypoint) are undrivable: warn
     seg = np.diff(np.vstack([xy, xy[:1]]) if closed else xy, axis=0)
     seg /= np.linalg.norm(seg, axis=1, keepdims=True) + 1e-9
@@ -686,12 +817,13 @@ def main(name):
     # from the floor, level at the deck's height over the narrow part, down again if the far end
     # is lower; its sides run down to the floor, and nothing of the zone under it is reshaped
     bridges_out = []
+    over_deck = WallMap(grid, verts, tris[:len(obj)], xy, steep_only=False, band=(4.0, HEADROOM), reach=8.0) if cfg.get("bridges") else None
     for b in cfg.get("bridges", []):
         (fx, fy), (tx, ty), bz = b["from"], b["to"], float(b["z"])
         i0 = int(np.argmin(np.hypot(xy[:, 0] - fx, xy[:, 1] - fy)))
         i1 = int(np.argmin(np.hypot(xy[:, 0] - tx, xy[:, 1] - ty)))
         if i1 <= i0:
-            print(f"  WARNING bridge {b['from']} -> {b['to']}: its ends are the wrong way round along the course")
+            broken.append(f"bridge {b['from']} -> {b['to']}: its ends are the wrong way round along the course")
             continue
         ramp = float(b.get("ramp", 140))
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy[i0:i1 + 1], axis=0), axis=1))]
@@ -705,8 +837,20 @@ def main(name):
         game[i0:i1 + 1, 1] = h
         raised = [i0 + k for k in range(len(h)) if h[k] > floor[k] + 1.0]
         deck = sorted(set(deck) | set(raised))
+        # a bridge is checked as it is built: nothing in a kart's way on the deck, no ramp like a wall
+        blocked = [i0 + k for k in range(len(h)) if h[k] > floor[k] + 1.0 and over_deck.hit(xy[i0 + k][0], xy[i0 + k][1], h[k])]
+        if blocked:
+            i = blocked[0]
+            broken.append(f"bridge {b['from']} -> {b['to']}: something stands in the way on its deck at path points {blocked[0]}..{blocked[-1]}, "
+                          f"({xy[i][0]:.0f}, {xy[i][1]:.0f}, z {h[i - i0]:.0f})")
+        grade = float(np.max(np.abs(np.diff(h)) / np.maximum(np.diff(seg), 1e-6)))
+        if grade > 0.7:
+            broken.append(f"bridge {b['from']} -> {b['to']}: its ramp climbs {grade:.1f} per unit along - a longer `ramp`, or a lower deck")
         bridges_out.append({"first": i0, "last": i1, "z": bz, **({"half_width": b["half_width"]} if "half_width" in b else {})})
         print(f"  bridge at {bz:.0f}: path points {i0}..{i1}, {len(raised)} above the floor")
+
+    if broken:
+        raise RouteError(broken)
 
     # start grid: two staggered columns along the route behind the line
     fwd = game[start + 1] - game[start]
@@ -765,6 +909,9 @@ def main(name):
             out = texdir / f"{zone}_{role}.png"
             out.write_bytes(png)
             course[role] = f"tex/{out.name}"
+            # how bright it is (the mean of its light, 0-1): course.js lifts one too dark to race on
+            rgb = np.asarray(im.convert("RGB"), float) / 255
+            course[f"{role}_lum"] = round(float((np.power(rgb, 2.2) @ [0.2126, 0.7152, 0.0722]).mean()), 4)
     # a training run (a monk pulling a pack down a hall): planned on the floor between its ends
     vignettes = []
     for v in cfg.get("vignettes", []):
@@ -812,5 +959,12 @@ def main(name):
 
 
 if __name__ == "__main__":
+    failed = False
     for n in sys.argv[1:]:
-        main(n)
+        try:
+            main(n)
+        except RouteError as e:
+            failed = True
+            print(f"\n{n}: NOT exported - its course cannot be driven as planned (the track data already built is left as it was):\n  "
+                  + "\n  ".join(e.problems) + "\n", file=sys.stderr)
+    sys.exit(1 if failed else 0)

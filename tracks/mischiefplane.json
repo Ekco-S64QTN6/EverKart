@@ -2,7 +2,7 @@
  "name": "mischiefplane",
  "zone": "mischiefplane",
  "title": "Plane of Mischief",
- "sub": "Bristlebane\u2019s garden",
+ "sub": "Bristlebane’s garden",
  "waypoints": [
   [
    -1350,
@@ -67,36 +67,9 @@
   "road_bright": 1.2,
   "barrier": "blumarbplain.bmp"
  },
- "menu_name": "Plane of Mischief",
- "item_rows": [
-  0.22,
-  0.62
- ],
  "laps": 3,
  "music3d": "rivervale_0.ogg",
  "z_hint": 91,
- "skirmishes": [
-  {
-   "count": 10,
-   "heroes": [
-    "pc_HUM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_ERM",
-    "pc_DAF",
-    "pc_HOM",
-    "pc_OGM",
-    "pc_GNF"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "RAT"
-   ],
-   "foeHeight": 3
-  }
- ],
  "scenes": [
   {
    "model": "BRI",
@@ -165,18 +138,18 @@
   }
  ],
  "people": [
-  "pc_DWM_pl",
-  "pc_DAF_pl",
-  "pc_ERM_pl",
-  "pc_HIF_pl",
-  "pc_ELF_ch",
+  "pc_DWM_a3",
+  "pc_DAF_a3",
+  "pc_ERM_a15",
+  "pc_HIF_a12",
+  "pc_ELF_a2",
   "pc_HUM_a3",
   "pc_BAM_a3",
   "pc_OGM_a3",
   "pc_TRM_a3",
   "pc_HUF_a3",
   "pc_HIM_a3",
-  "pc_GNM_a2",
+  "pc_GNM_a10",
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
@@ -189,7 +162,7 @@
    "roles": [
     {
      "who": [
-      "pc_HIF_pl"
+      "pc_HUF_a3"
      ],
      "count": 1,
      "does": "play",
@@ -256,11 +229,10 @@
    "roles": [
     {
      "who": [
-      "pc_GNM_a2",
-      "pc_HAF_a2",
+      "pc_GNM_a10",
+      "pc_HOF_a2",
       "pc_OGM_a3",
-      "pc_DWF_a3",
-      "GOR"
+      "pc_DWF_a3"
      ],
      "height": 8,
      "count": 4,
@@ -279,7 +251,7 @@
    "reach": 8,
    "speed": 13,
    "who": [
-    "pc_GNM_a2"
+    "pc_GNM_a12"
    ]
   },
   {
@@ -288,7 +260,7 @@
    "along": 0.68,
    "reach": 11,
    "who": [
-    "pc_HAF_a2"
+    "pc_GNM_a2"
    ],
    "with": [
     "GOR"
@@ -340,9 +312,9 @@
    "roles": [
     {
      "who": [
-      "pc_DWM_pl",
+      "pc_DWM_a3",
       "pc_HUF_a3",
-      "pc_ERM_pl"
+      "pc_ERM_a15"
      ],
      "count": 4,
      "does": "swap",
@@ -386,28 +358,20 @@
   },
   {
    "kind": "loop",
-   "title": "Mephits flitting about",
+   "title": "A bed of man-eating plants",
    "along": 0.75,
+   "radius": 12,
    "roles": [
     {
      "who": [
       "MEP"
      ],
-     "height": 3,
-     "count": 3,
-     "does": "fly",
-     "alt": [
-      4,
-      9
-     ],
-     "reach": [
-      5,
-      10
-     ],
-     "speed": [
-      10,
-      16
-     ]
+     "height": 9,
+     "count": 4,
+     "does": "watch",
+     "spread": 9,
+     "look": true,
+     "react": "none"
     }
    ]
   }

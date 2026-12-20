@@ -3,17 +3,16 @@
 // Per track: worst and count of along-track kinks (change of slope between 6-unit steps),
 // across-road kinks (deviation of the surface from a straight line across), and samples where
 // the zone's ground stands above the road surface (it shows through / the karts hit it).
-import puppeteer from 'puppeteer-core';
+import { HOST, launch } from './browser.mjs';
 import { TRACK_IDS } from './tracks.mjs';
 const all = TRACK_IDS;
 const tracks = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const verbose = process.argv.includes('-v');
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], protocolTimeout: 600000 });
+const browser = await launch();
 const out = {};
 for (const t of tracks.length ? tracks : all) {
   const page = await browser.newPage();
-  await page.goto(`http://localhost:5199/?track=${t}&mute&autopilot&nohud`, { waitUntil: 'load' });
+  await page.goto(`${HOST}/?track=${t}&mute&autopilot&nohud`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__ek?.road, { timeout: 300000, polling: 500 });
   const r = await page.evaluate(() => {
     const { H, C, X, Z } = window.__ek.road;

@@ -12,19 +12,20 @@ export const ZONE_WEATHER = {
 const CHANCE = { rain: 0.35, snow: 0.55 };
 
 // this race's weather: { kind, strength } or null
-export function rollWeather(zoneFile, mode = 'random', force = null) {
+export function rollWeather(zoneFile, mode = 'random', force = null, rnd = Math.random) {
   if (force === 'clear') return null;              // (checks: ?weather=clear)
   const kind = force || ZONE_WEATHER[zoneFile];
   if (!kind || mode === 'clear') return null;
-  if (!force && mode !== 'always' && Math.random() > CHANCE[kind]) return null;
-  return { kind, strength: mode === 'always' || force ? 0.9 : 0.5 + Math.random() * 0.5 };
+  if (!force && mode !== 'always' && rnd() > CHANCE[kind]) return null;
+  return { kind, strength: mode === 'always' || force ? 0.9 : 0.5 + rnd() * 0.5 };
 }
 
 const BOX = { x: 140, y: 90, z: 140 };            // the weather falls in this box round the camera
 
 export class Weather {
-  // ground(x, y, z) -> the height of the ground under a point (for the splash rings), or null
-  constructor(scene, { kind, strength }, { ground, thunder } = {}) {
+  // ground(x, y, z) -> the height of the ground under a point (for the splash rings), or null;
+  // layer: the one its view's camera draws (it falls round that camera only)
+  constructor(scene, { kind, strength }, { ground, thunder, layer = 0 } = {}) {
     this.kind = kind;
     this.strength = strength;
     this.ground = ground;
@@ -73,6 +74,7 @@ export class Weather {
       this.flakes.frustumCulled = false;
       this.group.add(this.flakes);
     }
+    this.group.traverse((o) => o.layers.set(layer));
   }
 
   // the fog and sky under this weather: greyer and closer in the rain, whiter in the snow
@@ -117,8 +119,9 @@ export class Weather {
       if (this.strength > 0.7 && (this.nextBolt -= dt) <= 0) {
         this.nextBolt = 8 + Math.random() * 14;
         this.flash = 0.35;
-        setTimeout(() => this.thunder?.(), 300 + Math.random() * 1200);
+        this.rumble = 0.3 + Math.random() * 1.2;
       }
+      if (this.rumble > 0 && (this.rumble -= dt) <= 0) this.thunder?.();
     } else {
       const t = performance.now() / 1000;
       for (let k = 0; k < d.length; k++) {

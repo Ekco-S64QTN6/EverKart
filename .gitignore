@@ -7,14 +7,16 @@ Everquest/*
 
 # Everything built from them (python3 tools/build.py makes it again)
 work/
-game/public/
+# (the icon of older builds, made from EverQuest's art; today's is game/brand/)
 game/electron/icon.png
+game/public/
 
 # Builds and dependencies
 game/node_modules/
 game/dist/
 game/release/
 node_modules/
+.wrangler/
 .venv/
 __pycache__/
 *.py[cod]

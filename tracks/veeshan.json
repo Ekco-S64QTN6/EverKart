@@ -2,9 +2,6 @@
  "name": "veeshan",
  "zone": "templeveeshan",
  "title": "Temple of Veeshan",
- "theme": "bowser_castle",
- "replaces_track": 7,
- "cup_slot": 0,
  "waypoints": [
   [
    -1150,
@@ -76,27 +73,6 @@
   ]
  ],
  "half_width": 28,
- "floor_reach": 48,
- "item_rows": [
-  0.22,
-  0.62
- ],
- "coins": [
-  0.1,
-  0.12,
-  0.14,
-  0.4,
-  0.42,
-  0.44,
-  0.8,
-  0.82,
-  0.84
- ],
- "npc": {
-  "model": "DRA",
-  "yaw": 0
- },
- "menu_name": "Veeshan",
  "music3d": "templeveeshan_1.ogg",
  "npcs3d": [
   {
@@ -115,12 +91,22 @@
   {
    "model": "DRK",
    "count": 4,
-   "height": 20
+   "height": 20,
+   "variants": [
+    0,
+    1,
+    2,
+    3
+   ]
   },
   {
    "model": "WUR",
    "count": 2,
-   "height": 28
+   "height": 28,
+   "variants": [
+    0,
+    1
+   ]
   }
  ],
  "course": {
@@ -129,28 +115,6 @@
   "road_bright": 2.0,
   "barrier": "vredmarbwal2pl.bmp"
  },
- "skirmishes": [
-  {
-   "count": 8,
-   "heroes": [
-    "pc_HUM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_ERM",
-    "pc_DAF",
-    "pc_HOM",
-    "pc_OGM",
-    "pc_GNF"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "DRK"
-   ],
-   "foeHeight": 9
-  }
- ],
  "vignettes": [
   {
    "kind": "feature",
@@ -170,10 +134,10 @@
   {
    "kind": "camp",
    "title": "The raid at the zone-in",
-   "along": 0.03,
+   "along": 0.08,
    "count": 18,
    "stand": 0.35,
-   "radius": 24
+   "radius": 17
   },
   {
    "kind": "herd",
@@ -197,18 +161,18 @@
   }
  ],
  "people": [
-  "pc_DWM_pl",
-  "pc_DAF_pl",
-  "pc_ERM_pl",
-  "pc_HIF_pl",
-  "pc_ELF_ch",
+  "pc_DWM_a3",
+  "pc_DAF_a3",
+  "pc_ERM_a15",
+  "pc_HIF_a13",
+  "pc_ELF_a2",
   "pc_HUM_a3",
   "pc_BAM_a3",
   "pc_OGM_a3",
   "pc_TRM_a3",
   "pc_HUF_a3",
   "pc_HIM_a3",
-  "pc_GNM_a2",
+  "pc_GNM_a12",
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
@@ -222,11 +186,11 @@
    "intro": true,
    "rank": 1.5,
    "who": [
-    "pc_DWM_pl",
-    "pc_DAF_pl",
-    "pc_ERM_pl",
-    "pc_HIF_pl",
-    "pc_ELF_ch",
+    "pc_DWM_a3",
+    "pc_DAF_a3",
+    "pc_ERM_a15",
+    "pc_HIF_a13",
+    "pc_ELF_a2",
     "pc_HUM_a3",
     "pc_BAM_a3",
     "pc_OGM_a3",
@@ -242,9 +206,9 @@
    "roles": [
     {
      "who": [
-      "pc_ERM_pl",
-      "pc_HIF_pl",
-      "pc_DAF_pl"
+      "pc_ERM_a3",
+      "pc_HIF_a3",
+      "pc_DAF_a3"
      ],
      "count": 4,
      "does": "chant",
@@ -253,7 +217,7 @@
     },
     {
      "who": [
-      "pc_DWM_pl"
+      "pc_DWM_a3"
      ],
      "count": 1,
      "does": "guard",
@@ -279,11 +243,11 @@
    "roles": [
     {
      "who": [
-      "pc_DWM_pl",
-      "pc_DAF_pl",
-      "pc_ERM_pl",
-      "pc_HIF_pl",
-      "pc_ELF_ch",
+      "pc_DWM_a3",
+      "pc_DAF_a3",
+      "pc_ERM_a15",
+      "pc_HIF_a13",
+      "pc_ELF_a2",
       "pc_HUM_a3",
       "pc_BAM_a3",
       "pc_OGM_a3",
@@ -310,11 +274,11 @@
     },
     {
      "who": [
-      "pc_DWM_pl",
-      "pc_DAF_pl",
-      "pc_ERM_pl",
-      "pc_HIF_pl",
-      "pc_ELF_ch",
+      "pc_DWM_a3",
+      "pc_DAF_a3",
+      "pc_ERM_a15",
+      "pc_HIF_a13",
+      "pc_ELF_a2",
       "pc_HUM_a3",
       "pc_BAM_a3",
       "pc_OGM_a3",
@@ -334,7 +298,10 @@
    "roles": [
     {
      "who": [
-      "DRK"
+      "DRK",
+      "DRK.1",
+      "DRK.2",
+      "DRK.3"
      ],
      "height": 14,
      "count": 2,

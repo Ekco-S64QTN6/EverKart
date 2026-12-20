@@ -1,9 +1,9 @@
 """Top-down views of a track's zone for planning and checking a route.
 
-    python3 tools/mapview.py route   <track> [out.png]                 floorplan + exported line + waypoints
-    python3 tools/mapview.py floors  <track> x0 x1 y0 y1 [--z LO HI] [out.png]
+    python3 tools/mapview.py route   <track> [--out out.png]              floorplan + exported line + waypoints
+    python3 tools/mapview.py floors  <track> x0 x1 y0 y1 [--z LO HI] [--out out.png]
         the zone's floors (top-most first), height labels, lava in orange, the line (causeways yellow)
-    python3 tools/mapview.py objects <track> x0 x1 y0 y1 [--z LO HI] [out.png]
+    python3 tools/mapview.py objects <track> x0 x1 y0 y1 [--z LO HI] [--out out.png]
         floors + placed objects' footprints at kart height (architecture vs clutter) + the line + waypoints
 
 Coordinates are EQ's (x east, y north); the game's are (x, height, -y). Waypoints in

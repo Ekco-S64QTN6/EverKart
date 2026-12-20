@@ -153,8 +153,9 @@ class Gltf:
             f.write(struct.pack("<II", len(bn), 0x004E4942) + bn)
 
 
-def gather(wld, placements=None, keep=None):
-    """List of (verts, uv, colors, tris, tri_material_index into `materials`, solid) + materials."""
+def gather(wld, placements=None, keep=None, placed=None):
+    """List of (verts, uv, colors, tris, tri_material_index into `materials`, solid) + materials.
+    placed: a list to fill with the placement of each part."""
     meshes = {m["name"]: m for m in wld.meshes()}
     materials, mat_base, parts = [], {}, []
 
@@ -186,6 +187,8 @@ def gather(wld, placements=None, keep=None):
             continue
         parts.append((v, m["uv"], np.zeros((0, 4), np.uint8), m["tris"], m["tri_material"] + mats_of(m),
                       m["solid"]))
+        if placed is not None:
+            placed.append(p)
     return parts, materials
 
 
@@ -216,15 +219,39 @@ def keeps(name):
     return name in ROADS["keep"] or bool(re.search(ARCHITECTURE, name))
 
 
+# What comes off a road, decided in one place: here, for the zone the game draws, and in export_track,
+# which measures the road's width as if it were already gone (a road squeezed between two trees that
+# the next step takes away is a pinch in an open meadow).
+def over_road(v, pxy, pz, width, tree=None):
+    """Which of an object's points stand on the road, its rails or a kart's width beyond."""
+    from scipy.spatial import cKDTree
+    d, j = (tree or cKDTree(pxy)).query(v[:, :2])
+    return (d < width + 9) & (v[:, 2] > pz[j] - 2) & (v[:, 2] < pz[j] + 12)
+
+
+def planted_on(at, pxy, pz, width):
+    """Is an object's own spot on the road."""
+    d = np.hypot(pxy[:, 0] - at[0], pxy[:, 1] - at[1])
+    j = int(np.argmin(d))
+    return bool(d[j] < width + 7 and abs(at[2] - pz[j]) < 40)
+
+
+def comes_off(col, pxy, pz, width):
+    """Per triangle of the planner's zone: does it belong to an object that comes off this road."""
+    part = col["tri_part"]
+    gone = np.array([not fixed and planted_on(at, pxy, pz, width) for at, fixed in zip(col["obj_at"], col["obj_fixed"])] + [False])
+    sel = np.flatnonzero(part >= 0)
+    if len(sel):
+        hit = over_road(col["verts"][col["tris"][sel]].reshape(-1, 3), pxy, pz, width).reshape(-1, 3).any(axis=1)
+        gone[np.unique(part[sel[hit]])] = True
+        gone[:-1] &= ~col["obj_fixed"]
+    return gone[part]                                 # (-1, the zone itself: the last one, never)
+
+
 def on_road(v):
     """True when a placed object's geometry (not just its origin) stands on a road."""
     from scipy.spatial import cKDTree
-    for pxy, pz, width in ROADS["tracks"]:
-        tree = ROADS.setdefault(id(pxy), cKDTree(pxy))
-        d, j = tree.query(v[:, :2])
-        if np.any((d < width + 9) & (v[:, 2] > pz[j] - 2) & (v[:, 2] < pz[j] + 12)):   # the road, its rails and a kart's width beyond
-            return True
-    return False
+    return any(over_road(v, pxy, pz, width, ROADS.setdefault(id(pxy), cKDTree(pxy))).any() for pxy, pz, width in ROADS["tracks"])
 
 
 def clear_road(zone, placements):
@@ -236,7 +263,6 @@ def clear_road(zone, placements):
             continue
         path = np.array(t["path"])
         pxy = np.stack([path[:, 0], -path[:, 2]], axis=1)
-        clear = t["width"] + 7
         cfg_file = ROOT / "tracks" / f"{t['name']}.json"
         reach = json.loads(cfg_file.read_text()).get("object_reach") if cfg_file.exists() else None
         out, far = [], 0
@@ -245,11 +271,9 @@ def clear_road(zone, placements):
             if p["name"] in cfg_keep or keeps(p["name"]):
                 out.append(p)
                 continue
-            d = np.hypot(pxy[:, 0] - p["x"], pxy[:, 1] - p["y"])
-            j = int(np.argmin(d))
-            if d[j] < clear and abs(p["z"] - path[j, 1]) < 40:
+            if planted_on((p["x"], p["y"], p["z"]), pxy, path[:, 1], t["width"]):
                 continue
-            if reach and d[j] > reach:                # dense zones: only dress what you can see
+            if reach and np.hypot(pxy[:, 0] - p["x"], pxy[:, 1] - p["y"]).min() > reach:                # dense zones: only dress what you can see
                 far += 1
                 continue
             out.append(p)
@@ -344,15 +368,16 @@ def beaches(zone, parts, materials):
     return out
 
 
-def save_planner(zone, parts, materials, textures, n_zone=None):
+def save_planner(zone, parts, materials, textures, n_zone=None, placed=()):
     """The route planner's triangles (planner.npz): the zone with every placed object, before any
     is cleared off a road - a route must not change because its own clearing opened a gap.
     tri_obj marks a placed object's triangles (the first n_zone parts are the zone itself): the
-    road's bed never reshapes those, so the road's edges stop at them."""
+    road's bed never reshapes those, so the road's edges stop at them; tri_part says whose each is,
+    obj_at and obj_fixed where it stands and whether it stays, road or not (comes_off)."""
     V, T, TM, SOLID, OBJ, base = [], [], [], [], [], 0
     for k, (v, _uv, _c, t, tm, s) in enumerate(parts):
         V.append(v); T.append(t + base); TM.append(tm); SOLID.append(s)
-        OBJ.append(np.full(len(t), n_zone is not None and k >= n_zone))
+        OBJ.append(np.full(len(t), -1 if n_zone is None or k < n_zone else k - n_zone, np.int32))
         base += len(v)
     V, T, TM, SOLID, OBJ = (np.concatenate(V), np.concatenate(T), np.concatenate(TM), np.concatenate(SOLID),
                             np.concatenate(OBJ))
@@ -369,7 +394,9 @@ def save_planner(zone, parts, materials, textures, n_zone=None):
                         for mi in TM[collide]], np.int32)
     np.savez_compressed(ROOT / "work" / "zones" / zone / "planner.npz", verts=V.astype(np.float32),
                         tris=T[collide].astype(np.int32), tri_tex=tri_tex, tex_names=np.array(tex_names),
-                        tri_obj=OBJ[collide])
+                        tri_obj=OBJ[collide] >= 0, tri_part=OBJ[collide],
+                        obj_at=np.array([[p["x"], p["y"], p["z"]] for p in placed], float).reshape(-1, 3),
+                        obj_fixed=np.array([keeps(p["name"]) for p in placed], bool))
 
 
 def main(zone):
@@ -379,7 +406,7 @@ def main(zone):
     parts += beaches(zone, parts, materials)          # a track's beach round an island is the zone's ground
     zparts, zmats = list(parts), list(materials)
     archives = [zfiles]
-    planner = None
+    planner, placed = None, []
     obj_path = eq(f"{zone}_obj.s3d")
     if obj_path.exists():
         ofiles = read_archive(obj_path)
@@ -388,7 +415,7 @@ def main(zone):
         # the planner's zone: every object but low clutter (rocks, crates, braziers - cleared off a
         # road anyway); architecture and tall things (trees) stay in the way
         allparts, allmats = gather(owld, placements, keep=lambda p, v: keeps(p["name"]) or (
-            v[:, 2].max() - v[:, 2].min() >= 12 and not re.search(CLUTTER, p["name"])))
+            v[:, 2].max() - v[:, 2].min() >= 12 and not re.search(CLUTTER, p["name"])), placed=placed)
         planner = (zparts + [(v, uv, c, t, tm + len(zmats), so) for v, uv, c, t, tm, so in allparts], zmats + allmats)
         load_roads(zone)
         placements = clear_road(zone, placements)
@@ -402,7 +429,7 @@ def main(zone):
         materials += omats
         archives.append(ofiles)
     textures = load_textures(archives)
-    save_planner(zone, *(planner or (zparts, zmats)), textures, n_zone=len(zparts))
+    save_planner(zone, *(planner or (zparts, zmats)), textures, n_zone=len(zparts), placed=placed)
 
     # merge everything, then split by material
     V, UV, C, T, TM, SOLID, base = [], [], [], [], [], [], 0

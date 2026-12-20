@@ -1,0 +1,12 @@
+{
+  // EverKart's meeting point: one small program on Cloudflare's free plan (README.md)
+  "name": "everkart-lobby",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": false },   // no logs of who met whom
+  "durable_objects": { "bindings": [{ "name": "HALL", "class_name": "Hall" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hall"] }]   // (the kind the free plan has)
+}

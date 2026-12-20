@@ -20,11 +20,24 @@ player's machine from their own files.
 | Spells (items) | EverQuest's spell icons and each spell's own particle effect: `spells_us.txt` gives the effect, `spellsnew.eff` its emitters, `spellsnew.edd` each emitter, with the sprites in `SpellEffects/` |
 | Sky (outdoor zones) | the sky set its zone header names, drawn as EverQuest draws it (below): EverQuest's own sky and cloud domes from `sky.wld` (their vertices and texture mapping), each layer drifting at the client's own rate and coloured by the hour, the sun and the moon on their own tracks; sky 0 is no dome (the zone's fog colour is its sky: Faydark, Everfrost, Nektulos); each zone's fog colour and distances are its real header values (`tracks/zone_headers.json`), the fog tinted by the hour as the client tints it |
 | Weather | rain where it rains in Norrath and snow in the north, rolled at random each race (the Weather option): falling streaks with EverQuest's own splash rings (`rainring.bmp`) and its snowflake (`snowflake.bmp`, both in `gequip.s3d`), a grey sky, the fog closing in, lightning and EverQuest's thunder in a storm |
-| Music | the zone's `.xmi`, converted to MIDI and rendered with a General MIDI soundfont; zones without music of their own borrow the nearest EverQuest theme |
+| Music | the zone's `.xmi`, converted to MIDI and rendered twice: **16-bit**, an arrangement for a sixteen-bit console's sound chip (below), and **as EverQuest scored it**, with the player's General MIDI soundfont. Options → Audio → Soundtrack chooses; zones without music of their own borrow the nearest EverQuest theme |
 | Sound effects | EverQuest's own sounds (`snd*.pfs`): the mine-cart rumble for your kart, casting, spell hits, thunder, teleport, a wolf's howl, the level-up ding at the finish |
 | Animated textures | fire, lava, smoke and water cycle their EverQuest frames at EverQuest's own rate |
 
 Not from EverQuest: the HUD, menus, minimap and chevron boards.
+
+## The 16-bit soundtrack
+
+The melody, the harmony and the parts are the zone's own: `tools/export_music.py` takes EverQuest's
+MIDI tune and `tools/retro_synth.py` plays it on something near a sixteen-bit console's sound chip:
+eight voices of short looped waveforms at 32 kHz, each with an attack and a decay, and an echo over
+the lot. A rhythm section is added, and a slow tune is picked up to a racing pace (112 beats a minute
+at least). Every sound is made by the code, from sums of sines and filtered noise. **There is no
+soundfont, sample or recording in it**, so it needs no licence but the code's, and it is built even
+without FluidSynth.
+
+Both versions loop without a seam at the tune's own end and are brought to the same loudness (-16
+LUFS), so changing the option, or the track, never makes the player reach for the volume.
 
 ## The race intro
 
@@ -101,21 +114,30 @@ side by side, each piece's repeating texture wrapped inside its own tile by the 
 | `s3d.py`, `wld.py` | read EverQuest's `.s3d` archives and `.wld` fragments (meshes, UVs, vertex colours, materials, skeletons, placements) |
 | `extract_zone.py <zone>` | zone → `work/zones/<zone>/` mesh, textures, materials, objects |
 | `export_gltf.py <zone>` | zone + placed objects → `game/public/zones/<zone>.glb` (render and collision) |
-| `navgrid.py` | the drivable-route planner over the zone's floor (floor levels, walls, steps, drops, architecture) |
+| `navgrid.py` | the drivable-route planner over the zone's floor (floor levels, walls, steps, drops, architecture). A stretch it cannot drive stops the build and is named, waypoint to waypoint: nothing is drawn across a wall or a drop unless the track says there is a bridge |
 | `export_track.py <track>` | `tracks/<track>.json` waypoints → the routed racing line, the road's free width on each side, the start grid, junctions |
 | `eq_chr.py`, `export_npcs.py`, `export_drivers.py` | pose EverQuest's character models (any animation frame) and export them |
 | `export_spellfx.py`, `export_fx.py` | the spells' EverQuest particle effects and sprites |
 | `export_sky.py` | EverQuest's sky domes, sun and moon (`sky.s3d`) |
 | `export_sfx.py` | EverQuest's sound effects |
-| `xmi2mid.py` | EverQuest `.xmi` music → standard MIDI |
+| `xmi2mid.py`, `export_music.py`, `retro_synth.py` | EverQuest `.xmi` music → standard MIDI → the two soundtracks (16-bit, and as EverQuest scored it) |
 | `mapview.py`, `floorplan.py` | top-down views of a zone, its floors, objects and a track's route (making tracks) |
 | `build.py` | runs all of it, then packages the desktop app |
+| `tests/` | checks of the planner, the track files and the music, on small made-up ground: no EverQuest files needed |
 
 ## The game (`game/src/`)
 
 | File | Job |
 |---|---|
-| `main.js` | the race: loading, the camera, the intro, the HUD, the race loop |
+| `main.js` | one screen, one loop: the menus, then a race on a stage, then the menus again - the page is never reloaded |
+| `stage.js` | where a race runs: the zone, its course, people, sky, weather and music; kept for a restart, given back when done |
+| `session.js` | a race from the grid to the results: who drives what, pausing, messages, the results |
+| `sim.js` | the race itself, in steps of a sixtieth of a second whatever the screen's rate |
+| `view.js`, `camera.js`, `hud.js` | one player's part of the screen: the chase camera, lap, place, spell, map |
+| `intro.js` | the flyover and the crane move |
+| `input.js`, `bindings.js` | the players' seats: a controller or (half) a keyboard each, what every button does, the player's own changes |
+| `rng.js` | one seed per race, for everything that decides it |
+| `net/` | races between machines: the connection, the room, what is said and how it is checked, the race itself (docs/MULTIPLAYER.md) |
 | `world.js` | loading a zone (glTF), its look (fog, sky, light), collision raycasts |
 | `course.js` | the track surface: the road, kerbs, walls, arches, chevrons, the minimap |
 | `roadbed.js` | shaping the zone's ground to sit just under the road |
@@ -123,12 +145,15 @@ side by side, each piece's repeating texture wrapped inside its own tile by the 
 | `race.js` | the track's line, progress and laps, CPU drivers and rubber banding |
 | `npcs.js` | the zone's inhabitants: named NPCs, camps, raids, travellers and trains, crowds, herds; what is drawn and how often each is updated |
 | `life.js` | each zone's own life (`life` in the track): loopers, workers, onlookers who react to the karts, conflicts, scenes that tell a story; the zone's objects as props |
+| `loadout.js` | who carries what beside the track: a class its race can be, the weapons and armor of that class, never two alike side by side |
 | `items.js`, `eqfx.js` | spells as items, and EverQuest's particle effects |
 | `weather.js` | rain and snow by zone |
+| `music.js` | the zone's tune, in the soundtrack chosen, looped without a seam |
 | `frontend/` | every screen outside the race: title, main menu, racer carousel, track cover flow, campaign (cups, standings, podium), options, loading (`frontend.js`), the 3D showroom of karts behind them (`showroom.js`), one stylesheet (`frontend.css`) |
 | `settings.js` | the player's options, kept between sessions; the race reads them |
 | `ui.js` | the racer and track lists, the race's results screen |
+| `checks.js` | what the checking tools ask of a running race |
 
 The desktop app (`game/electron/`) serves the built game from an `app://` scheme, starts
-fullscreen, and writes a log of each session (Linux `~/.config/EverKart/logs/`, Windows
+fullscreen, answers friends on the local network while a room is open (`lan.cjs`), and writes a log of each session (Linux `~/.config/EverKart/logs/`, Windows
 `%APPDATA%\EverKart\logs\`).

@@ -1,16 +1,15 @@
 // Race intro check: screenshots down the intro by game time - three down each flyover run (its
 // start, middle, end) and five down the crane move over the grid into the chase camera
 //   node tools/intro_shots.mjs <track> <outdir>     (needs the dev server)
-import puppeteer from 'puppeteer-core';
+import { HOST, launch } from './browser.mjs';
 import fs from 'node:fs';
 const [track, out] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], defaultViewport: { width: 960, height: 540 }, protocolTimeout: 900000 });
+const browser = await launch({ width: 960, height: 540 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('[error]', e.message));
 page.on('console', (m) => { if (/error|roadbed|warn/i.test(m.text())) console.log('[page]', m.text().slice(0, 200)); });
-await page.goto(`http://localhost:5199/?track=${track}&mute`, { waitUntil: 'load' });
+await page.goto(`${HOST}/?track=${track}&mute`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ek?.state, { timeout: 600000, polling: 500 });
 const { t, intro } = await page.evaluate(() => window.__ek.state);
 console.log(JSON.stringify(intro));

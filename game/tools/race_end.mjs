@@ -1,8 +1,7 @@
 // Full race on autopilot (1 lap) until the results screen shows; screenshot it.
-import puppeteer from 'puppeteer-core';
+import { launch } from './browser.mjs';
 const [url, out] = process.argv.slice(2);
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], defaultViewport: { width: 640, height: 360 }, protocolTimeout: 1500000 });
+const browser = await launch({ width: 1280, height: 720 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('[error]', e.message));
 await page.goto(url, { waitUntil: 'load' });

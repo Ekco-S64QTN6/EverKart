@@ -3,7 +3,6 @@
  "zone": "northkarana",
  "title": "North Karana",
  "sub": "Across the plains to the druid circle",
- "menu_name": "North Karana",
  "half_width": 22,
  "laps": 2,
  "music_zone": "northkarana",
@@ -47,11 +46,6 @@
   "barrier": "pier2.bmp",
   "road_bright": 1.2
  },
- "item_rows": [
-  0.2,
-  0.55,
-  0.85
- ],
  "npcs3d": [
   {
    "model": "BGM",
@@ -96,12 +90,23 @@
   {
    "model": "QCM",
    "count": 5,
-   "height": 6
+   "height": 6,
+   "variants": [
+    1,
+    0,
+    2,
+    6
+   ]
   },
   {
    "model": "QCF",
    "count": 3,
-   "height": 6
+   "height": 6,
+   "variants": [
+    0,
+    1,
+    2
+   ]
   },
   {
    "model": "BET",
@@ -120,6 +125,9 @@
    "wander": true
   }
  ],
+ "skins": {
+  "QCM": 1
+ },
  "vignettes": [
   {
    "kind": "kite",
@@ -135,10 +143,10 @@
    "title": "A gnoll raiding party on the Karana road",
    "along": 0.3,
    "heroes": [
-    "pc_HUM_lo",
-    "pc_BAM_lo",
+    "pc_HUM_a0",
+    "pc_BAM_a1",
     "pc_HOF_a0",
-    "pc_ELF_lo",
+    "pc_ELF_a0",
     "pc_HAM_a1"
    ],
    "foes": [
@@ -200,38 +208,18 @@
    "sow": 0.7
   }
  ],
- "skirmishes": [
-  {
-   "count": 20,
-   "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_HIF",
-    "pc_ELF",
-    "pc_HOM",
-    "pc_ERM",
-    "pc_DWM"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "BGM"
-   ],
-   "foeHeight": 6,
-   "feature": true
-  }
- ],
  "music3d": "northkarana_1.ogg",
  "people": [
-  "pc_HUM_lo",
+  "pc_HUM_a0",
   "pc_HUF_a1",
   "pc_HOM_a1",
   "pc_HOF_a0",
   "pc_HAM_a1",
   "pc_ELM_a1",
   "pc_HUM_a1",
-  "pc_BAM_lo",
+  "pc_BAM_a1",
   "pc_HAF_a2",
-  "pc_ELF_lo"
+  "pc_ELF_a0"
  ],
  "life": [
   {
@@ -259,7 +247,7 @@
    "roles": [
     {
      "who": [
-      "pc_HUM_lo"
+      "pc_HUM_a0"
      ],
      "count": 1,
      "does": "craft",
@@ -268,7 +256,7 @@
     },
     {
      "who": [
-      "pc_ELF_lo",
+      "pc_ELF_a0",
       "pc_HAM_a1"
      ],
      "count": 2,
@@ -295,7 +283,7 @@
       "pc_ELM_a1",
       "pc_HUF_a1",
       "pc_HAF_a2",
-      "pc_ELF_lo"
+      "pc_ELF_a0"
      ],
      "count": 5,
      "does": "sit",
@@ -354,7 +342,7 @@
    "roles": [
     {
      "who": [
-      "pc_HUM_lo",
+      "pc_HUM_a0",
       "pc_HOM_a1",
       "pc_HUF_a1"
      ],
@@ -438,7 +426,7 @@
     {
      "who": [
       "pc_HOM_a1",
-      "pc_HAF_a2",
+      "pc_HOF_a1",
       "pc_HOF_a0"
      ],
      "count": 5,

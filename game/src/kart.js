@@ -33,8 +33,10 @@ export class Kart {
     this.turbo = 0;
     this.groundNormal = UP.clone();
     this.mesh = makeKartMesh(color);
-    this.sparks = makeSparks();
-    this.mesh.add(this.sparks);
+    this.quat = new THREE.Quaternion();
+    this.was = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), yaw: 0 };   // the step before
+    this.seen = new THREE.Vector3();   // where it is drawn, between the last two steps (draw)
+    this.seenYaw = 0;
     this.progress = 0;                 // path index
     this.lap = 0;
     this.finished = false;
@@ -152,7 +154,7 @@ export class Kart {
       this.pos.y += this.vy * dt;
       this.groundNormal.lerp(UP, 0.1);
     }
-    this.syncMesh();
+    this.pose();
   }
 
   pushOutOfWalls(collider) {
@@ -169,21 +171,27 @@ export class Kart {
     }
   }
 
-  syncMesh() {
-    this.mesh.position.copy(this.pos);
+  // how it sits: turned with its heading (into the slide in a drift), tilted with the ground
+  pose() {
     // three.js rotates counter-clockwise for positive angles, our yaw turns clockwise
     const bodyYaw = this.yaw + (this.drifting ? this.driftDir * 0.38 : 0);
-    const q = new THREE.Quaternion().setFromAxisAngle(UP, -bodyYaw);
-    const tilt = new THREE.Quaternion().setFromUnitVectors(UP, this.groundNormal);
-    this.mesh.quaternion.copy(tilt.multiply(q));
-    this.sparks.visible = false;                        // drift sparks are EQ particles now (main.js)
-    if (this.sparks.visible) {
-      const c = this.charge >= TUNING.turbo2[0] ? 0xff8a20 : this.charge >= TUNING.turbo1[0] ? 0x4aa8ff : 0xfff2c0;
-      for (const s of this.sparks.children) {
-        s.material.color.setHex(c);
-        s.scale.setScalar(0.6 + Math.random() * 0.8);
-      }
-    }
+    this.quat.setFromUnitVectors(UP, this.groundNormal).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -bodyYaw));
+  }
+
+  // The race runs in steps of a sixtieth of a second, the screen at its own rate: mark() keeps the
+  // pose a step starts from, draw(u) puts the mesh u (0 .. 1) of the way from it to the new one.
+  mark() {
+    this.was.pos.copy(this.pos);
+    this.was.quat.copy(this.quat);
+    this.was.yaw = this.yaw;
+  }
+
+  draw(u) {
+    this.seen.lerpVectors(this.was.pos, this.pos, u);
+    const turn = this.yaw - this.was.yaw;
+    this.seenYaw = this.was.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * u;
+    this.mesh.position.copy(this.seen);
+    this.mesh.quaternion.slerpQuaternions(this.was.quat, this.quat, u);
   }
 
   place(p, yaw) {
@@ -193,21 +201,10 @@ export class Kart {
     this.vy = 0;
     this.drifting = false;
     this.turbo = 0;
-    this.syncMesh();
+    this.pose();
+    this.mark();                        // (it is there at once, not drawn on its way)
+    this.draw(1);
   }
-}
-
-function makeSparks() {
-  const g = new THREE.Group();
-  for (const x of [-2.2, 2.2]) {
-    const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0),
-      new THREE.MeshBasicMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.9 }));
-    s.material.userData.fixedOpacity = true;
-    s.position.set(x, 0.6, 3.2);
-    g.add(s);
-  }
-  g.visible = false;
-  return g;
 }
 
 // shared kart materials (EQ textures from the zones, see tools/export_drivers.py)

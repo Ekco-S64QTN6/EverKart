@@ -94,7 +94,7 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
   // (the planner's free floor on that side - it sees ledges, steps and drops under kart height -
   // and the walls at kart height, whichever is nearer)
   const floorRoom = { 1: track.data.room_r, [-1]: track.data.room_l };
-  const half = (sg) => Float32Array.from({ length: n }, (_, i) => {
+  const roomAt = (sg, i) => {
     const room = sg > 0 ? (track.roomR0 ?? track.roomR) : (track.roomL0 ?? track.roomL);
     const ray = Math.min(...[-1, 0, 1].map((k) => room[idx(i + k)]));
     const far = track.rayFar ?? track.width * 2;
@@ -107,9 +107,20 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
       const plan = room0 ? Math.min(...[-3, -2, -1, 0, 1, 2, 3].map((k) => room0[idx(i + k)] ?? WMAX)) : H;
       r = ray >= far - 1 ? Math.min(plan, ray) : ray;
     }
+    return { r, ray, far };
+  };
+  const post = { 1: new Float32Array(n).fill(Infinity), [-1]: new Float32Array(n).fill(Infinity) };   // how far off the posts stand
+  const half = (sg) => Float32Array.from({ length: n }, (_, i) => {
+    const { r, ray, far } = roomAt(sg, i);
+    // a gateway - a tight spot between posts or under an arch, with more room just before it and just
+    // after: its own posts are the wall there, the road goes right up to them (the kerb and the low
+    // wall run into them, and come out again on the other side)
+    const wider = (d) => { for (let k = 1; k <= 10; k++) if (roomAt(sg, idx(i + k * d)).r > r + 5) return true; return false; };
+    const gate = r < 20 && ray - r <= 5 && wider(1) && wider(-1);
+    if (gate) post[sg][i] = r;
     const cap = ray < far - 1 ? WMAX : WOPEN;               // a wall in reach: out to it; open ground: so far
     const bend = Math.min(...[-4, -2, 0, 2, 4].map((k) => (turnS[idx(i + k)] === sg ? turnR[idx(i + k)] : Infinity))) * 0.9 - KERB - 1.5;
-    return THREE.MathUtils.clamp(Math.min(r - KERB - 1.5, bend), 2, cap);
+    return THREE.MathUtils.clamp(Math.min(r - (gate ? 1.5 : KERB + 1.5), bend), 2, cap);
   });
   const wr = half(1), wl = half(-1);
   track.widthStages = track.widthStages || {}; track.widthStages.limits = [Float32Array.from(wl), Float32Array.from(wr)];
@@ -456,8 +467,19 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
       for (let i = 0; i < n; i++) light[i * 3 + ch] = sm[i];
     }
   }
-  const bright = c.road_bright ?? 1;
-  const lit = (i, k = 1) => [light[i * 3] * bright * k, light[i * 3 + 1] * bright * k, light[i * 3 + 2] * bright * k, 1];
+  // how bright the road, its kerbs and its walls are drawn: the track's own `road_bright`, and never
+  // so dark that the road cannot be read at speed (some of EverQuest's floors are nearly black under
+  // their zone's light): the mean of the texture (`<role>_lum`, export_track.py) in the light over
+  // the line comes to at least this on the screen, the edges a step brighter than the road
+  const READ = { road: 0.2, kerb: 0.27, barrier: 0.25 };        // display brightness, 0-1
+  const under = Float32Array.from({ length: n }, (_, i) => light[i * 3] * 0.2126 + light[i * 3 + 1] * 0.7152 + light[i * 3 + 2] * 0.0722).sort()[n >> 1];
+  const lift = (role, own) => {
+    const drawn = (c[`${role}_lum`] ?? 1) * under * own;          // (linear light)
+    return own * THREE.MathUtils.clamp(Math.pow(READ[role], 2.2) / Math.max(1e-5, drawn), 1, 8);
+  };
+  const roadBright = lift('road', c.road_bright ?? 1);
+  const kerbBright = lift('kerb', c.road_bright ?? 1), wallBright = lift('barrier', c.road_bright ?? 1);
+  const lit = (i, k = 1, bright = roadBright) => [light[i * 3] * bright * k, light[i * 3 + 1] * bright * k, light[i * 3 + 2] * bright * k, 1];
   const xz = (i, d) => [track.path[i].x + sides[i].x * d, track.path[i].z + sides[i].z * d];
 
   // strips of quads along the line (own vertices per segment: flat colour bands), for runs of points
@@ -527,7 +549,7 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
     const e0 = ws * sg, e1 = (ws + KERB) * sg, h0 = surface(i, e0) + LIFT, h1 = surface(i, e1) + LIFT + KERB_UP;
     return sg > 0 ? [[e0, h0], [e0, h0 + KERB_UP], [e1, h1]] : [[e1, h1], [e0, h0 + KERB_UP], [e0, h0]];
   };
-  const band = (i, ii) => lit(ii, Math.floor(dist[i] / 6) % 2 ? 1.25 : 0.6);
+  const band = (i, ii) => lit(ii, Math.floor(dist[i] / 6) % 2 ? 1.25 : 0.6, kerbBright);
   const kerbGeo = [1, -1].map((sg) => strip(kerbRuns(sg), kerbCols(sg), band, (ii, d, h) => [Math.abs(d) / kerbTile + h / kerbTile, dist[ii] / kerbTile]));
   group.add(new THREE.Mesh(roadGeo, roadMat));
   for (const g of kerbGeo) group.add(new THREE.Mesh(g, kerbMat));
@@ -573,7 +595,7 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
         const depth = THREE.MathUtils.clamp(below ? h - below.point.y + 0.5 : 7, 7, 80);
         return [[e, h], [e, h - depth]];
       };
-      group.add(new THREE.Mesh(strip(runs, cols, (i, ii) => lit(ii, 0.7), (ii, d, h) => [dist[ii] / wallTile, h / wallTile]), wallMat));
+      group.add(new THREE.Mesh(strip(runs, cols, (i, ii) => lit(ii, 0.7, wallBright), (ii, d, h) => [dist[ii] / wallTile, h / wallTile]), wallMat));
     }
   }
   // --- the roundabout's ring: road, kerbs and walls on both edges, flat on its deck over the
@@ -757,7 +779,7 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
       const out = Math.min(surface(i, e2), base) - 3;
       return sgn > 0 ? [[e, base], [e, top], [e2, top], [e2, out]] : [[e2, out], [e2, top], [e, top], [e, base]];
     };
-    group.add(new THREE.Mesh(strip(runs, cols, (i, ii, d) => lit(ii, 1.0),
+    group.add(new THREE.Mesh(strip(runs, cols, (i, ii, d) => lit(ii, 1.0, wallBright),
       (ii, d, h) => [dist[ii] / wallTile, (h + Math.abs(d)) / wallTile]), wallMat));
     for (const [a, b] of runs) {                             // end caps
       for (const i of [a, b]) {
@@ -766,7 +788,7 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute([x1, base, z1, x2, base - 3, z2, x2, base + BH, z2, x1, base + BH, z1], 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, BT / wallTile, 0, BT / wallTile, BH / wallTile, 0, BH / wallTile], 2));
-        g.setAttribute('color', new THREE.Float32BufferAttribute([...lit(i), ...lit(i), ...lit(i), ...lit(i)], 4));
+        g.setAttribute('color', new THREE.Float32BufferAttribute([...lit(i, 1, wallBright), ...lit(i, 1, wallBright), ...lit(i, 1, wallBright), ...lit(i, 1, wallBright)], 4));
         g.setIndex([0, 1, 2, 0, 2, 3]);
         group.add(new THREE.Mesh(g, wallMat));
       }
@@ -884,6 +906,8 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
   }
   // CPU drivers keep their lanes inside the fences
   for (let i = 0; i < n; i++) {
+    railR[i] = Math.min(railR[i], post[1][i]);       // (through a gateway: its posts, not the wall gone into them)
+    railL[i] = Math.min(railL[i], post[-1][i]);
     track.roomR[i] = Math.min(track.roomR[i], railR[i]);
     track.roomL[i] = Math.min(track.roomL[i], railL[i]);
   }
@@ -897,6 +921,11 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
   });
   if (group.userData.decorOnRoad.length) console.error('decor on the road:', JSON.stringify(group.userData.decorOnRoad.slice(0, 5)));
   group.userData.roadQuery = roadQuery(track, rows, sides, segs);
+  // the top of the wall beside path point i on that side: [how far across, how high], or null (npcs.js)
+  track.wallTop = (i, sgn) => {
+    const e = (sgn > 0 ? railR : railL)[i];
+    return e === Infinity ? null : [e + BT, surface(i, e * sgn) + LIFT + KERB_UP + BH];
+  };
   track.railR = railR;
   track.railL = railL;
   track.sides = sides;
@@ -925,38 +954,45 @@ export function keepInside(k, track) {
   }
 }
 
-// minimap: the course drawn from above, racers as dots, the player highlighted
-export function makeMinimap(track) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 220;
-  cv.id = 'minimap';
-  document.getElementById('hud').appendChild(cv);
+// minimap: the course drawn from above (once), racers as dots, the player highlighted. big: the one
+// map of a split screen's spare quarter, where every player has a numbered dot
+export function makeMinimap(track, parent, big = false) {
+  const S = big ? 560 : 220, f = big ? 2 : 1;
+  const canvas = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+  const cv = canvas(), map = canvas();
+  cv.className = 'minimap';
+  parent.appendChild(cv);
   const xs = track.path.map((p) => p.x), zs = track.path.map((p) => p.z);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
-  const sc = 196 / Math.max(maxX - minX, maxZ - minZ);
-  const ox = (220 - (maxX - minX) * sc) / 2, oz = (220 - (maxZ - minZ) * sc) / 2;
+  const sc = (S - 24 * f) / Math.max(maxX - minX, maxZ - minZ);
+  const ox = (S - (maxX - minX) * sc) / 2, oz = (S - (maxZ - minZ) * sc) / 2;
   const P = (v) => [ox + (v.x - minX) * sc, oz + (v.z - minZ) * sc];
-  const g = cv.getContext('2d');
-  return (karts, player) => {
-    g.clearRect(0, 0, 220, 220);
+  {
+    const g = map.getContext('2d');
     g.lineJoin = 'round';
     g.beginPath();
     track.path.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); });
     if (!track.open) g.closePath();
-    g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 9; g.stroke();
-    g.strokeStyle = '#e8d7a8'; g.lineWidth = 5; g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 9 * f; g.stroke();
+    g.strokeStyle = '#e8d7a8'; g.lineWidth = 5 * f; g.stroke();
     for (const i of track.open ? [track.start, track.finish] : [0]) {
       const [sx, sy] = P(track.path[i]);
       g.fillStyle = i === track.finish && track.open ? '#ffcf4a' : '#fff';
-      g.fillRect(sx - 4, sy - 4, 8, 8);
+      g.fillRect(sx - 4 * f, sy - 4 * f, 8 * f, 8 * f);
     }
-    for (const k of karts) {
-      const [x, y] = P(k.pos);
+  }
+  const g = cv.getContext('2d');
+  return (karts, ...mine) => {                       // whose map it is (big: the players, in order)
+    g.clearRect(0, 0, S, S);
+    g.drawImage(map, 0, 0);
+    for (const k of [...karts].sort((a, b) => mine.includes(a) - mine.includes(b))) {   // (you over the others)
+      const [x, y] = P(k.pos), n = mine.indexOf(k);
       g.beginPath();
-      g.arc(x, y, k === player ? 6 : 4, 0, Math.PI * 2);
-      g.fillStyle = k === player ? '#ffcf4a' : '#' + k.colorHex;
+      g.arc(x, y, (n >= 0 ? (big ? 8 : 6) : 4) * f, 0, Math.PI * 2);
+      g.fillStyle = n >= 0 ? '#ffcf4a' : '#' + k.colorHex;
       g.fill();
-      g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke();
+      g.strokeStyle = '#000'; g.lineWidth = 1.5 * f; g.stroke();
+      if (big && n >= 0) { g.fillStyle = '#000'; g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n + 1, x, y + 1); }
     }
   };
 }

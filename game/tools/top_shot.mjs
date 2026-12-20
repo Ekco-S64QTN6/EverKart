@@ -2,15 +2,15 @@
 // a racer never sees them (everything more than `above` over the road is left out: roofs,
 // floating rocks). Path points are numbered every 8th in yellow.
 //   node tools/top_shot.mjs <track> <path point> <span> <out.png> [above=20]   (needs the dev server)
-import puppeteer from 'puppeteer-core';
+import { HOST, frames, launch } from './browser.mjs';
 const [track, at, span, out, above = '20'] = process.argv.slice(2);
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], defaultViewport: { width: 900, height: 900 }, protocolTimeout: 900000 });
+const browser = await launch({ width: 900, height: 900 });
 const page = await browser.newPage();
-await page.goto(`http://localhost:5199/?track=${track}&mute&nohud&nointro`, { waitUntil: 'load' });
+await page.goto(`${HOST}/?track=${track}&mute&nohud&nointro`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ek?.road, { timeout: 600000, polling: 500 });
 await page.evaluate((at, span, above) => {
-  const p = window.__ek.track.path[at];
+  const { track, scene } = window.__ek, p = track.path[at];
+  if (scene.fog) scene.fog.near = scene.fog.far = 1e6;                 // (from that high up: nothing but fog)
   window.__top = { x: p.x, y: p.y, z: p.z, span, above };
 }, +at, +span, +above);
 await new Promise((r) => setTimeout(r, 2500));
@@ -28,6 +28,6 @@ await page.evaluate((labels) => {
   d.innerHTML = labels.map(([i, x, y]) => `<span style="position:absolute;left:${x}px;top:${y}px">·${i}</span>`).join('');
   document.body.appendChild(d);
 }, labels);
-await new Promise((r) => setTimeout(r, 300));
+await frames(page, 8);
 await page.screenshot({ path: out });
 await browser.close();

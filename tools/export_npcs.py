@@ -7,16 +7,21 @@ game/public/npcs/<zone>_<MODEL>.glb: the model in its idle pose (first frame of 
 textured, in game axes (EQ model x forward, y left, z up -> game x, y up, -z), feet
 at y = 0, facing -z (the game's "forward").
 """
+import contextlib
+import functools
+import io
 import json
+import os
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from eqfiles import eq, need  # noqa: E402
-from eq_chr import Characters  # noqa: E402
+from eq_chr import Characters, _quat_matrix  # noqa: E402
 from export_gltf import MASKED, Gltf  # noqa: E402
 from s3d import open_image, read_archive  # noqa: E402
 from wld import Wld  # noqa: E402
@@ -114,18 +119,45 @@ CLIPS = ["P01", "O01", "P02", "P03", "P05", "L01", "L02", "L09", "D05", "S01", "
          "S04", "C09", "T02", "T03", "D01", "D02", "L08"]
 
 
-def find_donor(chars, code, suffixes):
-    """A model with animations whose bone tracks match ours (EQ shares animations)."""
+def find_donor(chars, code, suffixes, build):
+    """A model with animations whose bone tracks match ours (EQ shares animations). Among those that
+    match as well as each other: one of its own sex, then the one built most like it - a Coldain
+    moves as a dwarf does, a skeleton as a man. build: how long each of its bones is, by suffix."""
     best, best_score = None, 0.0
     codes = {n[3:6] for n in chars._track_index if n[:3] in ("P01", "O01") and len(n) > 6}
+    suffixes = [s for s in suffixes if "_POINT" not in s]   # (where a hand holds its weapon: not a bone of the body)
+    sex = "F" if code[-1] == "F" else "M"              # (the elves' bones are the same: a man moves as the men do, a skeleton too)
     for c in sorted(codes):
         if c == code:
             continue
         hits = sum(1 for sfx in suffixes if f"P01{c}{sfx}" in chars._track_index or f"O01{c}{sfx}" in chars._track_index)
-        score = hits / max(1, len(suffixes))
+        theirs = {s: np.linalg.norm(chars.track_frames(chars._track_index[c + s])[0][1]) for s in suffixes if s in build and c + s in chars._track_index}
+        a, b = np.array([build[s] for s in theirs]), np.array(list(theirs.values()))
+        alike = float(a @ b / max(1e-9, np.linalg.norm(a) * np.linalg.norm(b))) if len(theirs) > 2 else 0
+        score = hits / max(1, len(suffixes)) + (0.002 if c[-1] == sex else 0) + 0.001 * alike
         if score > best_score:
             best, best_score = c, score
     return (best, best_score) if best_score >= 0.7 else (None, best_score)
+
+
+def sunk(tracks, parents, joints, local, floor):
+    """How far each frame of a clip sinks the creature into the ground: its lowest point below `floor`
+    (the feet of its rest pose), 0 where it stands on it or over it. tracks: each bone's (quat xyzw,
+    translation) frames; local: the vertices in their own bone's space. A clip carries the body's own
+    height, and some models' clips are drawn far below the pose they were built in - a lion to its
+    chest, a snake or a crocodile deep under the ground."""
+    n, out = max(len(t) for t in tracks), []
+    for f in range(n):
+        world = []
+        for i, p in enumerate(parents):                     # (a bone's parent always comes before it)
+            q, t = tracks[i][min(f, len(tracks[i]) - 1)]
+            m = np.eye(4)
+            m[:3, :3] = _quat_matrix(q[3], q[0], q[1], q[2])
+            m[:3, 3] = t
+            world.append(m if p < 0 else world[p] @ m)
+        z = np.einsum("nj,nj->n", np.stack(world)[joints][:, 2, :], local)
+        out.append(max(0.0, floor - float(z.min())))
+    return out
 
 
 def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=None):
@@ -144,14 +176,15 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
     # own; one it lacks (a wurm has only a shuffle, P03) is borrowed from a model with the same
     # bones (the dragon's), so nothing stands frozen in its bind pose
     src_chars, src_code = chars, model
+    build = {s: float(np.linalg.norm(chars.track_frames(t)[0][1])) for s, t in zip(suffixes, sk["tracks"])}
     own = set(chars.anims_of(model)) & set(CLIPS)
     if donor:                                        # e.g. classic player races share sets
         src_code = donor
         own = set()
-    elif not {"P01", "O01"} & own or not {"L01", "L02"} & own:
-        donor, score = find_donor(chars, model, suffixes)
+    elif not {"P01", "O01"} & own or not {"L01", "L02"} & own or not any(c[0] == "C" for c in own):   # (a skeleton fights as the people do)
+        donor, score = find_donor(chars, model, suffixes, build)
         if global_chars is not None:                  # a player-race set that fits at least as well wins
-            gd, gs = find_donor(global_chars, model, suffixes)
+            gd, gs = find_donor(global_chars, model, suffixes, build)
             if gd and (donor is None or gs >= score):
                 donor, score, src_chars = gd, gs, global_chars
         if donor:
@@ -247,14 +280,27 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
     g.j["nodes"].append({"name": model + "_mesh", "mesh": 0, "skin": 0})
     g.j["nodes"][0]["children"].append(len(g.j["nodes"]) - 1)
 
-    anims = []
+    anims, raised = [], {}
+    local = np.einsum("nij,nj->ni", np.stack([np.linalg.inv(w) for w in world])[joints], np.c_[verts, np.ones(len(verts))])
+    root = sk["parents"].index(-1)
     for clip in CLIPS:
-        channels, samplers, found = [], [], 0
-        for i in range(len(names)):
-            fr = frames(clip, i)
+        channels, samplers = [], []
+        posed = [frames(clip, i) for i in range(len(names))]
+        found = sum(1 for fr in posed if fr)
+        if found < len(names) * 0.5:
+            continue
+        # on the ground, not in it: the whole clip raised by as much as it sinks (a creature that dies
+        # sinks as it falls: frame by frame). Swimming, there is no ground
+        deep = sunk([fr or [r] for fr, r in zip(posed, rest)], sk["parents"], joints, local, -lift)
+        if clip[0] != "D":
+            deep = [float(np.median(deep))] * len(deep)
+        if clip != "L09" and max(deep) > 0.01 * (verts[:, 2].max() + lift):
+            fr = posed[root] or [rest[root]]
+            posed[root] = [(fr[min(k, len(fr) - 1)][0], fr[min(k, len(fr) - 1)][1] + np.array([0, 0, d])) for k, d in enumerate(deep)]
+            raised[clip] = round(float(max(deep) / (verts[:, 2].max() + lift)), 2)
+        for i, fr in enumerate(posed):
             if not fr:
                 continue
-            found += 1
             qs = np.array([f[0] for f in fr], np.float32)
             for k in range(1, len(qs)):                     # keep quaternions on one hemisphere
                 if np.dot(qs[k], qs[k - 1]) < 0:
@@ -265,45 +311,22 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
             for path, arr, kind in (("rotation", qs, "VEC4"), ("translation", ts, "VEC3")):
                 samplers.append({"input": inp, "output": g.accessor(arr, kind, target=None), "interpolation": "LINEAR"})
                 channels.append({"sampler": len(samplers) - 1, "target": {"node": bone_node[i], "path": path}})
-        if found >= len(names) * 0.5:
-            anims.append({"name": clip, "channels": channels, "samplers": samplers})
+        anims.append({"name": clip, "channels": channels, "samplers": samplers})
     if anims:
         g.j["animations"] = anims
     out = ROOT / "game" / "public" / "npcs"
     out.mkdir(parents=True, exist_ok=True)
     g.save(out / f"{out_name or zone + '_' + model}.glb")
-    print(f"  {out_name or zone + '_' + model}: {len(tris)} tris, {len(names)} bones, clips {[a['name'] for a in anims]}")
+    print(f"  {out_name or zone + '_' + model}: {len(tris)} tris, {len(names)} bones, clips {[a['name'] for a in anims]}"
+          + (f", raised out of the ground (of its height): {raised}" if max(raised.values(), default=0) > 0.1 else ""))
 
 
-# player characters for the scenes beside the track: (file, model, armor)
-HEROES = [("pc_HUM", "HUM", 3), ("pc_ELF", "ELF", 1), ("pc_DWM", "DWM", 2), ("pc_HIF", "HIF", 0),
-          ("pc_BAM", "BAM", 3), ("pc_ERM", "ERM", 0), ("pc_DAF", "DAF", 1), ("pc_HOM", "HOM", 1),
-          ("pc_OGM", "OGM", 3), ("pc_GNF", "GNF", 0),
-          # low-level characters in their starting cloth and leather (the zone vignettes)
-          ("pc_HUM_lo", "HUM", 0), ("pc_ELF_lo", "ELF", 0), ("pc_DWM_lo", "DWM", 1), ("pc_BAM_lo", "BAM", 1),
-          ("pc_GNF_lo", "GNF", 1), ("pc_HIF_lo", "HIF", 0),
-          # raiders in their best (Kunark-era plate and chain), a monk in monk's robes
-          ("pc_HUM_mnk", "HUM", 4), ("pc_DWM_pl", "DWM", 3), ("pc_DAF_pl", "DAF", 3), ("pc_ERM_pl", "ERM", 3),
-          ("pc_HIF_pl", "HIF", 3), ("pc_ELF_ch", "ELF", 2), ("pc_TRM", "TRM", 2)]
-# every fighter race again in leather, chain and plate (pc_<race>_a<n>): no two fights dressed alike
-HEROES += [(f"pc_{m}_a{a}", m, a) for m in ("HUM", "ELF", "DWM", "HIF", "BAM", "ERM", "DAF", "HOM", "OGM", "GNF", "TRM")
-           for a in (1, 2, 3)]
-
-
-# EQ's held items (gequip.s3d) for the fighters beside the track, by kind (known from their textures:
-# the rest of gequip is tools, books, instruments, food) - game/src/npcs.js arms each fighter from these
-ITEM_POOLS = {
-    "one": ["IT1", "IT26", "IT34", "IT57", "IT58", "IT20", "IT41", "IT42", "IT44", "IT22", "IT76", "IT85", "IT86", "IT87",
-            "IT93", "IT95", "IT97", "IT139", "IT5", "IT50", "IT90", "IT7", "IT18", "IT19", "IT37", "IT31", "IT102", "IT112",
-            "IT35", "IT51", "IT14", "IT59", "IT43", "IT3", "IT83", "IT84"],
-    "two": ["2HNSWORD", "IT53", "IT24", "IT25", "IT60", "IT80", "IT9", "IT88", "IT92", "IT23", "IT16", "IT17", "IT30", "IT79",
-            "IT39", "IT49", "IT33"],
-    "staff": ["WIZSTAFF", "IT45", "IT29", "IT96", "IT101", "IT111", "IT126", "IT127", "IT122", "IT123", "IT13"],
-    "shield": ["IT200", "IT201", "IT202", "IT203", "IT204", "IT205", "IT206", "IT207", "IT208", "IT209", "IT211", "IT212",
-               "IT213", "IT214", "IT215", "IT216", "IT217", "IT218", "IT219", "IT220", "IT221", "IT222", "IT223", "IT224",
-               "IT225", "IT226", "IT227", "IT229", "IT230"],
-}
-ITEMS = [i for pool in ITEM_POOLS.values() for i in pool]
+# EQ's held items (gequip.s3d) for the people beside the track: swords, staves, shields, a miner's
+# pick, a bard's lute (the rest of gequip is containers, siege engines, food) - game/src/loadout.js
+# hands them out from the same list
+WARDROBE = json.loads((ROOT / "game" / "src" / "wardrobe.json").read_text())
+ITEMS = sorted({i for hand in ("one", "two") for kind in WARDROBE[hand].values() for i in kind}
+               | set(WARDROBE["shield"]) | set(WARDROBE["bow"]) | set(WARDROBE["tool"].values()))
 
 
 def export_items(names=ITEMS):
@@ -343,7 +366,9 @@ def export_items(names=ITEMS):
             continue
         g.node(name, prims)
         g.save(out / f"{name}.glb")
-    (out / "pools.json").write_text(json.dumps(ITEM_POOLS))   # the game arms its fighters from these
+    for old in out.iterdir():                         # (an item no one carries any more)
+        if old.stem not in names:
+            old.unlink()
     print(f"  items: {len(names)} held items exported")
 
 
@@ -419,71 +444,111 @@ def export_props(props):
 
 
 def people_of(cfg):
-    """The player characters a track names (its `people`, its scenes' heroes and crews) that are
-    not in HEROES: pc_<race>_a<armor> (a dark elf in leather: pc_DAM_a1) - (file, model, armor)."""
+    """The player characters a track names (its `people`, its scenes' heroes and crews, its life), as
+    pc_<race>_a<armor>: 0 cloth, 1 leather, 2 chain, 3 plate, 4 a monk's robes, 10-16 a caster's
+    robes - a dark elf in leather is pc_DAM_a1. (file, model, armor) each."""
     named = list(cfg.get("people", []))
     for v in cfg.get("life", []):                     # the zone's life: who does what
         named += [w for w in life_who(v) if w.startswith("pc_")]
     for v in cfg.get("vignettes", []):
-        for k in ("heroes", "crew", "people"):
+        for k in ("heroes", "crew"):
             named += v.get(k, [])
-        named += [v[k] for k in ("hero",) if isinstance(v.get(k), str)]
-    known = {f for f, _, _ in HEROES}
+        named += [v["hero"]] if isinstance(v.get("hero"), str) else []
     out = []
-    for f in dict.fromkeys(named):
-        m = re.fullmatch(r"pc_([A-Z]{3})_a([0-4])", f)
-        if m and f not in known:
-            out.append((f, m[1], int(m[2])))
+    for f in dict.fromkeys(n for n in named if n.startswith("pc_")):
+        m = re.fullmatch(r"pc_([A-Z]{3})_a(\d+)", f)
+        if not m:
+            raise SystemExit(f"{cfg['name']}: {f} is not pc_<race>_a<armor>")
+        out.append((f, m[1], int(m[2])))
     return out
 
 
-def main_skinned(names):
+@functools.lru_cache(maxsize=3)
+def characters(file):
+    """A zone's characters (its name), or one of the archives every zone shares (its file name)."""
+    return Characters(archive=need(file)) if file.endswith(".s3d") else Characters(file)
+
+
+@functools.lru_cache(maxsize=None)
+def home_of(model, zone):
+    """Where a creature's model is: the zone's own, else those every zone shares - the skeletons,
+    elementals and the like in global_chr.s3d, the gods and their kind in global2_chr.s3d."""
+    for file in (zone, "global_chr.s3d", "global2_chr.s3d"):
+        if model in characters(file).names():
+            return file
+    raise SystemExit(f"{model}: neither {zone}'s characters nor the shared ones (global_chr.s3d, global2_chr.s3d) have it")
+
+
+def creatures_of(cfg):
+    """The creatures a track's scenes use: [(file, model, where its model is, texture set)]."""
+    zone = cfg["zone"]
+    models = [n["model"] for n in cfg.get("npcs3d", [])] + [s["model"] for s in cfg.get("scenes", [])]
+    for v in cfg.get("life", []):
+        models += [m for m in life_who(v) if not m.startswith("pc_")]
+    for v in cfg.get("vignettes", []):                # the zone's scenes in the race intro
+        models += [m for m in v.get("foes", []) + v.get("heroes", []) + v.get("models", []) + v.get("chase", []) + ([v["model"]] if v.get("model") else [])
+                   + [v[k] for k in ("foe", "hero") if isinstance(v.get(k), str)] if not m.startswith("pc_")]
+    # a creature the zone has no model for, borrowed from another zone's (Greater Faydark's black
+    # bears from Nektulos: `"from": "nektulos"`); still exported as <zone>_<model>
+    away = {spec["model"]: spec["from"] for spec in cfg.get("npcs3d", []) if spec.get("from")}
+    # NPCs shown in several texture sets (one dragon of each colour, a named dragon's own
+    # colours): <zone>_<model>_v<n>
+    looks = [(spec["model"], v) for spec in cfg.get("npcs3d", []) for v in spec.get("variants", [])]
+    looks += [(sc["model"], sc["variant"]) for sc in cfg.get("scenes", []) if "variant" in sc]
+    looks += [(v["foe"], v["foeVariant"]) for v in cfg.get("vignettes", []) if "foeVariant" in v]
+    looks += [(m.split(".")[0], int(m.split(".")[1])) for m in models if "." in m]
+    out = [(f"{zone}_{m}_v{v}", m, v) for m, v in looks]
+    # the skin its creatures wear here (`"skins": {"GOB": 2}`: Everfrost's goblins are the blue ones)
+    skins = cfg.get("skins", {})
+    out += [(f"{zone}_{m}", m, skins.get(m)) for m in dict.fromkeys(m.split(".")[0] for m in models)]
+    return [(file, m, away.get(m, zone), v) for file, m, v in dict.fromkeys(out)]
+
+
+def make(job):
+    """One model's file: a person (pc_...) or a creature. What it printed, and what went wrong."""
     from export_drivers import ANIM_FROM
+    kind, file, model, *rest = job
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(said):
+            people = characters("global_chr.s3d")
+            if kind == "person":
+                people.armor, people.variant = rest[0], None
+                export_skinned("pc", model, people, donor=ANIM_FROM[model], out_name=file)
+                people.armor = None
+            else:
+                zone, variant = rest
+                chars = characters(home_of(model, zone))
+                chars.variant = variant
+                export_skinned(zone, model, chars, people, out_name=file)
+                chars.variant = None
+        return said.getvalue(), None
+    except (Exception, SystemExit) as e:
+        return said.getvalue(), f"{file}: {type(e).__name__}: {e}"
+
+
+def main_skinned(names):
     export_items()
-    global_chars = Characters(archive=need("global_chr.s3d"))
-    heroes = list(HEROES)
-    for name in names:                                # each zone's own adventurers (Neriak's dark elves ...)
-        heroes += [h for h in people_of(json.loads((ROOT / "tracks" / f"{name}.json").read_text())) if h not in heroes]
-    export_props([p for name in names for p in props_of(json.loads((ROOT / "tracks" / f"{name}.json").read_text()))])
-    for file, model, armor in heroes:
-        global_chars.armor = armor
-        export_skinned("pc", model, global_chars, donor=ANIM_FROM[model], out_name=file)
-    global_chars.armor = None
-    for name in names:
-        cfg = json.loads((ROOT / "tracks" / f"{name}.json").read_text())
-        chars = Characters(cfg["zone"])
-        models = [n["model"] for n in cfg.get("npcs3d", [])] + [s["model"] for s in cfg.get("scenes", [])]
-        for v in cfg.get("life", []):
-            models += [m for m in life_who(v) if not m.startswith("pc_")]
-        for v in cfg.get("vignettes", []):            # the zone's scenes in the race intro
-            models += [m for m in v.get("foes", []) + v.get("heroes", []) + v.get("models", []) + v.get("chase", []) + ([v["model"]] if v.get("model") else [])
-                       + [v[k] for k in ("foe", "hero") if isinstance(v.get(k), str)] if not m.startswith("pc_")]
-        # a creature the zone has no model for, borrowed from another zone's (Greater Faydark's black
-        # bears from Nektulos: `"from": "nektulos"`); still exported as <zone>_<model>
-        borrowed, srcs = {}, {}
-        for spec in cfg.get("npcs3d", []):
-            if spec.get("from"):
-                srcs[spec["model"]] = borrowed.setdefault(spec["from"], Characters(spec["from"]))
-        # NPCs shown in several texture sets (one dragon of each colour, a named dragon's own
-        # colours): <zone>_<model>_v<n>
-        looks = [(spec["model"], v) for spec in cfg.get("npcs3d", []) for v in spec.get("variants", [])]
-        looks += [(sc["model"], sc["variant"]) for sc in cfg.get("scenes", []) if "variant" in sc]
-        looks += [(v["foe"], v["foeVariant"]) for v in cfg.get("vignettes", []) if "foeVariant" in v]
-        for model, v in dict.fromkeys(looks):
-            src = srcs.get(model, chars)
-            src.variant = v
-            export_skinned(cfg["zone"], model, src, global_chars, out_name=f"{cfg['zone']}_{model}_v{v}")
-            src.variant = None
-        for model in dict.fromkeys(models):
-            try:
-                src = srcs.get(model, chars)
-                if model not in src.names():             # gods and the like live in global2_chr.s3d
-                    src = gods = globals().get("_GODS") or Characters(archive=need("global2_chr.s3d"))
-                    globals()["_GODS"] = gods
-                export_skinned(cfg["zone"], model, src, global_chars)
-            except Exception as e:                      # fall back to the posed statue
-                print(f"  {model}: skinned export failed ({e}); exporting a posed statue")
-                export(cfg["zone"], model, chars)
+    tracks = [json.loads((ROOT / "tracks" / f"{name}.json").read_text()) for name in names]
+    export_props([p for cfg in tracks for p in props_of(cfg)])
+    heroes = people_of({"name": "wardrobe.json", "people": WARDROBE["visitors"]})      # (they come to every race)
+    for cfg in tracks:                                # each zone's own adventurers (Neriak's dark elves ...)
+        heroes += [h for h in people_of(cfg) if h not in heroes]
+    jobs = [("person", *h) for h in heroes] + [("creature", *c) for cfg in tracks for c in creatures_of(cfg)]
+    wrong = []
+    with ProcessPoolExecutor(max(1, min(8, (os.cpu_count() or 2) * 2 // 3))) as pool:
+        for said, error in pool.map(make, jobs):      # (in order: one zone's models stay together, and its archive in memory)
+            print(said, end="", flush=True)
+            if error:
+                wrong.append(error)
+    if wrong:
+        raise SystemExit("these models were not exported:\n  " + "\n  ".join(wrong))
+    # in no scene any more, worn by nobody any more
+    made = {j[1] for j in jobs}
+    worn = set(WARDROBE["visitors"]) | {f for t in (ROOT / "tracks").glob("*.json") for f, _, _ in people_of({"name": t.stem, **json.loads(t.read_text())})}
+    for old in (ROOT / "game" / "public" / "npcs").glob("*.glb"):
+        if old.stem not in worn if old.stem.startswith("pc_") else any(old.stem.startswith(cfg["zone"] + "_") for cfg in tracks) and old.stem not in made:
+            old.unlink()
 
 
 if __name__ == "__main__":

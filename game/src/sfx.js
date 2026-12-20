@@ -12,11 +12,13 @@ export class Sfx {
     this.enabled = enabled;
     this.buffers = {};
     this.live = [];               // playing sounds that follow something in the world
-    this.ear = new THREE.Vector3();
-    this.right = new THREE.Vector3(1, 0, 0);
+    this.on = new Set();          // everything playing (silence stops it)
+    this.ears = [];               // one per view: { at, right }
   }
 
-  async load() {
+  // once for the whole session: every race plays through the same audio context
+  load() { return (this.loading ??= this.open()); }
+  async open() {
     if (!this.enabled || !window.AudioContext) return;
     this.ctx = new AudioContext();
     this.master = this.ctx.createGain();
@@ -35,11 +37,10 @@ export class Sfx {
     }));
   }
 
-  // where the listener is (the camera) and which way is right
-  listen(camera) {
+  // where the listeners are (each view's camera: a sound is heard from the nearest) and which way is right
+  listen(cameras) {
     if (!this.ctx) return;
-    this.ear.copy(camera.position);
-    this.right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    this.ears = cameras.map((c) => ({ at: c.position.clone(), right: new THREE.Vector3(1, 0, 0).applyQuaternion(c.quaternion) }));
     for (const h of this.live) this.place(h);
     this.live = this.live.filter((h) => !h.done);
   }
@@ -47,12 +48,13 @@ export class Sfx {
   place(h) {
     if (!h.at) return;
     const p = typeof h.at === 'function' ? h.at() : h.at;
-    if (!p) return;
-    const to = p.clone().sub(this.ear);
+    if (!p || !this.ears.length) return;
+    const ear = this.ears.reduce((a, b) => (b.at.distanceToSquared(p) < a.at.distanceToSquared(p) ? b : a));
+    const to = p.clone().sub(ear.at);
     const d = to.length();
     const fall = Math.max(0, 1 - d / REACH) ** 1.6;
     h.gain.gain.setTargetAtTime(h.vol * fall, this.ctx.currentTime, 0.05);
-    if (h.pan) h.pan.pan.setTargetAtTime(THREE.MathUtils.clamp(to.dot(this.right) / Math.max(d, 1), -0.9, 0.9), this.ctx.currentTime, 0.05);
+    if (h.pan) h.pan.pan.setTargetAtTime(THREE.MathUtils.clamp(to.dot(ear.right) / Math.max(d, 1), -0.9, 0.9), this.ctx.currentTime, 0.05);
   }
 
   // play a sound: at (a point, or a function giving one) places it in the world; dur cuts it
@@ -77,7 +79,8 @@ export class Sfx {
       gain.gain.setTargetAtTime(0, t0 + dur, 0.12);
       src.stop(t0 + dur + 0.6);
     }
-    src.onended = () => { h.done = true; };
+    this.on.add(h);
+    src.onended = () => { h.done = true; this.on.delete(h); };
     h.stop = (fade = 0.15) => {
       if (h.done) return;
       gain.gain.setTargetAtTime(0, this.ctx.currentTime, fade / 3);
@@ -87,6 +90,14 @@ export class Sfx {
     h.rate = (r) => src.playbackRate.setTargetAtTime(r, this.ctx.currentTime, 0.05);
     h.volume = (v) => { h.vol = v; if (!at) gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); };
     return h;
+  }
+
+  volume(v) { if (this.master) this.master.gain.value = v; }
+
+  // the race is over: nothing of it still sounding
+  silence() {
+    for (const h of [...this.on]) h.stop(0.1);
+    this.live = [];
   }
 
   pause(on) {

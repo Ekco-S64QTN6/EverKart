@@ -1,16 +1,11 @@
 // Headless test: open a track, optionally on autopilot, and save screenshots over time.
 //   node tools/shot.mjs <url> <outdir> <seconds...>
-import puppeteer from 'puppeteer-core';
+import { launch } from './browser.mjs';
 import fs from 'node:fs';
 
 const [url, out, ...times] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const browser = await puppeteer.launch({
-  executablePath: '/usr/bin/chromium',
-  headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--window-size=1280,720'],
-  defaultViewport: { width: 1280, height: 720 },
-});
+const browser = await launch({ width: 1280, height: 720 });
 const page = await browser.newPage();
 page.on('console', (m) => console.log('[page]', m.text()));
 page.on('pageerror', (e) => console.log('[error]', e.message));

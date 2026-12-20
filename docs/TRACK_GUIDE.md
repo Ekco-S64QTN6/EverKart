@@ -65,7 +65,8 @@ Route keys (all optional except the first three):
 | `step_up` | tallest step the planner takes (default 7). 12 where halls have stairs / raised floors: the road bed grades them into ramps |
 | `avoid` | textures never routed over or under (lava, water): their floor is taken out of the planner's grid, solid or not - and the road's edges stop at them. Never list a surface the track builds over (a beach covers the sea bed at an island's lip: listed, it narrowed the road there to a few units) |
 | `plan_over`, `plan_over_box` | non-solid surfaces planned as a **causeway** (a stone deck over lava), only inside the box |
-| `bridges` | `[{from: [x, y], to: [x, y], z, ramp?, half_width?}]` — a **raised bridge** where the zone's way is too narrow for a kart track (VP: the pillow room's sunken aisle between the dragon beds' platforms): the road leaves the floor on its own deck — a ramp up (`ramp` units, default 140), level at `z` (the platforms' height), down again if the far end is lower — full width, walls on both edges, its sides down to the floor; nothing of the zone under it is reshaped |
+| `bridges` | `[{from: [x, y], to: [x, y], z, ramp?, half_width?}]` — a **raised bridge** where the zone's way is too narrow for a kart track (VP: the pillow room's sunken aisle between the dragon beds' platforms): the road leaves the floor on its own deck — a ramp up (`ramp` units, default 140), level at `z` (the platforms' height), down again if the far end is lower — full width, walls on both edges, its sides down to the floor; nothing of the zone under it is reshaped. `gap: true`: it crosses a gap with no floor at all - the only way a route ever crosses one |
+| `gentle` | 0 (default) or 4-8: how far out of its way the route goes to stay off steep ground. On open hilly ground the shortest way runs straight up every ridge; with `gentle` it winds along the valleys between them, the way a road is laid (Lavastorm 8; Everfrost, Growth 4). The waypoints must allow it: one on a hillside still has to be climbed to |
 | `keep_objects` | extra objects that are architecture (door frames are already) |
 | `min_floor_z`, `z_hint`, `level_room`, `steep_walls`, `smooth_open` | planner details (see export_track.py) |
 | `course` | the track's look, from the zone's own textures: `road` (a floor texture: the road surface), `kerb` (a trim: the banded kerbs), `barrier` (a wall texture: the low walls along the edges); `road_bright` (light on the road); `barriers: false` (no walls) or `barriers: {left: false, right: false}` (open only the named side; sides are relative to the direction of travel and omitted sides keep their walls); the textures' scale is taken from the zone itself (`road_tile` etc. to override) |
@@ -75,6 +76,15 @@ Waypoint rules learned the hard way:
   at the frame's centre. The road narrows to the opening; the frame stays.
 - **Never on architecture**: a waypoint on a dragon bed or a column makes A* skirt it with a
   bulge. Put waypoints in the open, between things.
+- **On open ground, fewer waypoints**: each is a place the road *must* go through. One beside a lava
+  edge squeezes the road to nothing there, one up a side valley makes the route go in and come back
+  out the same way (`doubles back`), one on a ridge is a cliff climbed. Six or seven, in the open,
+  on the valley floors, and `gentle`; then look at the route from above and drop any it bends to.
+- **Look at the floor under every waypoint before blaming the planner** (`python3 tools/mapview.py floors
+  <track> x0 x1 y0 y1 --z lo hi --out f.png` prints the heights over the route). The Oasis climbed a
+  plateau 24 high and went through a hollow 50 deep only because one waypoint stood on the one and the
+  straight way between two others led through the other; moving three waypoints a little took its kinks from
+  110 to 6.
 - **Raised floors** (~10–15 up) and stairs: `step_up: 12` lets the planner take them (the road
   bed grades them into ramps) — but check what is *on* the raised floor (VP's pillow-room
   platform has a lava moat): often the clean line is round it.
@@ -111,11 +121,19 @@ the island on one side and the open sea on the other, the way kart racers build 
 ```bash
 python3 tools/export_track.py <track>      # route, lanes, causeway spans, grid, NPC/scene config
 python3 tools/export_gltf.py <zone>        # zone: clutter cleared off the road, architecture kept
-python3 tools/export_npcs.py <track>       # inhabitants, named NPCs' looks, raiders' gear
+python3 tools/export_npcs.py               # every track's inhabitants, named NPCs' looks, people's gear
 ```
 (`python3 tools/build.py <track>` does all of it, plus music.) Read the export output:
-- `WARNING: no drivable route after waypoints [...]` / `doubles back near path point N` → fix
-  the route; no warnings allowed.
+- **A route that cannot be driven stops the export.** It names each stretch that failed (from which
+  waypoint to which, both floor heights, why) and writes nothing: the last good track stays. Look at
+  the real geometry there (`tools/mapview.py floors`) and choose another way through, or build a
+  bridge (`bridges`) - never a waypoint moved until the message goes away. A `wp_z` more than 12 from
+  any floor, a bridge whose ends are not on a floor, or too steep for karts, stops it the same way.
+- `doubles back near path point N` → fix the route; no warnings allowed.
+- `steeper than a kart track` (more than 0.7 up or down per unit along) → `gentle`, or a waypoint
+  moved off the hill. In a hall it is usually stairs: the road bed grades them.
+- A corner is never rounded through a wall or over a ledge: where the zone leaves no room for the
+  curve, the bend stays as tight as the opening (and the road shows you where the route is poor).
 - `N floor cells under M pieces of architecture taken out` — architecture blocked for planning.
 - `objects cleared off the road` — only clutter (rocks, crates, steam, braziers) may be cleared.
   Check the names (`tools/mapview.py objects`); architecture in that list is a bug.
@@ -186,7 +204,8 @@ A kart track is a modelled road, not the zone's bare ground:
   of the zone: `WallMap` — posts, tree trunks, the cavern wall; never the planner's coarse
   4-unit cells, where one trunk would close the cell under the line), at any part of a placed
   object at kart height whatever its slope (a tent's canvas: the road's bed never reshapes an
-  object — `planner.npz` marks object triangles, `tri_obj`), at floor under something lower
+  object — `planner.npz` marks object triangles, `tri_obj`; those of a tree that comes off the
+  finished road do not count: `export_gltf.comes_off`, the one rule both steps use), at floor under something lower
   than 7 (a rock slab, a low roof; a high branch is fine), or at two cells in a row with no
   floor at all. One stray sample of the floor beside the line does not count (the middle
   of three neighbours is taken). Then: eased along (an edge moves in and out by at most ~2 units
@@ -196,6 +215,9 @@ A kart track is a modelled road, not the zone's bare ground:
   one without, eased in and out; the edge smoothing after it keeps that width. To see why a stretch is the width it is: `node game/tools/width_stages.mjs <track>
   <path points>` (each side after each stage) and `DEBUG_ROOM=<x:y,...> python3
   tools/export_track.py <track>` (where and why the floor walk stops).
+  **Through a gateway** (an arch, two posts: tight, with room before and after) the posts are the wall:
+  the road goes right up to them, kerb and low wall run into them. Put a waypoint in the *middle* of the
+  arch: a line that cuts the corner leaves a kart 5 units on one side and 15 on the other.
   Where the zone itself is narrow (a ridge, a gap between rocks), the route is what changes:
   another way through, or a bridge (`bridges`).
 - **Kerbs:** banded strips in the `kerb` texture on both edges, except where they would lie on
@@ -228,16 +250,30 @@ not with a one-off hack.
 ### B1. Look and sound
 - `game/src/world.js`: `ZONE_HEADER` (the zone's own fog / sky / clip) and `ZONE_LOOK`
   (light, open sky, hour). Compare with real EQ screenshots of the zone.
-- Music: the zone's `.xmi` (`music3d` / `music_zone` in the track file).
+- Night zones stay readable: `ambient` / `gain` in `ZONE_LOOK` (Nektulos was nearly black at the
+  zone's own light). Fires, glows and spells add their light without washing a bright sky out; so does a creature that *is*
+  light (a wisp: its texture fades to black, and drawn as a solid it had a black fringe).
+- Music: the zone's own tune (its `.xmi`: `music3d` / `music_zone` in the track file), made twice by
+  `tools/export_music.py`: played as a General MIDI soundtrack, and arranged for a 16-bit console's
+  sound chip (`tools/retro_synth.py`: the same melody, with drums where the tune has none, at racing
+  pace). Both loop on the bar. Pick a tune long enough to race to (over 30 s).
 
 ### B2. Who lives there, and where
 1. **Named NPCs — exact spots**: Brewall's map file (`Everquest/maps/<zone>_1.txt`, P lines,
    world = (−y, −x, z)). VP: Hoshkar (−558.6, −1444.2, 269.9) → world (1444.2, 558.6, 269.9),
    exactly on his platform's top.
 2. **Their look**: the zone's `<zone>_chr.s3d` models (`python3 -c "from eq_chr import
-   Characters; print(Characters('<zone>').names())"`) and texture sets (`<model>ch<NN>01.bmp`:
-   variant NN). Make a contact sheet of the variants and match the user's / wiki screenshot
-   (Hoshkar = DRA texture set 4: olive body, orange-striped wings and belly).
+   Characters; print(Characters('<zone>').names())"`) and skins (`<model>ch<NN>01.bmp`: skin NN).
+   **Look at every model before you write its name in a scene** (`tools/npcview.html`): a code is
+   not a word. `MEP` is the man-eating plant, not a mephit; `WLM` a walrus-man, not a wolf; `DER` a
+   whirl of weapons, not a dervish cutthroat (they are people). And **look at its skins**: nearly
+   every creature has several, and the first is rarely this zone's. Goblins: 0 green, 1 red (fire),
+   2 blue (ice). Giants: 0 hill, 1 fire, 3 ice, 4 sand. Orcs: 2 snow. Bears: 0 brown, 1 black,
+   2 polar. Wolves: 0 grey, 1 black, 2 white. Mammoths: 1. Drakes: 0 black, 1 green, 2 red, 3 blue.
+   Freeport's and Qeynos' men (`FPM`, `QCM`): 0 a tradesman in an apron, 1 the guard in his tabard.
+   Hoshkar is `DRA` skin 4.
+   - `skins`: `{"GOB": 2, "GIA": 3}` - what the zone's creatures wear, everywhere on the track.
+   - `variants` (in `npcs3d`), or `"STG.1"` for a model's name in a scene: one of its other skins.
 3. **Common mobs**: what kind lives where — a P99 wiki zone map with spawn dots (colour key),
    registered like A2.1; or a spawn database. They are spread along the road (`npcs3d`) in the
    areas they really live; nudged off the road where the track runs through their spot.
@@ -255,6 +291,10 @@ not with a one-off hack.
      cut every face longer than half a model's height, which took the bats' wings, the snakes'
      bodies and parts of spiders, beetles and dragons (`keep_faces` in `tools/eq_chr.py` now
      measures the model's largest extent).
+   - **Where a model is found**: the track's own zone first, then the creatures every zone shares
+     (`global_chr.s3d`: `SKE` is the skeleton; `SKU` is a skunk). A name found in neither stops the
+     export. A model without an animation borrows it from one with the same bones, its own sex and
+     the nearest build (townsmen from human men, Coldain from dwarves).
 
 ### B3. Life off the track: a lived-in EverQuest world
 The scenery beside the road is EverQuest being played: what a player saw in that zone in 1999-2001.
@@ -262,12 +302,12 @@ Ask of every track: *who adventures here, what do they hunt, where do they rest,
 famous for?* Then give it, most important first (the intro shows the first five that are apart):
 - **Its people** (`people`): the player characters who adventure there, in the armor of their
   level - `pc_<race>_a<armor>` (armor 0 cloth, 1 leather, 2 chain, 3 plate: `pc_DAM_a1` a dark elf
-  in leather; the exporter makes any that are named) or the ready sets (`pc_HUM_lo`, `pc_DWM_pl`
-  ...). Newbie zones their home city's races in cloth and leather (Nektulos: dark elves, trolls,
+  in leather, 4 a monk's robes, 10-16 a caster's robes - humans, erudites, high elves, dark elves and
+  gnomes: `pc_ERM_a13`); the exporter makes any that are named. Newbie zones their home city's races in cloth and leather (Nektulos: dark elves, trolls,
   ogres; Everfrost: barbarians; Faydark: wood and half elves, gnomes; Butcherblock: dwarves,
   gnomes, halflings; Karana: humans, halflings); the planes and raid zones raiders in plate and
   chain. They fill its camps, its travellers and the crowd at the start; every race its own
-  height (an ogre towers over a gnome).
+  height (an ogre towers over a gnome). What they carry is handed out by class (B4).
 - **Camps** (`camp`, `fight`): the heart of it - a party pulling, killing, looting, resting.
   Pulls run along the road, not away from it, so a racer sees the chase and the fight.
 - **The crowd** (automatic): the zone's people (a third of them visitors of every race - a crowd
@@ -287,7 +327,7 @@ on the side with room) or `at` (EQ x, y[, z]: a place in the zone, e.g. a campfi
 |---|---|
 | `named` | a named NPC from `scenes`, by `name` (Hoshkar on his platform) |
 | `raid` | `count` raiders (`heroes`, default the zone's `people`) in an arc round a monster (`foe`, `foeVariant`, `foeName`): melee close, casters back, spells cast; the monster turns on them and breathes (`breath`) |
-| `train` | a monk (`hero: pc_HUM_mnk`) pulling a pack (`foe`, `count`) down a hall: give `at` and `to` (EQ x, y, z); the exporter plans the run on the real floor; he runs it end to end and back, the pack on his trail |
+| `train` | a monk (`hero: pc_HUM_a4`) pulling a pack (`foe`, `count`) down a hall: give `at` and `to` (EQ x, y, z); the exporter plans the run on the real floor; he runs it end to end and back, the pack on his trail |
 | `kite` | a player running rings round a giant |
 | `camp` | a party of `count` (`heroes`, default `people`) camping a spawn as EverQuest is played: they sit and rest (casters get up to buff); the puller runs out to the monster (`foes`, `foeHeight`) where it spawns, away from the road, hits it and runs back with it on his heels; the party stands and kills it (melee round it, nukes, the tank healed); it dies and lies there, one kneels to loot, they sit again; the corpse rots and it pops again. No `foes`: a party resting - a raid at the zone-in (`count` 14-18, `stand` the share on their feet, `dead` corpses of a wipe that the clerics rez one by one) |
 | `fight` | `pairs` small camps (one or two adventurers each) round the spot, each pulling the `foes` (guards: `heroes: ["KAM"]`, `heroHeight`) |
@@ -295,15 +335,25 @@ on the side with room) or `at` (EQ x, y[, z]: a place in the zone, e.g. a campfi
 | `crowd` | `count` onlookers (`heroes`, default `people`) at a spot, cheering and waving the karts by |
 | `herd` | creatures wandering in an area |
 | `wade` | the sea's people (mermaids: `models`) at its surface off the road, `depth` of them under the water, turning to watch the karts; `swim` of them swimming slowly along the shore |
-| `swim` | the sea's creatures in open water on the sea side, `out: [near, far]` beyond the road's edge: `how: "fin"` - sharks circling, the dorsal fin cutting the surface; `how: "leap"` - swordfish and fish (a school: `group`) leaping clear in an arc and diving back, EverQuest's splash ring where they break the surface |
+| `swim` | the sea's creatures in open water on the sea side, `out: [near, far]` beyond the road's edge: `how: "fin"` - sharks circling, the dorsal fin cutting the surface; `how: "leap"` - swordfish and fish (a school: `group`) leaping clear in an arc and diving back, EverQuest's splash ring where they break the surface. `models`: several kinds, a school of each. All round the lap, or over a stretch of it (`along`, `span`); in a lake, `water` is its surface (the Oasis' crocodiles) |
 
 Place them where an EQ player expects them (VP: the raid on Silverwing in the pillow room,
 where raids camp), visible from the road, never on it (rings shrink until clear; skipped scenes
-say why in the console: `node game/tools/npc_check.mjs <track>`). **Close to the road**: on a wide
+say why in the console: `node game/tools/npc_check.mjs <track>`). The same check measures every creature's whole
+body against the road (`ON THE ROAD`): a low, long one reaches much further than its height says (a
+crocodile is thirteen times as long as it is high: Lockjaw's tail lay across the Oasis road). **Close to the road**: on a wide
 road a kart in the middle is ~40 from each edge, and anything much more than ~15 past the wall is
 a speck at the side of the screen at racing speed - keep a camp's `radius` small (9; 14 for big
-foes) and look at it from the road (`road_shots.mjs` 20 path points before it), not only close
-up (`scene_shots.mjs`). An `at` place on top of an object (a monument, a block) puts the party on
+foes) and look at it as a racer does (`scene_shots.mjs`: from the road, through a long lens). Look
+again after a route moves: scenes go with the road, and can end up behind their own props, in front of
+a wall of fire (Fear's golems) or in among a herd (Halas' crowd and the mammoths).
+**A scene beside the road places itself where it is seen** (`scenePlace` in `game/src/npcs.js`): the
+nearest spot to `along` that is in view for 2 seconds at racing speed, shows most of someone sitting
+over the wall with no rise of ground in front, and stands on level, dry ground; where a zone has no
+such spot, the best it has. `npc_check.mjs` prints how long each is in view: `!` marks one seen for
+under a second - move its `along`, give it a `side`, or let it be a sight of the intro only. A small
+creature (a goblin, a crocodile) belongs in front of its tent, on the road's side of it. `"by":
+"water"` puts a `life` scene at the water's edge, facing it. An `at` place on top of an object (a monument, a block) puts the party on
 it: give `at` its height (`[x, y, z]`) or use `along`.
 
 ### B3b. Each zone's own life (`life`)
@@ -336,8 +386,12 @@ counts, so lap two never repeats lap one frame for frame. Check: `node game/tool
 
 ### B4. Characters look and move right
 - Player characters carry EQ items (`gequip.s3d`) on their hand / shield bones and fight in
-  their style (`LOADOUT` / `STYLE_CLIPS` in `game/src/npcs.js`): sword and board, two-handers,
-  dual wield, casters casting (T04–T06), monks punching and kicking.
+  their class's style: sword and board, two-handers, dual wield, casters casting (T04–T06), monks
+  punching and kicking, rangers with a bow. `game/src/loadout.js` gives each a class its race can be
+  and its armor suits, then a weapon that class uses, as fine as the zone's players carry: no two of
+  the same race and sex in the same armor hold the same near each other until every combination is
+  taken. What exists, and how fine it is, is listed in `game/src/wardrobe.json`; `npcview.html`
+  (`hold=R:IT1,S:IT200`) shows an item in a hand.
 - Monsters use the attacks they have (dragons C02/C05, raptors C05/C10, drakes C05); a model
   missing clips borrows them per clip from one with the same bones (wurms from dragons).
 - Walk / run cycles are played at the speed the NPC moves (no sliding feet).
@@ -347,16 +401,18 @@ counts, so lap two never repeats lap one frame for frame. Check: `node game/tool
 - Check: `node game/tools/npc_shot.mjs <track> <name> out.png`, `game/tools/npcview.html`.
 
 ### B5. The race intro (built from the track, nothing to set)
-As kart racers do it, two parts, the camera always moving (`game/src/main.js`):
-1. **The flyover** — a drone's runs down the road past each of the course's sights (its named
-   NPCs and vignettes; a course with few sights gets runs down its open stretches), cut together
-   in course order, ~3.6 s each: flying a little to the far side of the sight so it stays in
-   frame, under any roof, looking down the road and turning to the sight as it comes up; a
-   dragon breathes fire as the drone passes; each run stops a good way short of its sight.
+As kart racers do it, two parts, the camera always moving (`game/src/intro.js`):
+1. **The flyover** — a drone's runs past the course's sights (its named NPCs, vignettes and `life`,
+   lowest `rank` first), cut together in course order, ~3.6 s each. A sight beside the road is passed
+   flying down the road, a little to the far side of it so it stays in frame, under any roof; a
+   sight off the road (a dock, a village, a fort, a temple) gets a run of its own towards it. Each run
+   is tried at several places and takes the one that sees its sight best: nothing in front of it,
+   never so near that it fills the frame, never from inside a wall. Sights near each other share
+   a run. A course with few sights gets runs down its open stretches.
    The course's name sits in the lower corner (no captions over scenes).
 2. **The crane move** — one continuous move from high in front of the field, down over the
    racers, past yours, into the chase camera exactly (no cut), then the 3-2-1.
-Enter / Space / Esc or A / Start skips it.
+Enter / Space / Esc or A / Start skips it. `intro: false` on a scene keeps it out of the flyover.
 
 ### B6. Check
 ```bash

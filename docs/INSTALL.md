@@ -6,7 +6,7 @@ EverQuest folder in, run the installer, and it builds the game and installs it.
 - [What you need](#what-you-need)
 - [Linux](#linux)
 - [Windows](#windows)
-- [Music](#music-optional)
+- [Music](#music)
 - [Updating](#updating)
 - [Uninstalling](#uninstalling)
 - [Troubleshooting](#troubleshooting)
@@ -20,7 +20,7 @@ EverQuest folder in, run the installer, and it builds the game and installs it.
 | **Python** | 3.10 or newer |
 | **Node.js** | 18 or newer, with npm |
 | **FFmpeg** | converts EverQuest's sounds |
-| **FluidSynth + a soundfont** | optional: renders the zones' music |
+| **FluidSynth + a soundfont** | optional: adds the zones' music as EverQuest scored it (the 16-bit soundtrack needs neither) |
 | **A graphics card** | any that runs WebGL 2 (practically all from the last decade) |
 
 The installers check for all of these and offer to install what is missing.
@@ -68,19 +68,28 @@ Your EverQuest folder is somewhere else? Point the build at it instead of copyin
    2. It sets up the build's Python packages in `.venv\`, inside the project.
    3. It builds the game into EverKart's own Windows installer:
       `game\release\EverKart-Setup-<version>.exe`.
-   4. It runs that installer, which puts **EverKart** in your Start menu and on your desktop.
+   4. It runs that installer, which puts **EverKart** in your Start menu and on your desktop. It
+      asks for no administrator unless you install it for everyone on the computer.
 
 From PowerShell you can also run `.\install.ps1 -BuildOnly` (make the installer, don't run it)
 or `.\install.ps1 -Yes` (install missing tools without asking).
+
+On Linux the same installer can be made with `cd game && npm run dist:win` once the game is built
+(it needs Wine). Like every build it holds art from your EverQuest: it is for your own computers.
 
 > [!NOTE]
 > If Windows SmartScreen warns about `EverKart-Setup-<version>.exe`: the installer is built on
 > your own computer and is not code-signed. Choose **More info → Run anyway**.
 
-## Music (optional)
+## Music
 
-The zones' music is EverQuest's own MIDI music. The build renders it with **FluidSynth** and a
-**General MIDI soundfont**. Without them the game builds and plays, just without music.
+The zones' music is EverQuest's own MIDI music, in two versions (Options → Audio → Soundtrack):
+
+- **16-bit**, as a console of the time would have played it. The build makes it by itself.
+- **As EverQuest scored it**. This one is optional: it needs **FluidSynth** and a **General MIDI
+  soundfont** of yours. Without them the game simply plays the 16-bit version.
+
+To add the second one:
 
 - **Linux:** the installer offers the packages (for example `fluidsynth fluid-soundfont-gm` on
   Debian or Ubuntu, `fluidsynth soundfont-fluid` on Arch).
@@ -117,5 +126,5 @@ Your EverQuest files are never touched. Your settings live in `~/.config/EverKar
 | `missing EverQuest file: ...` | your EverQuest is missing a file the game uses. EverKart is built with Project 1999's files |
 | The AppImage doesn't start (Linux) | it needs FUSE 2 (`libfuse2`, or `libfuse2t64` on Ubuntu 24.04+). Or run it with `--appimage-extract-and-run` |
 | A black screen or very low frame rate | update your graphics drivers; EverKart needs WebGL 2 |
-| No music | see [Music](#music-optional) |
+| Only the 16-bit music | see [Music](#music) |
 | Anything else | every session writes a log: Linux `~/.config/EverKart/logs/`, Windows `%APPDATA%\EverKart\logs\`. [Open an issue](../../../issues) and attach the newest one |

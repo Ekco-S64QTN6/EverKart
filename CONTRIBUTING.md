@@ -25,8 +25,11 @@ npm run dev                                           # http://localhost:5199/?t
 | Command | |
 |---|---|
 | `npm run dev` | the game in a browser, hot reload (`?track=<id>&nointro&mute&laps=1`) |
+| `npm test` | the checks that need no EverQuest files (also run on every push: `.github/workflows/tests.yml`) |
 | `npm run app` | build and run the desktop app |
 | `npm run dist` | package the desktop app for this system (`game/release/`) |
+| `npm run dist:win` | the Windows installer, on Linux too (needs Wine) |
+| `node tools/brand.mjs` | draw the icon and the installer's pictures again after a change to `brand/*.svg` |
 | `python3 tools/build.py` | everything: all tracks' data, then the desktop app |
 | `python3 tools/build.py <track>` | one track's data |
 
@@ -34,9 +37,12 @@ npm run dev                                           # http://localhost:5199/?t
 
 | | |
 |---|---|
-| `game/src/` | the game: race loop and camera (`main.js`), track surface (`course.js`), karts (`kart.js`), CPU drivers (`race.js`), inhabitants (`npcs.js`), menus (`ui.js`) |
+| `game/src/` | the game: the race (`session.js`, `sim.js`), karts (`kart.js`), CPU drivers (`race.js`), track surface (`course.js`), inhabitants (`npcs.js`, `life.js`), menus (`frontend/`), races between machines (`net/`) |
 | `game/electron/` | the desktop app |
-| `game/tools/` | in-game checks: screenshots down a track, road smoothness, the intro, NPCs |
+| `game/brand/` | the icon, the Windows installer's pictures and words |
+| `lobby/` | the public room list ([its README](lobby/README.md)) |
+| `game/test/`, `tools/tests/` | tests that run without EverQuest's files |
+| `game/tools/` | in-game checks: screenshots down a track, road smoothness, the intro, NPCs, whole races |
 | `tools/` | the build: reading EverQuest's files, planning routes, exporting zones, characters, effects |
 | `tracks/` | one JSON file per track |
 | `docs/` | install guide, how it works, the track guide |
@@ -57,6 +63,15 @@ node game/tools/audit.mjs <outdir> 16 <track>          # 16 views down the road
 node game/tools/road_check.mjs <track>                 # smoothness, anything poking through
 node game/tools/top_shot.mjs <track> <i> 240 out.png   # junctions from above
 node game/tools/intro_shots.mjs <track> <outdir>       # the race intro
+node game/tools/drive_check.mjs <track>                # eight computer racers get round it
+```
+
+Before you open one for the game's code:
+
+```bash
+cd game && npm test
+node tools/session_check.mjs <outdir>                  # menus, split screen, pausing, race after race
+node tools/online_check.mjs <outdir>                   # a race between two machines
 ```
 
 (These need the dev server: `cd game && NO_HMR=1 npx vite --port 5199`.)

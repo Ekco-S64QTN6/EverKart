@@ -4,19 +4,18 @@
 // fog's far edge, nothing between it and the lens) and is it drawn? A change of "drawn" while it
 // stays on screen is a pop. Also counts frames where an NPC on screen is not drawn at all.
 //   node tools/pop_check.mjs [tracks...] [race=<seconds>]     (needs the dev server on 5199)
-import puppeteer from 'puppeteer-core';
+import { HOST, launch } from './browser.mjs';
 import { TRACK_IDS as TRACKS } from './tracks.mjs';
 
 const args = process.argv.slice(2);
 const raceS = parseFloat(args.find((a) => a.startsWith('race='))?.slice(5) ?? '0');
 const tracks = args.filter((a) => !a.includes('=')).length ? args.filter((a) => !a.includes('=')) : TRACKS;
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'], defaultViewport: { width: 1280, height: 720 }, protocolTimeout: 1800000 });
+const browser = await launch({ width: 1280, height: 720 });
 let total = 0;
 for (const track of tracks) {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('[error]', e.message));
-  await page.goto(`http://localhost:5199/?track=${track}&mute`, { waitUntil: 'load' });
+  await page.goto(`${HOST}/?track=${track}&mute`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__ek?.state && window.__ek.THREE, { timeout: 900000, polling: 200 });
   const res = await page.evaluate((raceS) => new Promise((done) => {
     const { THREE, npcs, camera, scene, zone, cast } = window.__ek;

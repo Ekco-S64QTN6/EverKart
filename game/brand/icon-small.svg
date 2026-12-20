@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- the emblem for 16 to 32 pixels: the shield alone, drawn for few pixels -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#ffe9ab"/><stop offset=".5" stop-color="#f0b43c"/><stop offset="1" stop-color="#9a6214"/></linearGradient>
+    <clipPath id="c"><path d="M6 6 H26 V16 C26 21.500 21.500 25.500 16 28 C10.500 25.500 6 21.500 6 16 Z"/></clipPath>
+  </defs>
+  <path d="M2 2 H30 V16.500 C30 24 23.500 29 16 32 C8.500 29 2 24 2 16.500 Z" fill="#1a0c05"/>
+  <path d="M4 4 H28 V16.300 C28 22.800 22.700 27.200 16 30 C9.300 27.200 4 22.800 4 16.300 Z" fill="url(#g)"/>
+  <g clip-path="url(#c)"><rect x="6" y="6" width="20" height="22" fill="#b3261a"/><path fill="#fff3d6" d="M6 6h5v5h-5z M16 6h5v5h-5z M11 11h5v5h-5z M21 11h5v5h-5z M6 16h5v5h-5z M16 16h5v5h-5z M11 21h5v7h-5z M21 21h5v5h-5z"/></g>
+</svg>

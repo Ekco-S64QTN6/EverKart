@@ -36,9 +36,12 @@ is the reference track.
 - `python3 tools/build.py <track>` — one track's data only (development)
 - `cd game && npm run dist` — rebuild the desktop app for this system (`game/electron-builder.config.cjs`:
   AppImage on Linux — with the system `electron39` when present, seconds — or the Windows installer)
+- `cd game && npm run dist:win` — the Windows installer (`release/EverKart-Setup-*.exe`; on Linux through Wine). Its
+  words and colours: `brand/installer.nsh`; the icon and pictures: `brand/*.svg` → `node tools/brand.mjs`
 - `./install.sh` (Linux) / `install.bat` → `install.ps1` (Windows) — the player's installers: check
   the tools, `.venv/`, `tools/build.py`, then install (desktop entry / NSIS installer). The user's
   own Start-menu entry runs `game/release/EverKart-*.AppImage` directly: `npm run dist` updates it.
+- `cd game && npm test` — every check that needs no EverQuest files (game and build; also in CI, `.github/workflows/tests.yml`)
 - `cd game && npm run dev` — the game in a browser, hot reload; `?track=vpeak&mute&nointro` etc.
   (`NO_HMR=1 npx vite --port 5199` for headless tools: edits do not reload pages mid-test)
 - `python3 tools/mapview.py route|floors|objects <track> ...` — top-down route / floor heights / object footprints
@@ -48,6 +51,12 @@ is the reference track.
 - `node game/tools/road_check.mjs [tracks] [-v]` — road smoothness, zone poking through the road
 - `node game/tools/width_stages.mjs <track> <path points>` — why the road is the width it is there (each side, each stage)
 - `node game/tools/ride_check.mjs <track> [seconds]` — bumps, airtime, wall hits, camera jumps on one drive
+- `node game/tools/drive_check.mjs [tracks]` — eight computer racers, faster than real time: who gets home, lap times, wall hits, rescues
+- `node game/tools/session_check.mjs <outdir> [rounds] [tracks]` — the whole game with two pretend controllers: menus, split screen, pausing, restarts, then race after race watching what is left behind
+- `node game/tools/online_check.mjs <outdir> [track] [patience]` — a race between two machines (two browsers, a real connection): invitation, room, race, results, leaving
+- `node game/tools/lobby_check.mjs <outdir>` — the public room list from end to end (Cloudflare's runtime on this machine; `npm install` in
+  `lobby/` first). Putting it up: `lobby/README.md`
+- `node game/tools/prints.mjs` — the tracks' fingerprints (online races need the same on every machine; `npm run dist` runs it)
 - `node game/tools/intro_shots.mjs <track> <outdir>` — shots down the race intro (each flyover run, the crane move)
 - `node game/tools/top_shot.mjs <track> <path point> <span> <png> [above]` — straight down on the built track (junctions, forks, widths)
 - `node game/tools/menu_shot.mjs <outdir> [--race]` — the front end screen by screen, real key presses (title → race)
@@ -61,6 +70,7 @@ is the reference track.
 - `node game/tools/steer.mjs "http://localhost:5199/?track=vpeak&mute"` — real-keypress steering/drift check
 - `http://localhost:5199/tools/npcview.html?models=pc_BAM&clips=P01,C01&yaw=0,90` — NPC / driver models in their clips
 - Desktop app logs: `~/.config/EverKart/logs/everkart-*.log` (console, errors, crashes / hangs, a 5 s heartbeat)
+- Split screen straight into a race: `?track=kael&racer=HUM_3,DWM_2&players=2&nointro`
 - Steering convention: yaw increases = turn right; three.js meshes rotate by -yaw
 
 ## Repository
@@ -74,7 +84,7 @@ substance, not as raw quotes).
 
 - EverQuest's files are read from `Everquest/` (the player copies their EverQuest folder in;
   or `EVERQUEST_DIR`) through `tools/eqfiles.py` — read only. Never modify the player's EverQuest install.
-- Never commit EverQuest data or anything built from it: `Everquest/*`, `work/`, `game/public/`,
-  `game/electron/icon.png` (`.gitignore` covers them).
+- Never commit EverQuest data or anything built from it: `Everquest/*`, `work/`, `game/public/`
+  (`.gitignore` covers them). The icon and installer art in `game/brand/` are original work.
 - Original game only: no Mario Kart characters, art, items or music.
 - Commit or push only when the user asks.

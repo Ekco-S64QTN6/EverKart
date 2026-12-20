@@ -57,9 +57,12 @@
 - **Spells as items.** Spirit of Wolf, Flame Bolt, Ice Comet, Snare, Gate, Invisibility and more, each with
   its own particle effect from EverQuest.
 - **Kart racing done right.** Drifting with mini-turbos, rubber banding, CPU rivals, a course
-  flyover before every race, and full controller support.
-- **EverQuest's sound.** Each zone's own music and EverQuest's own sound effects. The finish line
-  gets the level-up ding.
+  flyover before every race, and full controller support with every button yours to change.
+- **Race your friends.** Split screen for up to four, and online rooms for up to eight, straight
+  from machine to machine: no account, no server, nothing to pay.
+- **EverQuest's sound.** Each zone's own music, arranged as a sixteen-bit console would have
+  played it or just as EverQuest scored it (Options), and EverQuest's own sound effects. The finish
+  line gets the level-up ding.
 
 > [!IMPORTANT]
 > **EverKart contains no EverQuest files.** You copy your own EverQuest folder into the project
@@ -100,12 +103,12 @@ the game and adds **EverKart** to your applications menu (Games).
 Double-click **`install.bat`**.
 
 It checks for Python, Node.js and FFmpeg and installs anything missing with `winget`. It then
-builds the game and runs **EverKart's installer**: Start menu and desktop shortcut.
+builds the game and runs **EverKart's own setup**: Start menu, desktop icon, clean uninstall.
 
 </td></tr>
 </table>
 
-The first build takes a while: it pulls 14 zones, their creatures, the racers, effects,
+The first build takes a while: it pulls 17 zones, their creatures, the racers, effects,
 sounds and music out of your EverQuest files. It needs about **4 GB** of free disk space. Full
 details, options and troubleshooting are in **[docs/INSTALL.md](docs/INSTALL.md)**.
 
@@ -120,15 +123,19 @@ toggles a window.
 |---|---|---|
 | Steer | ← → / A D | Left stick, D-pad |
 | Accelerate | ↑ / W | A |
-| Brake / reverse | ↓ / S | B |
-| Drift (hop, then release for a mini-turbo) | Space | RB / RT |
-| Cast your spell | E / Shift | LB / LT / Y |
-| Look behind (hold) | Q / C | X |
+| Cast your spell | E / Shift / Ctrl | B |
+| Brake / reverse | ↓ / S | X |
+| Look behind (hold) | Q / C | Y |
+| Hop / drift (release for a mini-turbo) | Space | LB / RB |
 | Back on the track | R | Back / View |
 | Pause | Esc / P | Start / Menu |
 
-Options → Controls has a second controller layout, **Triggers**: RT accelerates and LT brakes
-(both pressure-sensitive), RB drifts, LB or Y casts.
+The buttons are named as on an Xbox controller, and sit where a sixteen-bit kart racer had them.
+Options → Controls has a second layout, **Triggers** (RT accelerates and LT brakes, both
+pressure-sensitive; the rest stays), and every key and button can be changed there.
+
+In split screen each player has a controller of their own, or half the keyboard: W A S D with Space
+(drift) and E (spell) on the left; the arrows with Right Ctrl and Right Shift on the right.
 
 **Drifting:** hold drift while turning at speed. Steering into the turn charges it faster.
 The sparks go white, then blue (small turbo), then orange (big turbo); let go to boost.
@@ -146,7 +153,7 @@ The sparks go white, then blue (small turbo), then orange (big turbo); let go to
 | Nektulos Forest | Under the dark canopy | 2 laps |
 | Lavastorm Mountains | Between the lava flows | 2 laps |
 | Plane of Fear | Past the temple of Cazic-Thule | 2 laps |
-| Plane of Hate | Innoruuk's plaza and tower | 4 laps |
+| Plane of Hate | Innoruuk's great hall and the church square | 6 laps |
 | Plane of Growth | Around Tunare's tree | 2 laps |
 | Plane of Mischief | Bristlebane's garden | 3 laps |
 | Estate of Unrest | Round the haunted mansion | 4 laps |
@@ -174,8 +181,8 @@ route over the zone's real floor and lays a kart track along it. It poses EverQu
 models in their own animations, and packages everything into a desktop app.
 
 How every piece is made is described in **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)**, and
-how to turn a zone into a track in **[docs/TRACK_GUIDE.md](docs/TRACK_GUIDE.md)**. The plan for
-split-screen and online multiplayer is **[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)**.
+how to turn a zone into a track in **[docs/TRACK_GUIDE.md](docs/TRACK_GUIDE.md)**. How
+split screen and online races work is **[docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)**.
 
 ## 📂 Project layout
 
@@ -185,6 +192,7 @@ everkart/
 ├── game/             🏎️ the kart racer: src/ (three.js), electron/ (desktop app), tools/ (tests)
 ├── tools/            🐍 the build: reads Everquest/, writes the game's data (build.py runs it all)
 ├── tracks/           🏁 one file per track: route, inhabitants, scenes, music
+├── lobby/            🌐 the public room list (a tiny program on Cloudflare's free plan)
 ├── docs/             📖 install guide, how it works, how to make a track
 ├── install.sh        🐧 Linux installer
 ├── install.bat       🪟 Windows installer (runs install.ps1)
@@ -199,6 +207,8 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
 .venv/bin/python tools/build.py vpeak   # one track's data (fast), no app build
 cd game && npm install && npm run dev   # the game in a browser with hot reload: localhost:5199
 npm run dist                            # the desktop app for this system
+npm run dist:win                        # the Windows installer, on Linux too (needs Wine)
+npm test                                # the checks that need no EverQuest files
 ```
 
 Start a race directly: `http://localhost:5199/?track=vpeak&nointro`. The desktop app takes
@@ -206,11 +216,13 @@ Start a race directly: `http://localhost:5199/?track=vpeak&nointro`. The desktop
 
 ## 🗺️ Roadmap
 
-Veeshan's Peak is being perfected first. Next come a studio-quality front end (title screen,
-options, a campaign, and a carousel character select with every model riding correctly), then
-every other track brought to the same standard. The full plan is in **[ROADMAP.md](ROADMAP.md)**.
+Every track is being brought to Veeshan's Peak's standard, one play-test at a time; online races
+are new and want real networks under them. The full plan is in **[ROADMAP.md](ROADMAP.md)**.
 
 ## ⚖️ Legal
+
+EverKart's code, documents and original art are free software under the **[MIT licence](LICENSE)**.
+It covers nothing of EverQuest's.
 
 EverKart is a free, non-commercial fan project. It is **not affiliated with, endorsed by or
 sponsored by Daybreak Game Company LLC** or the Project 1999 team. *EverQuest* and *Norrath* are
@@ -218,7 +230,8 @@ trademarks of Daybreak Game Company LLC.
 
 This repository contains **no EverQuest files and nothing made from them**. All of EverQuest's
 art, models, sounds and music come from the player's own copy, at build time, on the player's
-own machine. Builds of the game contain that material and must not be distributed.
+own machine. Builds of the game contain that material and must not be distributed, whatever the code's
+licence.
 
 ## 🙏 Acknowledgements
 

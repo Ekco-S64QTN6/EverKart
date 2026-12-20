@@ -75,35 +75,8 @@
   "road_bright": 1.3,
   "barrier": "portst1.bmp"
  },
- "menu_name": "Plane of Fear",
- "item_rows": [
-  0.22,
-  0.62
- ],
  "laps": 2,
  "music3d": "eerie_8.ogg",
- "skirmishes": [
-  {
-   "count": 10,
-   "heroes": [
-    "pc_HUM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_ERM",
-    "pc_DAF",
-    "pc_HOM",
-    "pc_OGM",
-    "pc_GNF"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "SCA"
-   ],
-   "foeHeight": 5
-  }
- ],
  "scenes": [
   {
    "model": "CAZ",
@@ -134,7 +107,7 @@
   {
    "kind": "fight",
    "title": "A raid on the golems",
-   "along": 0.3,
+   "along": 0.55,
    "foes": [
     "GOL"
    ],
@@ -178,18 +151,18 @@
   }
  ],
  "people": [
-  "pc_DWM_pl",
-  "pc_DAF_pl",
-  "pc_ERM_pl",
-  "pc_HIF_pl",
-  "pc_ELF_ch",
+  "pc_DWM_a3",
+  "pc_DAF_a3",
+  "pc_ERM_a15",
+  "pc_HIF_a12",
+  "pc_ELF_a2",
   "pc_HUM_a3",
   "pc_BAM_a3",
   "pc_OGM_a3",
   "pc_TRM_a3",
   "pc_HUF_a3",
   "pc_HIM_a3",
-  "pc_GNM_a2",
+  "pc_GNM_a10",
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
@@ -212,10 +185,10 @@
    "roles": [
     {
      "who": [
-      "pc_DAM_a3",
-      "pc_ERM_pl",
-      "pc_DAF_pl",
-      "pc_TRM_a3"
+      "pc_DAM_a11",
+      "pc_ERM_a10",
+      "pc_DAF_a11",
+      "pc_TRM_a2"
      ],
      "count": 6,
      "does": "chant",
@@ -232,10 +205,10 @@
    "roles": [
     {
      "who": [
-      "pc_GNM_a2",
+      "pc_GNM_a10",
       "pc_HAF_a2",
       "pc_HUM_a3",
-      "pc_ELF_ch"
+      "pc_ELF_a2"
      ],
      "count": 4,
      "does": "fear",
@@ -251,9 +224,9 @@
    "roles": [
     {
      "who": [
-      "pc_HIF_pl",
+      "pc_HIF_a12",
       "pc_DWF_a3",
-      "pc_GNM_a2"
+      "pc_GNM_a10"
      ],
      "count": 3,
      "does": "watch",
@@ -274,9 +247,9 @@
     }
    ],
    "who": [
-    "pc_DWM_pl",
-    "pc_HIF_pl",
-    "pc_ERM_pl",
+    "pc_DWM_a3",
+    "pc_HIF_a3",
+    "pc_ERM_a3",
     "pc_BAM_a3"
    ],
    "count": 5

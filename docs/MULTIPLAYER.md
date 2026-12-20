@@ -1,95 +1,46 @@
-# Multiplayer — design
+# Multiplayer
 
-Two ways to race other people: **split screen** on one machine (up to four players, one quarter
-of the screen each, as the classic console kart racers did it) and **online** (a host opens a
-lobby, friends join, the race runs between their machines). This document is the plan; the
-work is tracked in ROADMAP.md (P7).
+Two ways to race other people, both in the game:
 
----
+- **Split screen** on one machine: two to four players, each with a controller or half a keyboard.
+- **Online**: one player hosts a room, up to seven friends join it, and the race runs between their
+  machines. No server ever runs a race, and nothing costs anything to run.
 
-## 1. What both need first: a race with more than one driver at the controls
-
-Today a race has exactly one human, `player` in `game/src/main.js`, and everything that means
-"you" hangs off it. Both kinds of multiplayer start by replacing that with a list of **seats**:
-
-| Today (one `player`) | Per seat |
-|---|---|
-| `readControls()` merges the keyboard and the first controller | each seat reads its own device (keyboard, pad 1–4) or a remote player |
-| the chase camera's state is loose variables in `start()` (`camYaw`, `camIdeal`, `camReach`, `rearWas`) | a `ChaseCamera` per seat |
-| one DOM HUD (`#hud`) | a HUD per seat, laid out in its part of the screen |
-| lap times, best lap, WRONG WAY, rescue (R), the finish ding, rumble, the rolling sound | per seat |
-| the items' "You" / "Your" lines (`items.js` `who`, `whose`) and sounds | per seat's name |
-| rubber banding: every CPU measures its gap to `player` | to the leading human (the pack keeps the leader honest; trailing humans get the better spells) |
-| results: one row marked "you" | every human's row marked |
-
-Three more pieces of groundwork:
-
-- **A race that ends without reloading the page.** Restart, Next track and Main menu all set
-  `location.search` today, which reloads the page. Joined controllers and, above all, network
-  connections live in the page, so a race must be started and torn down in place (its scene,
-  GPU memory, listeners, timers).
-- **A fixed simulation step.** The race advances by the frame's `dt` (clamped to 0.05 s), so a
-  kart on a 144 Hz screen takes different collision steps from one on a 60 Hz screen. Racing
-  online needs every machine to simulate the same way: physics at a fixed 60 steps a second,
-  drawing in between. Separating "simulate" from "draw" is also what lets split screen draw the
-  same moment from four cameras.
-- **One random seed per race.** NPC placement, fights, weather and spell rolls use
-  `Math.random()` (about 50 places). With a seeded generator, every machine in an online race
-  builds the same race from the host's seed — the same raid, the same rain — without sending
-  any of it over the network.
+This document says how both work, why they work that way, and what is left to do. The work is
+tracked in ROADMAP.md (P7).
 
 ---
 
-## 2. Split screen (local, up to four players)
+## 1. What both stand on
 
-**Layouts.** One player: full screen. Two: one view above the other (wide views, as the classic
-kart racers did it; side by side as an option). Three and four: quarters; with three, the
-fourth quarter shows the course map with every racer on it. Thin dividers in the front end's
-gold trim.
+| Piece | Where | What it does |
+|---|---|---|
+| **Seats** | `game/src/input.js` | a seat reads one player's controls: a controller, all of the keyboard or half of it |
+| **Views** | `game/src/view.js`, `camera.js`, `hud.js` | each player on this machine has a part of the screen, a chase camera and a HUD (laps, spell, place, map, messages) |
+| **The race** | `game/src/sim.js` | karts, drivers, laps, rescues and spells, in fixed steps of a sixtieth of a second whatever the screen's rate; drawing falls in between |
+| **One seed per race** | `game/src/rng.js` | the rivals, how they drive, the weather, the raid beside the road: the same seed builds the same race on every machine |
+| **The stage** | `game/src/stage.js` | a zone with its road, people, sky, weather and music: kept for a restart, given back to the graphics card when the race is over |
+| **The session** | `game/src/session.js` | a race from the grid to the results. It starts, restarts and ends without the page being reloaded, so controllers and connections live on |
 
-**Drawing.** One renderer, one scene; for each seat, `setViewport` / `setScissor` to its part of
-the screen, its camera (aspect from its rectangle), `render`. Everything that follows "the"
-camera today is set per view before that view is drawn: the sky dome, the rain / snow box, the
-rule that hides a kart right in front of the lens, effect sprites that face the camera.
+`game/tools/session_check.mjs` plays the whole of it with two pretend controllers, then starts and
+ends races over and over and checks that nothing piles up.
 
-**Performance — measured, not guessed.** Draw calls per frame for one view (2026-11-24, a race
-a few seconds in, the game's own scene with each part hidden in turn):
+---
 
-| Track | Total | Creatures (NPCs) | Zone | Karts |
-|---|---|---|---|---|
-| Veeshan's Peak | ~1,300 | ~720–800 | ~35 | ~50 |
-| North Karana | ~1,950 | ~1,350 | ~70 | ~70 |
-| Butcherblock | ~2,050 | ~1,400 | ~80 | (noise) |
+## 2. Split screen
 
-On the user's machine the desktop app's log shows 60–100 fps for one view at 1080p, North
-Karana at the bottom (~62 fps with ~1,900 draw calls). Each extra view costs about a whole
-frame's draw calls, so four views of North Karana as it stands would be ~7,800 draw calls — far
-too many. The zone itself is cheap (its pieces are already culled to what the camera sees); the
-**creatures are two thirds of the cost**. The plan, in order of payoff:
+**Joining.** Main menu → Split Screen: whoever presses A joins, in that order; the keyboard joins
+with Space or Enter, and a second player can take its other half. Each player then picks a racer with their own controls; player 1 picks the class and the track.
 
-1. Each creature drawn in as few pieces as possible: merge a model's parts that share a texture
-   at export (a creature is many small skinned pieces today).
-2. Per view, skip creatures past the fog (they are drawn now even where the fog hides them) and
-   past a distance where they are a few pixels tall; with three or four views, bring the fog and
-   the far clip in (the classic kart racers did exactly this).
-3. A render-resolution setting per view count (the Options' render resolution already exists).
-4. Measure again on the user's machine after each step; the target is 60 fps with four views.
+**The screen.** Two players: one view above the other, with a longer lens (a half screen is wide and
+low). Three or four: quarters. The intro plays once over the whole screen - any player can skip
+it - and then the screen splits and each camera drops in behind its kart.
 
-**Controllers.** A "press A to join" step: each device that presses joins as the next player (the
-keyboard can be one player). Each player's rumble on their own pad. A pad that disconnects
-mid-race pauses the race and asks for it back.
+**The race.** Players start at the back of the grid. The computer's racers measure their catching up
+against the leading player. Each player has their own lap times, spells, messages, warnings and
+rumble. Any player can pause for everyone; a controller that is unplugged pauses the race and says so.
 
-**Front end.** Main menu → number of players → class (50cc / 100cc / 150cc) → one racer panel
-per player (each player turns their own carousel; only the racers near each selection are
-built, as now) → track or cup, chosen by player 1. Campaign for two to four players: every human
-scores points; standings and the podium show them all.
-
-**Race.** The intro flyover plays full screen once (any player can skip), then the screen splits
-and each player's camera drops in behind their kart. Start from any player pauses everyone.
-Humans start at the back of the grid, as one player does now.
-
-**Sound.** One listener: sounds in the world are heard from the nearest player's camera; each
-player's own kart is mixed lower so four engines do not drown the race; the music once.
+**Sound.** The music plays once; a sound in the world is heard from the nearest player's camera.
 
 ---
 
@@ -99,105 +50,128 @@ player's own kart is mixed lower so four engines do not drown the race; the musi
 
 | Approach | Verdict |
 |---|---|
-| A dedicated game server that simulates every race | **No.** The race cannot be simulated without the zone's geometry (walls, floor, road), which is built from each player's own EverQuest files. A server would have to hold EverQuest data — which this project never ships or hosts — and would cost money for every race. |
-| Lockstep / rollback (fighting-game netcode) | **No.** It needs every machine's simulation to match bit for bit (BVH raycasts against the zone, floating point across machines) and either adds input delay or re-simulates eight karts against the zone on every correction. Kart racers do not use it. |
-| Peer to peer, every machine sends to every other (mesh) | Works for eight, but 28 connections, and every one that fails to get through a home router breaks the race. |
-| **Peer to peer around the host (star)** | **Chosen.** Each player connects to the host only. Each machine drives its own kart; the host decides everything shared. This is how console kart racers run their online races. |
+| A game server that simulates every race | **No.** A race needs the zone's walls and floor, which each player builds from their own EverQuest files. A server would have to hold EverQuest data, which this project never hosts - and would cost money for every race. |
+| Lockstep / rollback | **No.** Every machine's simulation would have to match bit for bit, or eight karts be simulated again against the zone at every correction. |
+| Everyone connected to everyone | 28 connections for eight players, and every one that fails breaks the race. |
+| **Everyone connected to the host** | **Chosen.** Every machine runs the whole race, but decides only for its own karts. |
 
-### Who decides what
+### Who decides what (`game/src/net/netrace.js`)
 
-- **Your kart: your machine.** Your kart is simulated exactly as in single player — no input
-  delay, ever. It sends its state about 30 times a second: position, velocity, heading, steering,
-  drift state, turbo, spin-out, item held, progress, lap (~60 bytes).
-- **Other karts: drawn from their messages.** Extrapolated from the last state by its age and the
-  connection's delay (velocity and turn rate), the drawn kart eased toward that point (no
-  teleports below ~15 units). Bumps: each machine pushes only its own kart away from the others.
-- **CPU racers: the host** runs their drivers and sends them like any other kart.
-- **Spell gems:** a pickup is claimed by the picker and confirmed by the host, which rolls the
-  spell (by race position, as now) and respawns the gem for everyone.
-- **Spells:** casting is an event to everyone with a spell id and its starting point. A flame
-  bolt follows the racing line, so every machine flies it the same way from the same start; a
-  hit by a bolt or a whirl is decided **by the machine of the kart that was hit** (it alone knows
-  exactly where its kart is — what you see is what hits you). Spells with a target (Snare: the
-  kart ahead; Lightning: the leader) are decided by the host at the moment of casting.
-- **Race order, laps, finish:** each machine reports its own laps; finish times are taken on the
-  racer's own machine in the shared race clock, so a lag spike never costs a place; the host
-  publishes the final order.
-- **The clock:** the host starts the countdown at a moment in its own time; each player knows the
-  offset to the host's clock from a few ping exchanges, so "GO" lands at the same moment
-  everywhere. Loading: the host waits until every player has loaded (with a time limit), then
-  everyone's intro plays locally.
-- **No pause online** — Start opens the menu over a race that carries on, as online racers do.
-- **A player who drops:** their kart becomes a CPU on the host. If the host drops, the race ends
-  for everyone (moving the host to another machine can come later, if it is ever needed).
+- **Your kart: your machine.** It drives exactly as in a single race, with no wait for the network.
+  Its state goes out 30 times a second: 36 bytes of position, speed, heading, drift, turbo, spell
+  effects, lap.
+- **The other karts** are drawn from their last state, carried on for as long as it is old (half a
+  second at most). When the next one disagrees, the difference is worn off over a few frames; only a
+  kart more than 18 units off is put straight. When karts touch, each machine moves only its own.
+- **The computer's racers** are driven by the host's machine.
+- **Spell gems:** the host rolls the spell when a kart drives through one, and tells everyone.
+- **Spells:** the caster's machine says what was cast, from where and at whom; every machine plays
+  it. Whether a spell **hits** is decided by the machine of the kart it would hit: what you see is
+  what hits you. The host lets a spell through only from a player it gave that spell to.
+- **Finishing:** every machine times its own karts on the shared clock, so a slow moment on the
+  network never costs a place.
+- **The clock:** each machine learns the host's clock from the quickest of its last pings. The host
+  waits until everyone has loaded (90 seconds at most), then names the moment of GO.
+- **No pause.** Start opens the menu over a race that goes on.
+- **A player who leaves:** the host's machine drives their kart on. If the host leaves, the race
+  ends for everyone, back at their menus.
 
-### The connection
+### The connection (`game/src/net/link.js`)
 
-- **WebRTC data channels** — built into Electron's Chromium (and into the browser build), they
-  get through most home routers on their own, and they are encrypted. Two channels per player:
-  one unreliable and unordered for kart states (a late state is useless — the next one is
-  already coming), one reliable and ordered for events (lobby, spells, hits, laps, finish).
-- **Bandwidth:** a player sends ~2 KB/s. The host relays every kart to every player: with eight
-  karts about 100 KB/s (under 1 Mbit/s) of upload, fine for a home connection.
-- **Playable latency:** up to about 150 ms round trip (the same continent), because your own kart
-  never waits for the network.
-- **A small lobby service** — the only server. It lists open lobbies, hands out room codes, and
-  passes each connection's setup between players until they are connected; then it is out of
-  the race. It carries a few kilobytes per player and **no game data at all**. Its code lives in
-  the repository (a small Node.js WebSocket server), so anyone can run one; the game's options
-  hold its address.
-- **Getting through strict routers:** most players connect directly (STUN: a public service
-  tells each machine its outside address). For the remaining ~10–15% (strict NAT, some mobile and
-  carrier networks) a relay (TURN) forwards their traffic: coturn on the same small server, or a
-  hosted TURN service.
-- **LAN:** the host's own app runs the lobby service on the local network and the others join by
-  its address (or find it on the network) — no internet needed.
-- **Privacy:** as in any peer-to-peer game, players in a race can see each other's IP addresses;
-  forcing the relay hides them, at a little extra delay. Messages from other players are
-  checked (sizes, ranges) before use.
+WebRTC data channels, which are part of the app already: encrypted, straight from machine to machine.
+One channel keeps events in order and never loses one; the other carries kart states, where a late
+one is worth nothing. The host of a race of eight
+players sends about 65 KB/s of kart states (worked out, not yet measured: some 200 KB/s with the network's own wrapping).
 
-### Each player built the game from their own files
+Two machines find each other in one of three ways. The first two need no server of EverKart's:
 
-Two players' builds can differ: another EverQuest client version (a Project 1999 install and a
-current one do not have identical zones), or another EverKart version. A race only works if
-everyone drives on the same road, so:
+1. **On one network** (a LAN, or a VPN between friends): the host's room shows its address; the others
+   type it under *Join on this network*. The host's app answers on port 47777 while its room is open,
+   only to that network, and only this one question (`game/electron/lan.cjs`).
+2. **Anywhere:** *Invite* copies a code; send it to a friend by any chat. They paste it under *Join with
+   an invitation*, which copies a reply to send back; the host pastes that. One code per friend. Each
+   machine asks a free public service (STUN, `stun.cloudflare.com`) what its address looks like from
+   outside, which is all that service ever hears.
+3. **The public list**, if this build has one: section 4.
 
-- the build writes a fingerprint of each track (a hash of its track data and its zone's collision
-  geometry) and of the racer list;
-- joining a lobby exchanges the EverKart version and those fingerprints;
-- the host can only pick tracks every player has with an identical fingerprint; any other is
-  shown greyed out with the reason ("Oasis of Marr: a player's copy was built from a different
-  EverQuest version");
-- a racer one player lacks is shown on that player's screen as a stand-in;
-- **no EverQuest data is ever sent between players.**
+**What cannot be promised.** Most home routers let such a connection through. Some do not: two strict
+("symmetric") routers, some mobile and carrier networks, some company networks. There the game says
+*The two machines could not reach each other*. What helps: hosting from the other side, a VPN
+between friends (then way 1), or a relay (below).
 
-### The lobby (front end)
+### What is checked
 
-Main menu → **Online** → *Host a race* / *Join with a code* / *Browse races* (public lobbies and
-LAN races). The lobby screen: each player's name, racer, ping and ready state; the host picks the
-class, track (or cup), laps and whether CPU racers fill the grid; Start when everyone is ready.
-After a race, back to the lobby (track voting later). A player name in Options; no accounts.
-Two players on one machine can join an online race together (split screen + online).
+- **The same road for everyone.** Two builds can differ: another EverQuest client, another EverKart.
+  Before every app build `game/tools/prints.mjs` takes a fingerprint of each track - its road and the
+  zone's shape, not its people or light. Joining exchanges fingerprints, and the host can pick only
+  tracks that are identical for everyone. A different version of the rules of talking
+  (`PROTOCOL`) is turned away with a sentence saying who has to update.
+- **Every message** (`game/src/net/protocol.js`): its kind, the length of every list and text, the
+  range of every number, whose kart it speaks for, how many a second. What does not fit is dropped.
+  A connection code is taken apart and rebuilt from checked pieces, never handed on as it came.
+- **No EverQuest data is ever sent** between players: names, choices, kart states and events only.
+- **Privacy:** players in a room can see each other's IP address, as in any peer-to-peer game.
+  A code is good for one connection; a room is open to strangers only when its host says so.
 
 ---
 
-## 4. Order of work
+## 4. The public room list (`lobby/`)
 
-1. **Groundwork** — seats; the race started and ended without a page reload; the fixed
-   simulation step; the seeded random generator.
-2. **Split screen, two players** — end to end: join, class, two racer panels, track, race, results.
-3. **Three and four players** — the layouts, then the performance work above, measured on the
-   user's machine at each step.
-4. **Online core** — the network layer (WebRTC, the lobby service, a lag / packet-loss simulator
-   for testing on one machine), host and join by room code, two players racing, CPUs from the host.
-5. **Online racing complete** — spells and hits, finish order, players dropping, the track
-   fingerprint check.
-6. **Online polish** — public lobby browser, LAN races, online cups, split-screen players online.
+For racing people you have not met: a host sets *Who can join* to *Everyone*, and the room appears under
+*Online → Public races* for every player whose game uses the same list. It is a small meeting point on
+the internet that passes the two connection codes of section 3 and nothing else; the race goes on
+without it. **A build without a list's address (`game/src/net/address.js`) shows none of it**, and nothing
+else needs it. How to put one up, what it knows and its limits: [lobby/README.md](../lobby/README.md).
 
-**Testing:** split screen with a test page that fills the other seats with CPU drivers; online
-with two app windows on one machine (`--windowed`) through the lag simulator, then two machines.
-The user play-tests each step in the desktop app, as with everything else.
+- **A host keeps one connection open** and says on it what its room looks like. The room *is* that
+  connection: nothing is written down, and a room is gone with its host. While nobody speaks, the
+  program sleeps.
+- **A guest** reads the list (every five seconds while looking at it) and knocks: its code goes to the
+  host's game, which decides, and the reply comes back. Rooms that are full, racing, or built from other
+  EverQuest files are shown as such beforehand.
+- **Private until opened.** A room is never on the list by itself, and the game says on both screens that
+  players who connect can see each other's internet address.
+- **Showing someone out:** the host can take a player out of any room; through the list they cannot come
+  back to that room. (It knows them by their address, so a determined one who changes it can.)
+- **If the list is away,** the room says so and keeps trying; invitations and the local network work on.
 
-**The one decision that needs the user:** where the public lobby service runs (a small hosted
-server — a monthly cost and an account — or a free tier of a hosting service). LAN and
-direct-address play need nothing.
+It runs on **Cloudflare Workers with a Durable Object**, free plan (checked 2026-12-20 on Cloudflare's own
+pages):
+
+| | Free plan | What it uses |
+|---|---|---|
+| Requests | 100,000 a day; messages on an open connection count 20 to 1 | one per look at the list, one per knock, a few per room |
+| Duration | 13,000 GB-s a day; none while it sleeps between messages | close to none |
+| Storage | 5 GB | none |
+| Past a limit | requests fail until midnight UTC; there is no paid overage | the list is away; everything else goes on |
+
+**A relay (TURN)** would get the last few players through strict routers, by carrying their race. That
+is real traffic, so it can cost: Cloudflare asks $0.05 per GB, after a free allowance its own pages
+disagree on (the FAQ says 1,000 GB; the overview page says free only with another of its products).
+It stays an optional setting for a player who brings their own, never something EverKart pays for.
+
+Sources: [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/),
+[limits](https://developers.cloudflare.com/durable-objects/platform/limits/),
+[TURN](https://developers.cloudflare.com/realtime/turn/), [TURN FAQ](https://developers.cloudflare.com/realtime/turn/faq/).
+
+---
+
+## 5. Checking it
+
+| | |
+|---|---|
+| `game/test/net.test.mjs` | messages, codes, rooms, and whole races between three machines over a slow, lossy pretend network: the same order and times on each |
+| `game/test/lan.test.mjs` | the host's door: what it answers, what it turns away |
+| `node game/tools/online_check.mjs <outdir> [track] [patience]` | two browsers play through the real screens and a real connection: invitation, reply, room, race, results, the next race, a player leaving |
+| `game/test/lobby.test.mjs` | the public list's rules: who is on it, who may knock, its limits |
+| `node game/tools/lobby_check.mjs <outdir>` | the public list from end to end: Cloudflare's runtime on this machine, two browsers; also with the list gone in the middle of a race |
+| `node game/tools/session_check.mjs <outdir>` | split screen from the title to the results, and race after race |
+| `node game/tools/perf_check.mjs <track> q="players=2"` | the frame rate with two (three, four) views |
+
+## 6. Left to do
+
+- Play it: two machines on one network, then two homes over the internet. The checks above run on one
+  machine, and only a real network shows what a real network does.
+- Split-screen players in an online race together; online cups; voting for the next track.
+- Split-screen campaign.
+- Moving the host to another machine when the host leaves, if it is ever missed.

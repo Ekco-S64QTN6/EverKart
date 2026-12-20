@@ -9,6 +9,7 @@
 // Only the racers near the selection are built (an LRU of karts): the list can be any length.
 import * as THREE from 'three';
 import { Kart, seatDriver, animateKart } from '../kart.js';
+import { free } from '../free.js';
 
 const COLORS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xd4ac0d, 0x8e44ad, 0xe67e22, 0x16a085, 0xb03a2e];
 const STEP = 0.34;              // radians between racers on the arc
@@ -66,7 +67,8 @@ export class Showroom {
     this.podium = [];
     this.t = 0;
     this.build();
-    addEventListener('resize', () => this.resize());
+    this.off = new AbortController();
+    addEventListener('resize', () => this.resize(), { signal: this.off.signal });
     this.resize();
   }
 
@@ -268,6 +270,15 @@ export class Showroom {
   }
 
   render() {
+    this.renderer.info.reset();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    this.off.abort();
+    for (const { kart } of this.karts.values()) free(kart.mesh);
+    this.karts.clear();
+    this.scene.background.dispose();
+    free(this.scene);
   }
 }

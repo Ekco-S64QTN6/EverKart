@@ -3,7 +3,6 @@
  "zone": "veeshan",
  "title": "Veeshan's Peak",
  "sub": "From the zone-in to Phara Dar's lair",
- "menu_name": "Veeshan's Peak",
  "waypoints": [
   [
    60,
@@ -272,11 +271,6 @@
  "laps": 1,
  "music_zone": "templeveeshan",
  "music3d": "templeveeshan_3.ogg",
- "item_rows": [
-  0.2,
-  0.55,
-  0.85
- ],
  "course": {
   "road": "veflor2a.bmp",
   "kerb": "vetrim5a.bmp",
@@ -331,7 +325,6 @@
    "face": "racers"
   }
  ],
- "skirmishes": [],
  "vignettes": [
   {
    "kind": "named",
@@ -351,21 +344,21 @@
    "foeName": "Silverwing",
    "foeHeight": 40,
    "heroes": [
-    "pc_HUM",
-    "pc_BAM",
-    "pc_OGM",
-    "pc_DWM",
-    "pc_ERM",
-    "pc_HIF_pl",
-    "pc_DWM_pl",
-    "pc_DAF_pl",
-    "pc_ERM_pl",
-    "pc_ELF_ch",
-    "pc_GNF",
-    "pc_HOM",
-    "pc_HIF",
-    "pc_ELF",
-    "pc_DAF"
+    "pc_HUM_a3",
+    "pc_BAM_a3",
+    "pc_OGM_a3",
+    "pc_DWM_a3",
+    "pc_ERM_a13",
+    "pc_HIF_a16",
+    "pc_TRM_a2",
+    "pc_DAF_a3",
+    "pc_ELF_a2",
+    "pc_GNF_a12",
+    "pc_HOM_a2",
+    "pc_HUF_a3",
+    "pc_DAM_a11",
+    "pc_DWF_a3",
+    "pc_HIM_a3"
    ],
    "count": 18,
    "heroHeight": 6.5,
@@ -381,7 +374,7 @@
     105,
     360
    ],
-   "hero": "pc_HUM_mnk",
+   "hero": "pc_HUM_a4",
    "foe": "RAP",
    "count": 7,
    "foeHeight": 8,
@@ -545,18 +538,18 @@
   }
  ],
  "people": [
-  "pc_DWM_pl",
-  "pc_DAF_pl",
-  "pc_ERM_pl",
-  "pc_HIF_pl",
-  "pc_ELF_ch",
+  "pc_DWM_a3",
+  "pc_DAF_a3",
+  "pc_ERM_a13",
+  "pc_HIF_a16",
+  "pc_ELF_a2",
   "pc_HUM_a3",
   "pc_BAM_a3",
   "pc_OGM_a3",
   "pc_TRM_a3",
   "pc_HUF_a3",
   "pc_HIM_a3",
-  "pc_GNM_a2",
+  "pc_GNM_a10",
   "pc_DAM_a3",
   "pc_HAF_a2",
   "pc_DWF_a3"
@@ -577,11 +570,11 @@
     },
     {
      "who": [
-      "pc_DWM_pl",
-      "pc_DAF_pl",
-      "pc_ERM_pl",
-      "pc_HIF_pl",
-      "pc_ELF_ch",
+      "pc_DWM_a3",
+      "pc_DAF_a3",
+      "pc_ERM_a13",
+      "pc_HIF_a16",
+      "pc_ELF_a2",
       "pc_HUM_a3",
       "pc_BAM_a3",
       "pc_OGM_a3",
@@ -604,11 +597,11 @@
    "roles": [
     {
      "who": [
-      "pc_DWM_pl",
-      "pc_DAF_pl",
-      "pc_ERM_pl",
-      "pc_HIF_pl",
-      "pc_ELF_ch",
+      "pc_DWM_a3",
+      "pc_DAF_a3",
+      "pc_ERM_a13",
+      "pc_HIF_a16",
+      "pc_ELF_a2",
       "pc_HUM_a3",
       "pc_BAM_a3",
       "pc_OGM_a3",
@@ -625,7 +618,7 @@
    "title": "Two monks sparring",
    "along": 0.35,
    "who": [
-    "pc_HUM_mnk"
+    "pc_HUM_a4"
    ],
    "count": 2
   },
@@ -673,13 +666,13 @@
    "kind": "story",
    "scene": "campfire",
    "title": "A group resting before the peak",
-   "along": 0.8,
+   "along": 0.88,
    "who": [
-    "pc_DWM_pl",
-    "pc_DAF_pl",
-    "pc_ERM_pl",
-    "pc_HIF_pl",
-    "pc_ELF_ch",
+    "pc_DWM_a3",
+    "pc_DAF_a3",
+    "pc_ERM_a13",
+    "pc_HIF_a16",
+    "pc_ELF_a2",
     "pc_HUM_a3",
     "pc_BAM_a3",
     "pc_OGM_a3",
@@ -689,11 +682,11 @@
    "roles": [
     {
      "who": [
-      "pc_DWM_pl",
-      "pc_DAF_pl",
-      "pc_ERM_pl",
-      "pc_HIF_pl",
-      "pc_ELF_ch",
+      "pc_DWM_a3",
+      "pc_DAF_a3",
+      "pc_ERM_a13",
+      "pc_HIF_a16",
+      "pc_ELF_a2",
       "pc_HUM_a3",
       "pc_BAM_a3",
       "pc_OGM_a3",
@@ -706,7 +699,7 @@
     },
     {
      "who": [
-      "pc_ERM_pl"
+      "pc_HIF_a16"
      ],
      "count": 1,
      "does": "chant",

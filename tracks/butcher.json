@@ -3,10 +3,10 @@
  "zone": "butcher",
  "title": "Butcherblock Mountains",
  "sub": "From the docks to the gates of Kaladim",
- "menu_name": "Butcherblock",
  "half_width": 22,
+ "gentle": 4,
  "laps": 2,
- "music_zone": "butcher",
+ "music_zone": "kaladima",
  "waypoints": [
   [
    1300,
@@ -83,11 +83,6 @@
   "barrier": "dock.bmp",
   "road_bright": 1.2
  },
- "item_rows": [
-  0.2,
-  0.55,
-  0.85
- ],
  "npcs3d": [
   {
    "model": "ORC",
@@ -117,7 +112,11 @@
   {
    "model": "AVI",
    "count": 5,
-   "height": 5
+   "height": 5,
+   "variants": [
+    0,
+    1
+   ]
   },
   {
    "model": "BET",
@@ -127,7 +126,7 @@
   {
    "model": "SNA",
    "count": 4,
-   "height": 2
+   "height": 1.2
   },
   {
    "model": "SPI",
@@ -208,12 +207,11 @@
    "count": 3,
    "heroes": [
     "pc_GNM_a0",
-    "pc_GNF_lo",
+    "pc_GNF_a12",
     "pc_GNM_a1"
    ],
    "foes": [
-    "SPI",
-    "SNA"
+    "SPI"
    ],
    "foeHeight": 3,
    "radius": 9
@@ -226,39 +224,70 @@
    "group": 3,
    "count": 2,
    "sow": 0.4
-  }
- ],
- "skirmishes": [
+  },
   {
-   "count": 24,
-   "heroes": [
-    "pc_DWM",
-    "pc_GNF",
-    "pc_HUM",
-    "pc_ELF",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_HOM"
+   "kind": "fight",
+   "title": "Fighting the undead pawns on the giant chessboard",
+   "at": [
+    845,
+    -2395
    ],
-   "heroHeight": 6,
+   "intro": true,
+   "rank": 0.5,
    "foes": [
-    "ORC"
+    "SKE",
+    "SKE.1"
    ],
-   "foeHeight": 7,
-   "feature": true
+   "pairs": 3,
+   "foeHeight": 6,
+   "radius": 26
+  },
+  {
+   "kind": "ship",
+   "title": "The boat to Freeport",
+   "model": "PRE",
+   "height": 121,
+   "water": -13,
+   "keel": 9,
+   "loop": {
+    "center": [
+     1150,
+     3560
+    ],
+    "rx": 900,
+    "ry": 430,
+    "start": 255
+   },
+   "speed": 22,
+   "deck": [
+    13.1,
+    -45,
+    25,
+    13.8
+   ],
+   "crewCount": 8,
+   "crew": [
+    "pc_DWM_a1",
+    "pc_HUM_a1",
+    "pc_GNF_a1",
+    "pc_ELF_a0",
+    "pc_HIF_a13",
+    "pc_HOM_a1"
+   ],
+   "intro": false
   }
  ],
- "music3d": "butcher_1.ogg",
+ "music3d": "kaladima_6.ogg",
  "people": [
-  "pc_DWM_lo",
+  "pc_DWM_a1",
   "pc_DWF_a1",
   "pc_GNM_a0",
-  "pc_GNF_lo",
+  "pc_GNF_a12",
   "pc_HOM_a1",
   "pc_HOF_a1",
   "pc_DWM_a2",
   "pc_ELM_a1",
-  "pc_HUM_lo",
+  "pc_HUM_a0",
   "pc_DWF_a0"
  ],
  "life": [
@@ -270,8 +299,8 @@
     {
      "who": [
       "pc_GNM_a0",
-      "pc_GNF_lo",
-      "pc_HOM_a1"
+      "pc_GNF_a12",
+      "pc_GNM_a1"
      ],
      "count": 5,
      "does": "cheer",
@@ -323,7 +352,7 @@
     },
     {
      "who": [
-      "pc_DWM_lo"
+      "pc_DWM_a1"
      ],
      "count": 1,
      "does": "craft",
@@ -332,7 +361,7 @@
     },
     {
      "who": [
-      "pc_GNF_lo",
+      "pc_GNF_a12",
       "pc_HOM_a1"
      ],
      "count": 2,
@@ -388,7 +417,7 @@
     },
     {
      "who": [
-      "pc_DWM_lo"
+      "pc_DWM_a1"
      ],
      "count": 1,
      "does": "haul",
@@ -414,40 +443,40 @@
   },
   {
    "kind": "trade",
-   "title": "Haggling on the docks",
-   "along": 0.95,
-   "radius": 12,
+   "title": "Haggling over the catch",
+   "along": 0.9,
+   "radius": 14,
    "props": [
     {
      "model": "FISHCART",
      "at": [
       0,
-      7
+      11
      ],
      "yaw": 90
     },
     {
      "model": "CRATEA",
      "at": [
-      -5,
-      4
+      -9,
+      6
      ]
     },
     {
      "model": "BARREL3",
      "at": [
-      5,
-      4
+      9,
+      6
      ]
     }
    ],
    "who": [
-    "pc_DWM_lo"
+    "pc_DWM_a1"
    ],
    "with": [
-    "pc_GNF_lo",
+    "pc_GNF_a12",
     "pc_HOM_a1",
-    "pc_HUM_lo"
+    "pc_HUM_a0"
    ],
    "customers": 3
   },
@@ -458,7 +487,8 @@
    "roles": [
     {
      "who": [
-      "AVI"
+      "AVI",
+      "AVI.1"
      ],
      "height": 5,
      "count": 3,
@@ -505,6 +535,45 @@
     "pc_DWF_a1"
    ],
    "count": 2
+  },
+  {
+   "kind": "watch",
+   "title": "Waiting on the docks for the boat",
+   "at": [
+    1165,
+    3014,
+    12
+   ],
+   "intro": true,
+   "rank": 1,
+   "radius": 9,
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_a1",
+      "pc_GNM_a0",
+      "pc_HUM_a1",
+      "pc_ELF_a1",
+      "pc_HIF_a13",
+      "pc_HOM_a1",
+      "pc_OGM_a1"
+     ],
+     "count": 6,
+     "does": "idle",
+     "spread": 8,
+     "react": "none"
+    },
+    {
+     "who": [
+      "pc_DWF_a1"
+     ],
+     "count": 2,
+     "does": "sit",
+     "place": "ring",
+     "ring": 4,
+     "react": "none"
+    }
+   ]
   }
  ]
 }

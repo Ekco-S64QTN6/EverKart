@@ -5,39 +5,36 @@
  "sub": "Between the lava flows",
  "waypoints": [
   [
-   -950,
-   800
+   -900,
+   380
   ],
   [
-   -450,
-   950
+   -340,
+   850
   ],
   [
    300,
    1150
   ],
   [
-   650,
-   700
+   640,
+   650
   ],
   [
-   500,
-   150
+   640,
+   100
   ],
   [
    800,
+   -600
+  ],
+  [
+   60,
    -300
-  ],
-  [
-   100,
-   -750
-  ],
-  [
-   -750,
-   -700
   ]
  ],
  "half_width": 22,
+ "gentle": 8,
  "music_zone": "lavastorm",
  "npcs3d": [
   {
@@ -59,19 +56,33 @@
   {
    "model": "SNA",
    "count": 3,
-   "height": 4
+   "height": 2
   },
   {
    "model": "QCM",
    "count": 3,
-   "height": 6
+   "height": 6,
+   "variants": [
+    2,
+    3,
+    6
+   ]
   },
   {
    "model": "QCF",
    "count": 3,
-   "height": 6
+   "height": 6,
+   "variants": [
+    1,
+    2,
+    4
+   ]
   }
  ],
+ "skins": {
+  "GOB": 1,
+  "DRK": 2
+ },
  "course": {
   "road": "grycon1.bmp",
   "kerb": "wall1.bmp",
@@ -79,36 +90,9 @@
   "smooth": 30,
   "barrier": "wall1.bmp"
  },
- "menu_name": "Lavastorm Mountains",
- "item_rows": [
-  0.22,
-  0.62
- ],
  "laps": 2,
  "music3d": "lavastorm_0.ogg",
  "min_floor_z": -4,
- "skirmishes": [
-  {
-   "count": 10,
-   "heroes": [
-    "pc_HUM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_ERM",
-    "pc_DAF",
-    "pc_HOM",
-    "pc_OGM",
-    "pc_GNF"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "GOB"
-   ],
-   "foeHeight": 5
-  }
- ],
  "vignettes": [
   {
    "kind": "fight",
@@ -125,9 +109,9 @@
    "kind": "fight",
    "title": "Young adventurers raid the goblin camp",
    "at": [
-    -430,
-    -25,
-    106
+    -400,
+    960,
+    0
    ],
    "foes": [
     "GOB"
@@ -178,32 +162,32 @@
   "pc_GNM_a1",
   "pc_OGM_a1",
   "pc_TRM_a2",
-  "pc_ERM_a1",
+  "pc_ERM_a10",
   "pc_DWF_a2",
-  "pc_HIF",
+  "pc_HIF_a13",
   "pc_DAF_a2"
  ],
  "life": [
   {
    "kind": "story",
    "title": "The fire goblins' camp",
-   "along": 0.22,
+   "along": 0.45,
    "intro": true,
    "rank": 1.5,
-   "radius": 14,
+   "radius": 18,
    "props": [
     {
      "model": "GOBTENT",
      "at": [
-      0,
-      10
+      14,
+      11
      ]
     },
     {
      "model": "butcher:CAMPFIRE",
      "at": [
-      0,
-      3
+      -2,
+      0
      ]
     }
    ],
@@ -215,7 +199,11 @@
      "height": 4,
      "count": 4,
      "does": "wander",
-     "reach": 7,
+     "at": [
+      -4,
+      -1
+     ],
+     "reach": 5,
      "react": "snarl"
     }
    ]
@@ -297,7 +285,7 @@
       "pc_DAM_a1",
       "pc_HUM_a1",
       "pc_OGM_a1",
-      "pc_HIF"
+      "pc_HIF_a13"
      ],
      "count": 4,
      "does": "cheer",

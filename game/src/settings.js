@@ -1,18 +1,24 @@
 // The player's options, kept between sessions (localStorage). The options screen changes them;
 // the race reads them. Every value has a default, so a fresh install (or cleared storage) works.
+import { LAYOUTS } from './bindings.js';
+
 const KEY = 'ek.settings';
 
 export const DEFAULTS = {
   fullscreen: true,        // the desktop app starts fullscreen (F11 toggles)
   renderScale: 1,          // 0.5 .. 1 of the screen's resolution (lower = faster)
   musicVolume: 0.7,        // 0 .. 1
+  musicStyle: '16bit',     // the zones' tunes: '16bit' (a 16-bit console's sound) or 'eq' (as EverQuest scored them)
   sfxVolume: 0.8,          // 0 .. 1
   laps: 0,                 // 0 = the track's own; 1 .. 5
   difficulty: 1,           // CPU racers: 0 apprentice, 1 journeyman, 2 master
   minimap: true,
   intro: true,             // the race intro (course flyover, grid)
   weather: 'random',       // rain and snow where they fall: 'random' (changing), 'always', 'clear'
-  padLayout: 'classic',    // the controller: 'classic' (A drives, B brakes) or 'triggers' (RT drives, LT brakes)
+  padLayout: 'snes',       // the controller's layout (bindings.js LAYOUTS): 'snes' or 'triggers' (RT drives, LT brakes)
+  padBinds: {},            // the player's own changes to it: { action: [buttons] }
+  keyBinds: {},            // ... and to the keys: { action: [key codes] }
+  name: '',                // what the other players see in a race over the network
   speedClass: 1,           // the engine class last raced: 0 50cc, 1 100cc, 2 150cc (SPEED_CLASSES)
 };
 
@@ -39,6 +45,7 @@ export function settings() {
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* fresh */ }
   current = { ...DEFAULTS, ...stored };
+  if (!LAYOUTS[current.padLayout]) current.padLayout = DEFAULTS.padLayout;   // (a layout from an older version)
   return current;
 }
 

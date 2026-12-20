@@ -2,7 +2,7 @@
 // the start, looking down the road and a little up (the horizon, the clouds, the sun or the moon)
 //   node tools/sky_shots.mjs <track> <outdir> [hours...] [weather=rain|snow|clear] [look=<path point>] [up=<units>] [port=5199]
 //   (needs the dev server; hours default to 6 9 12 15 18 21)
-import puppeteer from 'puppeteer-core';
+import { launch } from './browser.mjs';
 import fs from 'node:fs';
 
 const args = process.argv.slice(2);
@@ -10,8 +10,7 @@ const [track, out] = args;
 const opt = (k) => args.find((a) => a.startsWith(`${k}=`))?.split('=')[1];
 const hours = args.slice(2).filter((a) => !a.includes('=')).map(Number);
 fs.mkdirSync(out, { recursive: true });
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true, protocolTimeout: 600000,
-  args: ['--use-angle=gl', '--ignore-gpu-blocklist', '--enable-gpu'], defaultViewport: { width: 1280, height: 720 } });
+const browser = await launch({ width: 1280, height: 720 });
 for (const h of hours.length ? hours : [6, 9, 12, 15, 18, 21]) {
   const page = await browser.newPage();
   page.on('pageerror', (e) => console.log('[error]', e.message));

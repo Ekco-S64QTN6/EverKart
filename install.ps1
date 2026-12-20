@@ -87,12 +87,12 @@ if ($missing.Count -gt 0) {
 }
 $py = Find-Python
 
-# music is optional: FluidSynth and a General MIDI soundfont render the zones' music
+# optional: FluidSynth and a General MIDI soundfont add the zones' music as EverQuest scored it
 if ((Has 'fluidsynth') -and $env:SOUNDFONT -and (Test-Path -LiteralPath $env:SOUNDFONT)) {
-    Ok 'FluidSynth and a soundfont (the zones'' music)'
+    Ok 'FluidSynth and a soundfont (the zones'' music as EverQuest scored it)'
 } else {
-    Warn 'no music: FluidSynth and a General MIDI soundfont (SOUNDFONT=<file.sf2>) render the zones'' music'
-    Warn 'the game builds and plays without it - see docs\INSTALL.md to add it later'
+    Warn 'the 16-bit soundtrack only: FluidSynth and a General MIDI soundfont (SOUNDFONT=<file.sf2>) add EverQuest''s own scoring'
+    Warn 'the game plays without them - see docs\INSTALL.md to add it later'
 }
 
 # --- 2. your EverQuest files -------------------------------------------------------------------

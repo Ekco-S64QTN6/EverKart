@@ -11,29 +11,40 @@
     canvas { display: block; }
     .panel { background: var(--panel); border: 2px solid var(--gold-dim); border-radius: 6px; box-shadow: 0 0 0 1px #000, inset 0 0 18px rgba(0,0,0,.6); }
 
-    /* ---------- HUD ---------- */
-    #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 2px 2px 0 #000; }
-    #hud[hidden] { display: none; }
-    #hud.intro > :not(#msg) { visibility: hidden; }   /* the race intro: only the track's name */
-    #racebox { position: absolute; top: 14px; left: 16px; padding: 8px 16px; min-width: 170px; }
-    #lap { font-size: 26px; color: var(--gold); letter-spacing: 1px; }
-    #time { font-size: 20px; font-variant-numeric: tabular-nums; }
-    #best { font-size: 14px; opacity: .8; }
-    #pos { position: absolute; top: 8px; right: 22px; font-size: 76px; font-weight: bold; color: var(--gold);
+    /* ---------- HUD: one per player, over their view (hud.js) ---------- */
+    .hud { position: fixed; overflow: hidden; transform-origin: 0 0; pointer-events: none; text-shadow: 2px 2px 0 #000; }
+    .hud[hidden], #course[hidden], #split[hidden] { display: none; }
+    .hud.intro { visibility: hidden; }                /* the race intro: only the course's name */
+    .hud .racebox { position: absolute; top: 14px; left: 16px; padding: 8px 16px; min-width: 170px; }
+    .hud .lap { font-size: 26px; color: var(--gold); letter-spacing: 1px; }
+    .hud .time { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .hud .best { font-size: 14px; opacity: .8; }
+    .hud .pos { position: absolute; top: 8px; right: 22px; font-size: 76px; font-weight: bold; color: var(--gold);
            text-shadow: 3px 3px 0 #000, -1px -1px 0 #000; }
-    #pos small { font-size: 34px; }
-    #item { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 92px; height: 92px; padding: 6px;
+    .hud .pos small { font-size: 34px; }
+    .hud .item { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 92px; height: 92px; padding: 6px;
             display: flex; align-items: center; justify-content: center; }
-    #item img { width: 80px; height: 80px; image-rendering: pixelated; border: 2px solid #000; }
-    #item span { position: absolute; top: 108px; white-space: nowrap; font-size: 16px; }
-    #item .hint { opacity: .55; font-size: 13px; position: static; }
-    #msg { position: absolute; top: 34%; width: 100%; text-align: center; font-size: 84px; font-weight: bold; color: var(--gold);
+    .hud .item img { width: 80px; height: 80px; image-rendering: pixelated; border: 2px solid #000; }
+    .hud .item span { position: absolute; top: 108px; white-space: nowrap; font-size: 16px; }
+    .hud .item .hint { opacity: .55; font-size: 13px; position: static; }
+    .hud .msg { position: absolute; top: 34%; width: 100%; text-align: center; font-size: 84px; font-weight: bold; color: var(--gold);
            text-shadow: 4px 4px 0 #000, -2px -2px 0 #000; }
-    #title { position: absolute; bottom: 14px; left: 18px; font-size: 18px; padding: 6px 14px; }
-    #minimap { position: absolute; right: 16px; bottom: 16px; }
-    #feed { position: absolute; left: 18px; top: 128px; font-size: 19px; line-height: 1.5; text-shadow: 2px 2px 0 #000; }
-    #feed div { transition: opacity .6s; }
-    #feed .you { color: var(--gold); }
+    .hud .title { position: absolute; bottom: 14px; left: 18px; font-size: 18px; padding: 6px 14px; }
+    .hud .minimap { position: absolute; right: 16px; bottom: 16px; }
+    .hud .feed { position: absolute; left: 18px; top: 128px; font-size: 19px; line-height: 1.5; text-shadow: 2px 2px 0 #000; }
+    .hud .feed div { transition: opacity .6s; }
+    .hud .feed .you { color: var(--gold); }
+    #course { position: fixed; left: 4vw; bottom: 7vh; pointer-events: none; color: var(--gold); font-weight: bold; text-shadow: 4px 4px 0 #000, -2px -2px 0 #000; }
+    #course b { display: block; font-size: 52px; }
+    #course div { font-size: 20px; opacity: .75; }
+    /* the line between the players' views */
+    #split { position: fixed; inset: 0; pointer-events: none; }
+    #split::before, #split[data-n="3"]::after, #split[data-n="4"]::after { content: ""; position: absolute; background: var(--gold-dim); box-shadow: 0 0 0 1px #000; }
+    #split::before { left: 0; right: 0; top: calc(50% - 1px); height: 3px; }
+    #split::after { top: 0; bottom: 0; left: calc(50% - 1px); width: 3px; }
+    #split canvas { position: absolute; right: 25%; bottom: 25%; width: 40vh; height: 40vh; transform: translate(50%, 50%); }
+    #split b { position: absolute; right: 0; bottom: 10px; width: 50%; text-align: center; color: var(--gold); letter-spacing: 2px; }
+    #split[data-n="3"] { background: linear-gradient(#0c0710, #0c0710) right bottom / 50% 50% no-repeat; }
 
     #results[hidden], #pause[hidden] { display: none; }
     h2 { color: var(--gold); font-weight: normal; letter-spacing: 3px; margin: 6px 0; text-align: center; }
@@ -50,25 +61,29 @@
     .buttons button:focus, .buttons button:hover, #pause button:focus, #pause button:hover { background: #5c4220; border-color: var(--gold); outline: none; }
     #pause h2 { font-size: 48px; }
     #pause button { width: 300px; }
+    #pause p { margin: 0 0 6px; font-size: 18px; max-width: 34em; text-align: center; }
+    #pause p:empty { display: none; }
+    #pause table { margin-top: 18px; font-size: 16px; border-collapse: collapse; opacity: .85; }
+    #pause td { padding: 2px 16px; }
+    #pause td:first-child { color: var(--gold); text-align: right; }
   </style>
 </head>
 <body>
+  <div id="split" hidden></div>
+  <div id="course" hidden><b></b><div><span></span><i></i></div></div>
   <div id="pause" hidden>
     <h2>Paused</h2>
+    <p></p>
     <button data-act="resume">Resume</button>
     <button data-act="restart">Restart race</button>
     <button data-act="title">Main menu</button>
     <button data-act="quit">Quit game</button>
+    <table></table>
   </div>
   <div id="results" hidden>
     <h2 style="font-size:46px">Race results</h2>
     <table id="standings" class="panel"></table>
-    <div class="buttons"><button data-act="again">Race again</button><button data-act="next">Next track</button><button data-act="title">Main menu</button></div>
-  </div>
-  <div id="hud" hidden>
-    <div id="racebox" class="panel"><div id="lap"></div><div id="time"></div><div id="best"></div></div>
-    <div id="item" class="panel"><span class="hint">no spell</span></div>
-    <div id="pos"></div><div id="msg"></div><div id="title" class="panel"></div><div id="feed"></div>
+    <div class="buttons"></div>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>

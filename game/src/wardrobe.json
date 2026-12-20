@@ -1,0 +1,23 @@
+{
+  "_": "What EverQuest's player characters wear and carry beside the track (gequip.s3d's held items, global_chr.s3d's robes). One source: tools/export_npcs.py exports what is named here, game/src/loadout.js hands it out. Each item: its name and how fine it is (0 a newbie's, 1 an adventurer's, 2 a raider's). turn: degrees an item is turned about its grip (the bow stands upright when drawn).",
+  "one": {
+    "slash": { "IT1": 0, "IT57": 0, "IT42": 0, "IT41": 0, "IT22": 1, "IT85": 1, "IT86": 1, "IT87": 1, "IT113": 1, "IT131": 1, "IT76": 2, "IT100": 2, "IT108": 2, "IT107": 2, "IT93": 2, "IT99": 2 },
+    "scimitar": { "IT41": 0, "IT86": 0, "IT85": 1, "IT87": 1, "IT131": 1, "IT76": 2, "IT100": 2 },
+    "pierce": { "IT5": 0, "IT50": 0, "IT139": 0, "IT20": 1, "IT90": 1, "IT118": 1, "IT119": 2 },
+    "blunt": { "IT7": 0, "IT18": 0, "IT19": 0, "IT37": 0, "IT14": 0, "IT102": 1, "IT112": 1, "IT31": 1, "IT35": 1, "IT51": 2, "IT59": 2, "IT134": 2 },
+    "axe": { "IT3": 0, "IT83": 1, "IT84": 2 }
+  },
+  "two": {
+    "slash": { "IT53": 0, "IT88": 1, "IT95": 1, "IT109": 1, "IT97": 2, "IT106": 2, "IT110": 2, "IT120": 2, "IT121": 2 },
+    "axe": { "IT25": 0, "IT60": 0, "IT80": 1, "IT92": 2 },
+    "blunt": { "IT24": 0, "IT49": 1, "IT9": 2 },
+    "spear": { "IT16": 0, "IT17": 0, "IT23": 0, "IT30": 1, "IT79": 1, "IT103": 2, "IT132": 2 },
+    "scythe": { "IT40": 0, "IT39": 1 },
+    "staff": { "IT126": 0, "IT127": 0, "IT122": 0, "IT45": 0, "IT123": 1, "IT101": 1, "IT111": 1, "IT96": 1, "IT75": 1, "WIZSTAFF": 2, "IT29": 2, "IT13": 2, "IT129": 2, "IT125": 2, "IT124": 2 }
+  },
+  "shield": { "IT200": 0, "IT201": 0, "IT208": 0, "IT204": 0, "IT202": 1, "IT203": 1, "IT211": 1, "IT213": 1, "IT220": 1, "IT223": 1, "IT229": 1, "IT212": 2, "IT214": 2, "IT221": 2, "IT222": 2, "IT230": 2 },
+  "bow": { "IT4": 0 },
+  "tool": { "hammer": "IT14", "pick": "IT43", "shovel": "IT52", "axe": "IT25", "pole": "IT38", "lute": "IT21", "broom": "IT32" },
+  "turn": { "IT4": 90 },
+  "visitors": ["pc_HUM_a1", "pc_BAM_a2", "pc_OGM_a2", "pc_TRM_a2", "pc_ERM_a13", "pc_ELF_a1", "pc_HIF_a13", "pc_HAF_a2", "pc_DAF_a11", "pc_HUF_a2"]
+}

@@ -5,8 +5,8 @@
  "sub": "Under the ice peaks",
  "waypoints": [
   [
-   -900,
-   -2250
+   -760,
+   -2260
   ],
   [
    -300,
@@ -25,10 +25,6 @@
    -1450
   ],
   [
-   1500,
-   -1900
-  ],
-  [
    1100,
    -2600
   ],
@@ -42,6 +38,7 @@
   ]
  ],
  "half_width": 28,
+ "gentle": 4,
  "music_zone": "halas",
  "npcs3d": [
   {
@@ -73,42 +70,22 @@
    "wander": true
   }
  ],
+ "skins": {
+  "GOB": 2,
+  "GIA": 3,
+  "ORC": 2,
+  "BEA": 2,
+  "WOL": 2,
+  "MAM": 1
+ },
  "course": {
   "road": "justdirt.bmp",
   "kerb": "wice1.bmp",
   "road_bright": 1.1,
   "barrier": "keepwall.bmp"
  },
- "menu_name": "Everfrost Peaks",
- "item_rows": [
-  0.22,
-  0.62
- ],
  "laps": 2,
  "music3d": "halas_5.ogg",
- "skirmishes": [
-  {
-   "count": 10,
-   "heroes": [
-    "pc_HUM",
-    "pc_ELF",
-    "pc_DWM",
-    "pc_HIF",
-    "pc_BAM",
-    "pc_ERM",
-    "pc_DAF",
-    "pc_HOM",
-    "pc_OGM",
-    "pc_GNF"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "GOB",
-    "WOL"
-   ],
-   "foeHeight": 5
-  }
- ],
  "vignettes": [
   {
    "kind": "fight",
@@ -130,18 +107,6 @@
    "pairs": 3,
    "foeHeight": 22,
    "radius": 30
-  },
-  {
-   "kind": "herd",
-   "title": "Mammoths on the tundra",
-   "at": [
-    700,
-    -3000
-   ],
-   "model": "MAM",
-   "count": 4,
-   "height": 16,
-   "radius": 70
   },
   {
    "kind": "fight",
@@ -205,12 +170,12 @@
   }
  ],
  "people": [
-  "pc_BAM_lo",
-  "pc_BAF_a1",
   "pc_BAM_a1",
+  "pc_BAF_a1",
+  "pc_BAM_a0",
   "pc_BAF_a0",
-  "pc_HUM_lo",
-  "pc_ERM",
+  "pc_HUM_a0",
+  "pc_ERM_a13",
   "pc_BAM_a2",
   "pc_HAM_a1"
  ],
@@ -230,7 +195,7 @@
    "who": [
     "pc_BAM_a1",
     "pc_BAF_a1",
-    "pc_BAM_lo",
+    "pc_BAM_a1",
     "pc_BAF_a0"
    ],
    "count": 5
@@ -244,10 +209,12 @@
     "MAM"
    ],
    "height": 20,
-   "count": 2,
+   "count": 3,
    "route": "graze",
    "reach": 20,
-   "react": "none"
+   "react": "none",
+   "intro": true,
+   "rank": 0.5
   },
   {
    "kind": "duel",
@@ -264,20 +231,20 @@
    "kind": "story",
    "title": "An ice goblin camp",
    "along": 0.88,
-   "radius": 14,
+   "radius": 18,
    "props": [
     {
      "model": "IGLOO",
      "at": [
-      0,
-      10
+      7,
+      13
      ]
     },
     {
      "model": "ICEGOBFLAG",
      "at": [
-      -6,
-      4
+      -7,
+      5
      ]
     }
    ],
@@ -290,7 +257,11 @@
      "count": 3,
      "does": "wander",
      "reach": 7,
-     "react": "snarl"
+     "react": "snarl",
+     "at": [
+      -3,
+      1
+     ]
     },
     {
      "who": [
@@ -300,20 +271,25 @@
      "count": 1,
      "does": "pace",
      "reach": 8,
-     "react": "snarl"
+     "react": "snarl",
+     "at": [
+      0,
+      -2
+     ]
     }
    ]
   },
   {
    "kind": "watch",
    "title": "Halas' folk cheering",
-   "along": 0.04,
+   "along": 0.1,
    "roles": [
     {
      "who": [
-      "pc_BAM_lo",
+      "pc_BAM_a1",
       "pc_BAF_a0",
-      "pc_BAM_a1"
+      "pc_BAM_a0",
+      "pc_BAF_a1"
      ],
      "count": 5,
      "does": "cheer",
@@ -340,7 +316,7 @@
     },
     {
      "who": [
-      "pc_BAM_lo"
+      "pc_BAM_a1"
      ],
      "count": 2,
      "does": "pray",

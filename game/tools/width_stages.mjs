@@ -3,12 +3,11 @@
 // stretch alongside ("neighbours"), decks / bridges / the ring ("decks"), eased along ("eased"),
 // the edges smoothed in the world and kept from folding ("folds").
 //   node tools/width_stages.mjs <track> <path point> ...     (needs the dev server)
-import puppeteer from 'puppeteer-core';
+import { HOST, launch } from './browser.mjs';
 const [track, ...pts] = process.argv.slice(2);
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], defaultViewport: { width: 320, height: 200 }, protocolTimeout: 900000 });
+const browser = await launch({ width: 320, height: 200 });
 const page = await browser.newPage();
-await page.goto(`http://localhost:5199/?track=${track}&mute&nohud&nointro`, { waitUntil: 'load' });
+await page.goto(`${HOST}/?track=${track}&mute&nohud&nointro`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ek?.road, { timeout: 600000, polling: 500 });
 console.log(await page.evaluate((pts) => {
   const t = window.__ek.track, S = t.widthStages, d = t.data;

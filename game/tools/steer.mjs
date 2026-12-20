@@ -1,9 +1,8 @@
 // Drive test with real key presses: accelerate, then hold Right, then Left; check the
 // kart turns that way, moves that way, and its model faces where it is going.
-import puppeteer from 'puppeteer-core';
+import { launch } from './browser.mjs';
 const url = process.argv[2];
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--window-size=1280,720'], defaultViewport: { width: 1280, height: 720 } });
+const browser = await launch({ width: 1280, height: 720 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('[error]', e.message));
 await page.goto(url, { waitUntil: 'load' });
@@ -32,10 +31,16 @@ for (const [key, label] of [['ArrowRight', 'right'], ['ArrowLeft', 'left']]) {
   await sleep(300);
 }
 
-// drift: hold Right + Space for 1.6 s, release, check turbo
+// drift: hold Right + Space for a second, release, check turbo (from the start again: after the turns
+// above the kart is at a wall)
+await page.keyboard.up('ArrowUp');
+await page.reload({ waitUntil: 'load' });
+await page.waitForFunction(() => window.__ek?.state?.t > 0.3, { timeout: 180000 });
+await page.keyboard.down('ArrowUp');
+await sleep(2500);
 await page.keyboard.down('ArrowRight');
 await page.keyboard.down(' ');
-await sleep(1600);
+await sleep(1000);
 const dr = await page.evaluate(() => ({ drifting: window.__ek.player.drifting, charge: window.__ek.player.charge }));
 await page.keyboard.up(' ');
 await sleep(80);

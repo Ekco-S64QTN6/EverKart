@@ -3,15 +3,14 @@
 // looking ahead?
 //   node tools/racer_sheet.mjs <outdir> [CODE ...]      (needs the dev server; default: every racer, first armor)
 //   ALL_ARMORS=1 node tools/racer_sheet.mjs <outdir>    (every armor of every racer)
-import puppeteer from 'puppeteer-core';
+import { HOST, launch } from './browser.mjs';
 import fs from 'node:fs';
 const [out, ...only] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', headless: true,
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'], defaultViewport: { width: 1500, height: 300 }, protocolTimeout: 900000 });
+const browser = await launch({ width: 1500, height: 300 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('[error]', e.message));
-await page.goto('http://localhost:5199/tools/racerview.html', { waitUntil: 'load' });
+await page.goto(`${HOST}/tools/racerview.html`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.ready, { timeout: 120000 });
 let list = await page.evaluate(() => window.racers);
 if (!process.env.ALL_ARMORS) list = list.filter(([c], i) => list.findIndex(([c2]) => c2 === c) === i);

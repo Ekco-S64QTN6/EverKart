@@ -8,11 +8,18 @@
 const { app, BrowserWindow, protocol, net, ipcMain, Menu } = require('electron');
 const path = require('node:path');
 const url = require('node:url');
+const lan = require('./lan.cjs');
 
 if (process.env.EVERKART_DEBUG) {          // headless testing: software GL, page console to stdout
   app.commandLine.appendSwitch('use-angle', 'swiftshader');
   app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 }
+
+if (process.platform === 'win32') app.setAppUserModelId('io.github.everkart');   // the taskbar: one button with the shortcut's own icon
+
+// races between machines (src/net/): their addresses on the network itself, not names made up to hide
+// them (those do not resolve everywhere) - only the player invited ever sees one
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -67,7 +74,7 @@ app.whenReady().then(() => {
   });
   Menu.setApplicationMenu(null);
   const win = new BrowserWindow({
-    width: 1600, height: 900, title: 'EverKart', backgroundColor: '#000000',
+    width: 1600, height: 900, title: 'EverKart', backgroundColor: '#000000', icon: path.join(__dirname, '..', 'brand', 'icon.png'),
     fullscreen: !flag('windowed'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false },
   });
@@ -77,6 +84,21 @@ app.whenReady().then(() => {
   ipcMain.on('quit', () => { log('quit'); app.quit(); });
   ipcMain.on('fullscreen', (e, on) => { if (win.isFullScreen() !== on) win.setFullScreen(on); });
   ipcMain.on('log', (e, line) => log(line));
+  // a race hosted here: its door on the local network, open only while there is a room (src/net/online.js)
+  let door = null, asks = 0;
+  const waiting = new Map();
+  ipcMain.on('lan:answer', (e, id, code) => { waiting.get(id)?.(typeof code === 'string' ? code : null); waiting.delete(id); });
+  const ask = (code) => new Promise((ok) => {
+    const id = ++asks;
+    waiting.set(id, ok);
+    setTimeout(() => { if (waiting.delete(id)) ok(null); }, 7000);
+    win.webContents.send('lan:knock', id, code);
+  });
+  ipcMain.handle('lan:open', async () => {
+    try { door ??= await lan.open(ask); return lan.addresses(); } catch (e) { log('[net] the door would not open:', e.message); return []; }
+  });
+  ipcMain.handle('lan:close', () => { door?.close(); door = null; });
+  ipcMain.handle('lan:knock', (e, address, code) => lan.knock(address, code));
   win.webContents.on('console-message', (e, level, message) => log(`[page${typeof level === 'number' && level >= 2 ? ' ' + ['', '', 'warn', 'error'][level] : ''}]`, e.message ?? message ?? e));
   win.webContents.on('did-fail-load', (e, code, desc, u) => log('[load failed]', code, desc, u));
   win.webContents.on('render-process-gone', (e, d) => log('[crash] renderer gone:', d.reason, 'exit', d.exitCode));

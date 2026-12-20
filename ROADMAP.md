@@ -60,7 +60,24 @@ These are the user's expectations. Meet them by default — the user should neve
 
 ---
 
-## 3. Current state (2026-11-29)
+## 3. Current state (2026-12-20)
+
+**New since the last drive** (2026-12-20; none of it driven by the user yet):
+- **A public room list** (shown once it is put on a Cloudflare account, `lobby/README.md`), **a Windows
+  installer** with EverKart's own icon and pictures, and the **MIT licence** for the code.
+- **Routes are safe.** A stretch the planner cannot drive stops the build and is named, waypoint to
+  waypoint; it used to be joined by a straight line through whatever was there.
+- **Eight laps moved to better ground:** Plane of Hate (the great hall and the church square),
+  Lavastorm, Everfrost, Growth, Nektulos, Oasis re-routed; Faydark and Butcherblock eased over their
+  hills. Numbers in P3.
+- **A race is its own thing now:** it starts, restarts and ends without reloading the page, in fixed
+  steps, from one seed. On that stand split screen (2-4) and online rooms (up to 8).
+- **Controls** as a sixteen-bit kart racer had them, every key and button changeable.
+- **A 16-bit soundtrack** beside EverQuest's own scoring, the same tunes.
+- **Creatures stand on the ground.** Many had been sunk in it: orcs to the shin, dragons, wolves and lions
+  to the knee or chest, crocodiles and snakes out of sight altogether (feedback log, 2026-12-20).
+- **Who carries what:** a class, weapons and armor per person, no two alike side by side.
+- **Tests** (`npm test`, 127 of them) that need no EverQuest files, and a workflow that runs them.
 
 - **Veeshan's Peak is the reference track** — waiting for the user's play-test of the
   2026-11-23 03:18 build. Point to point, ~10,300 units: zone-in platform in the lava cave →
@@ -84,15 +101,11 @@ These are the user's expectations. Meet them by default — the user should neve
   campaign (four cups, standings, podium, trophies), options and loading screens in one designed
   style over a 3D showroom of the real karts and drivers (P2). Every racer re-seated as a kart
   driver from its own stance.
-- **The other 13 tracks** get all of the above automatically. Deep review (2026-11-22, P3): the
-  road's width rules were fixed for every track (walls exact to a unit, hillsides cut into,
-  placed objects and low overhangs stop the road), and each track's road, kerb and barrier
-  textures were chosen from its own zone. Narrow stretches left (path points under ~8 a side):
-  Temple of Veeshan, Kael, Faydark, Hate 1 each; Nektulos 14; Mischief 23; Unrest 21; Fear 78;
-  Growth 101; Oasis 110; Lavastorm 159; Everfrost 211 — mostly real terrain (a ridge, a gap
-  between rocks, a ledge path) where the route itself has to change. Crushbone was dropped
-  (user, 2026-11-23) for a Karana track and a Commonlands track (P3).
-- **Controls, classes and racing feel (2026-11-24):** look behind (X / Q), engine classes 50cc /
+- **The other 16 tracks** get all of the above automatically. Points of road under 20 across as
+  built (2026-12-20): Hate 10 (two arches, 17 at the least), Unrest 8 (the gate by the house, 15),
+  Veeshan's Peak 5 (just under 20), none on the other fourteen. Crushbone was dropped (user, 2026-11-23) for a Karana track
+  and a Commonlands track (P3).
+- **Controls, classes and racing feel (2026-11-24):** look behind, engine classes 50cc /
   100cc / 150cc chosen before the racer, a second controller layout (Triggers), Start pausing on a
   controller, spin-outs that end facing down the road, karts that trade speed only when they
   really collide, CPU racers that go round a slower kart. Waiting for the user's drive.
@@ -175,7 +188,7 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   cup. Its pictures are old screenshots (the old road): retake them (`game/tools/previews.sh`).
 - [x] **Options menu** — Video (fullscreen / window, render resolution, race intro), Audio
   (music, effects), Racing (rivals: Apprentice / Journeyman / Master, laps, minimap),
-  Controls (the bindings). Kept between sessions. Not yet: rebinding keys.
+  Controls (the bindings). Kept between sessions. (2026-12-20: every key and button can be changed.)
 - [x] **Campaign** — four cups (Antonica, Faydwer, Planes, Dragon), the same seven rivals all
   cup, 10-8-6-5-4-3-2-1 points, standings after each race, a podium, gold / silver / bronze
   trophies kept.
@@ -207,13 +220,35 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   (armor sets, varied weapons and shields). (2026-11-29: the varied, zone-specific life is the
   "Life beside every track" item below - each zone's races in the armor of its level, camps,
   trains, raids, crowds; travellers now carry their weapons too.)
+- [x] **Route safety** (user, 2026-12-20): a failed stretch used to become a straight line through
+  walls or over drops, with one warning in the build's output. Now `tools/export_track.py` stops,
+  says which two waypoints and why, and writes nothing; the only way across a gap is a bridge, ramp or
+  causeway the track declares, and those are checked too (ends in order, grade, what they cross). Floor
+  levels are checked along the whole line. 27 tests on made-up ground (`tools/tests/test_routes.py`).
+- [x] **Eight laps on better ground** (user, 2026-12-20; built, waiting for the user's drive). Kinks
+  are points where the road's slope changes by more than a kart track's should (`road_check.mjs`);
+  wall hits are per computer racer per lap (`drive_check.mjs seeds=4`: 32 racers a track, 544 in all, every one home on all 17, no rescues):
+
+  | Track | What changed | Kinks | Wall hits |
+  |---|---|---|---|
+  | Plane of Hate | a new lap through Innoruuk's great hall and the church square, 6 laps; every arch taken through its middle | 0 | 1.05 |
+  | Lavastorm | round the hills instead of over them; 31 places where the zone poked through, now 0 | 314 → 1 | 0.48 |
+  | Everfrost | off the ledge, across the frozen plain | 200 → 12 | 0.50 |
+  | Oasis | it had climbed a 24-high plateau and crossed a 50-deep hollow; now round both | 110 → 6 | 0.30 |
+  | Butcherblock | the same course, eased over its hills | 107 → 0 | 0.42 |
+  | Growth | a gentler line round the tree | 74 → 14 | 0.22 |
+  | Nektulos | clear of the stone house it had squeezed past (811-816) | 57 → 0 | 0.8 → 0.47 |
+  | Greater Faydark | the same course; what poked through at the ramp (1044) is gone | 20 → 0 | 0.50 |
+
+  - [ ] The user drives all eight. Hate brushes walls most (tight arches, 32 across at the middle),
+    then East Commonlands and Kael: is that the road, or the computer racers?
 - [ ] **A full handling and route review of every track** (user, 2026-11-24): balance
   long straights against sweeping, flowing bends and a smaller number of deliberate hairpins
   that reward the e-brake hop; smooth bumps and awkward kinks at their source. Check route
   visibility, track width, scenery, barriers, road/kerb texture and intro on every course.
   Plane of Hate is the priority overhaul: keep its speed, open the fog/view distance so the
   architecture is visible, and redesign the lap around larger playable spaces including the
-  Church and broad halls, avoiding the tight city streets. Use each zone's local floorplan,
+  Church and broad halls, avoiding the tight city streets (built 2026-12-20, above). Use each zone's local floorplan,
   collision mesh and object footprints; no guessed waypoint changes.
 - [ ] **A full deep review of every current track** (user, 2026-11-22, next after the pillow
   room bridge): each one checked against the quality bar and fixed, not just a glance.
@@ -222,8 +257,10 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
     road in the desert; Everfrost: packed dirt with ice kerbs and Halas stone; Nektulos and Fear
     lost a tree-trunk and a fire-gradient barrier).
   - [x] Zone poking through the road (road_check): Oasis's bandit tent (26 spots) gone.
-  - [ ] Each track's remaining narrow stretches (route changes), Nektulos's 4 pokes by a stone
-    house (~811), Fear's 9 (~1107); then each track's intro and scenes.
+  - [x] Each track's remaining narrow stretches and pokes (2026-12-20, above).
+  - [x] East Commonlands 1303 and Mischief 834 / 934: full width (2026-12-20, feedback log).
+  - [x] The Temple of Veeshan's start: measured, its grid is level and 52 across (only the hall well past the
+    line slopes).
 - [ ] **New tracks** (user, 2026-11-22, after the review): find other zones that would make good
   tracks and start building them (the recipe: docs/TRACK_GUIDE.md).
   - [x] Shortlist: outdoor zones with roads and landmarks suit a kart track best (Butcherblock,
@@ -234,8 +271,8 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
     models: Crushbone orcs, Kaladim dwarves, brownies, aviaks, fire beetles, snakes, spiders,
     bats; orcs ambushing travellers, Kaladim's guards driving them off. Its fog and sky are
     estimated (pqdi.cc has no header for it).
-  - [ ] Butcherblock next: a scene at the giant chessboard (south valley, ~(820, -2350): off the
-    lap now) and the docks, its intro sights, then the user's play-test.
+  - [x] Butcherblock's giant chessboard (a game in progress, skeletons for pawns) and the docks; its
+    music is Kaladim's (its own tune is 20 s long). Waiting for the user's drive and ear.
   - [ ] **Nagafen's Lair** (Sol B) — tried and parked: its passages are rivers of lava that drop
     ~20 in falls between levels (north cavern -109, the long hall -67, the lair 74), so the planner
     cannot link them; its side tunnels are 10-20 wide. It needs ramps built over each fall
@@ -259,14 +296,8 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
 - [ ] North Karana and East Commonlands next: the user's play-test; scenes at their landmarks
   (the druid circle and the Great Spires; the tunnel bazaar at the West Commonlands end); fog
   and sky values are estimated (no header on record).
-- [ ] **Everfrost, Greater Faydark, Lavastorm, Oasis** — the audit (2026-11-22) shows long
-  narrow stretches: Everfrost down a ledge with a sheer drop beside it, Faydark sunken paths
-  between banks and a narrow ramp (~1068). Real terrain, but a kart track wants more room:
-  check each route for a wider line.
-- [ ] **Plane of Hate** — the lap got shorter under the new planner (1,204 units); check.
-- [ ] **Plane of Growth** — a waypoint on a hillside was moved; check the new line.
-- [ ] **Oasis** — the crocodiles now fight (their attack clips were never exported); check
-  the intro shows them.
+- [x] **Everfrost, Greater Faydark, Lavastorm, Oasis, Plane of Hate, Plane of Growth** — narrow
+  stretches, short laps, a waypoint on a hillside: all re-routed 2026-12-20 (above).
 - [ ] **EQ-accurate inhabitants and off-track life, every zone** (docs/TRACK_GUIDE.md part B).
 - [x] **Greater Faydark: the bats' wings** (user, 2026-11-24: "the wings on the bats and drakes
   are missing something") — the exporter dropped every face longer than half a model's height
@@ -402,43 +433,120 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
 - [ ] Rubber banding tuned by play-test (now: up to +30% top speed far behind you, easing off
   ahead).
 - [ ] CPU racers on shared two-lane roads and crossings (VP) — keep to their lane.
-- [ ] Rebinding keys and buttons (Options → Controls shows them; they cannot be changed yet).
+- [x] **The controller, as a sixteen-bit kart racer had it** (user, 2026-12-20; built, waiting for the
+  user's hands): A drives, B casts, X brakes, Y looks back, LB / RB hop and drift, Start, Back. The
+  Triggers layout stays as the other choice. Dead zone, a curve that is gentle in the middle, the D-pad
+  hard over. Every key and button can be changed in Options → Controls, for both layouts. A key
+  tapped between two frames still counts.
+- [x] **The camera** (user, 2026-12-20): its own piece (`game/src/camera.js`), tested: no jump, no
+  wall between it and the kart, level through a spin-out. `ride_check.mjs` records its turning.
+  A knock against a wall or a racer moves the kart, not the picture; under a low arch it draws in
+  beforehand (it looks a third of a second ahead), and it cuts with a kart that Gate carries off.
+  On a minute's ride on each of the 17 tracks: no jump on 15, one small one each in Fear and
+  Hate (6-7 units in a frame); Hate's 29 sudden swings are down to 2.
+  - [ ] The user drives: hairpins, long drifts, corridors (the Oasis and the Temple of Veeshan's
+    corridors made the old camera jump).
 
 ### P5 — Stability
+- [x] **Races that clean up after themselves** (2026-12-20): what a race makes is given back when it
+  ends; race after race, nothing grows (`session_check.mjs`). A track whose files will not load says so
+  and goes back to the menu.
+- [x] **The Windows installer** (user, 2026-12-20): `EverKart-Setup-<version>.exe` with an icon of the
+  project's own (a sword on a chequered shield on a kart wheel, drawn for every size from 16 to 256
+  pixels; also the Linux icon), pictures, its own words, a desktop and Start menu icon, a clean uninstall.
+  `install.bat` makes it on Windows, `npm run dist:win` on Linux. Walked through here page by page
+  under Wine: install, update over an older copy, the game starting and running its race intro, uninstall,
+  silent install.
+  - [ ] **Once on a real Windows PC:** how the pages look there, the graphics driver, a controller, the
+    SmartScreen notice (the setup is not signed; signing needs a paid certificate).
 - [ ] **Hard lock / crash** reported by the user — play the new build, send the newest log
   (`~/.config/EverKart/logs/`). The zone's road-shaping now keeps ~2.4x fewer triangles,
   which may have been part of it.
 
-### P7 — Multiplayer (user, 2026-11-24): split screen and online
-The design: **docs/MULTIPLAYER.md** (what each needs, measured costs, the netcode, the order).
-- [ ] **Groundwork:** seats instead of one `player`; a race started and ended without reloading
-  the page; a fixed 60-step simulation; one random seed per race.
-- [ ] **Split screen, two players**, end to end (join, class, two racer panels, track, race,
-  results); then **three and four** (quarters; the course map in the fourth with three).
-- [ ] **Split-screen performance:** creatures are two thirds of a frame's draw calls (measured:
-  North Karana ~1,950 a view, ~1,350 of them creatures; the zone ~70) - merge each creature's
-  pieces at export, skip creatures past the fog per view, fog and far clip in with three or four
-  views; target 60 fps with four views on the user's machine.
-- [ ] **Online core:** WebRTC between the players' machines, the host's machine in charge of the
-  shared race (CPU racers, spell gems, targeted spells, the finish order), each player's own kart
-  simulated on their own machine; a small lobby service (room codes, the lobby list, connection
-  setup; no game data); LAN races without it.
-- [ ] **Online racing complete:** spells and hits, finish order, players dropping, the track
-  fingerprint check (each player builds from their own EverQuest files: only tracks everyone has
-  identically can be raced; no EverQuest data is ever sent between players).
-- [ ] **Online polish:** public lobby browser, LAN discovery, online cups, split-screen players
-  online.
-- [ ] **Decision for the user:** where the public lobby service runs (a small hosted server or a
-  hosting service's free tier). LAN and direct-address races need none.
+### P7 — Multiplayer (user, 2026-11-24 and 2026-12-20): split screen and online
+How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIPLAYER.md**.
+- [x] **Groundwork** (2026-12-20): seats, views, a race without a page reload, fixed steps, one seed.
+- [x] **Split screen, two to four players** (2026-12-20): joining, a racer each, the race, the results.
+  - [ ] The user plays it with two controllers.
+  - [x] Speed, measured on the user's graphics card at 1920 x 1080 (`perf_check.mjs`; frames a second):
+
+    | Views | North Karana | Veeshan's Peak | Plane of Hate | Slowest 1 % of frames |
+    |---|---|---|---|---|
+    | 1 | 224 | 240 | 199 | 8-16 ms |
+    | 2 | 177 | 145 | 118 | 12-17 ms |
+    | 3 | 134 | 119 | 97 | 15-28 ms |
+    | 4 | 102 | 86 | 77 | 25-33 ms |
+
+    Above 60 everywhere; with four views a slow frame now and then drops to about 30.
+  - [x] Three players: the spare quarter of the screen is the course map, with everyone on it.
+- [x] **Online rooms, up to eight** (2026-12-20): host, join by address on one network, or by an invitation
+  and its reply over any chat; the room (names, pings, ready, track, class, laps, rivals); spells, finish
+  order, players leaving; only tracks that are the same for everyone. No server, no account, no cost.
+  Checked between two browsers on one machine; three machines over a pretend bad network agree to the
+  millisecond.
+  - [ ] **On real networks:** two computers at home, then two homes. Nothing has been tried beyond one
+    machine yet.
+- [ ] Split-screen players in an online race; online cups; a vote for the next track; split-screen
+  campaign.
+- [x] **The public room list** (user, 2026-12-20: wanted; built the same day, `lobby/`): *Who can join* →
+  *Everyone* puts a room under *Public races*; others pick it and knock. Free to run and cannot run up a
+  bill; no address is kept or shown; a host can take a player out, for good. Rooms are private until
+  opened. Checked on one machine with Cloudflare's own runtime and two browsers (`lobby_check.mjs`).
+  - [ ] **Put it on the user's Cloudflare account** (lobby/README.md: three commands; only the user can log
+    in). Until then the game shows nothing of it.
 
 ### P6 — Later
 - [ ] Ambient: zone emitters (`<zone>.emt`, `EnvEmitterEffects/`), zone sound effects.
 - [ ] More spells as items (`ITEM_SPELLS` in `tools/export_spellfx.py`).
-- [ ] Licence for the code (the user's choice).
+- [x] **Licence for the code:** MIT (user, 2026-12-20; `LICENSE`). It covers nothing of EverQuest's: builds
+  stay private whatever the code's licence.
 
 ---
 
 ## 5. Feedback log (what the user said, and what was done)
+
+### 2026-12-20 — after the review
+- The MIT licence → `LICENSE`, README, package files.
+- A public room list → built (P7); it goes live once it is on the user's Cloudflare account.
+- A Windows installer with icons for the .exe, and make it look nice → P5, "The Windows installer".
+
+### 2026-12-20 — a full review: correctness first, then the world, the controls, the music, multiplayer
+- Do not trust what is ticked off: check it → every track exported, driven and looked at again; what was
+  found is in P1-P7 under this date.
+- A failed route must never become a road → P3, "Route safety".
+- Review every track's route, width, smoothness, walls → P3, "Eight laps on better ground".
+- Plane of Hate through its larger architecture, the Church and broad halls → a new lap (P3).
+- Every zone's life checked against EverQuest, seen from the road at speed → scenes moved to where a
+  racer sees them (Lavastorm's goblin tents, Fear's golem raid out of the fire's glare, Kael's prisoners,
+  the militia's fight, the group resting before the peak); Butcherblock's chessboard and docks.
+- Nothing on the road, nothing sunk in the ground → two faults found at their source and fixed for every
+  track. *Sunk:* creatures were stood on their feet in the pose they were built in, but EverQuest's clips
+  hold many of them lower: orcs by 18 % of their height, dragons 16 %, dwarves 11 %, wolves a third,
+  lions half, crocodiles and snakes entirely. Now each clip is raised by as much as it sinks
+  (`tools/export_npcs.py`, with tests). *On the road:* Lockjaw was 136 units long, his tail across the
+  Oasis road; he and the other crocodiles are sized by their length now, and `npc_check.mjs` measures
+  every creature's whole body against the road.
+- The camera must not jump (found by measuring, not by the user) → it jumped 9 units under the arch at
+  the Temple of Veeshan's steps, shook when a kart rubbed a wall, and flew through the zone after a kart
+  that cast Gate. Now it draws in before an arch, takes a knock softly, and cuts with Gate (P4).
+- Gates and arches → the road goes right up to the posts; Hate's narrowest is 17 across (it was 12): its
+  line cut the corner of the church square's arch and now goes through the middle.
+- The road must never be pinched → the last pinches (Mischief 834 and 934, 10 across in an open meadow;
+  East Commonlands 1303; Fear; Faydark) were trees: the width was measured with trees standing that
+  the next step takes off the road. One rule decides now, used by both steps (`export_gltf.comes_off`): wider at
+  some 840 points on twelve tracks, narrower nowhere.
+- A route must not change by itself → Plane of Growth's did at every build (it was planned on the zone
+  already cleared for its own last route); now planned like all the others.
+- People beside the track should not be copies of each other → a class, weapons and armor for each, no
+  pair alike side by side until every combination has been used (`game/src/loadout.js`).
+- Camera and driving feel: measure, then improve → P4.
+- The controller like the Super Nintendo's kart racer, on an Xbox 360 pad → P4.
+- A retro soundtrack that keeps each zone's tune, with clean licences → Options → Audio → Soundtrack:
+  every sound made by the project's own code (docs/HOW_IT_WORKS.md). The two videos given as references are other
+  people's remixes: nothing was taken from them.
+- Multiplayer at no running cost → P7.
+- Tests and a workflow → `npm test`, `.github/workflows/tests.yml`.
+- Nothing to be committed or pushed until the user says so.
 
 ### 2026-11-29 — "a living, breathing EverQuest world": pop-in, life per zone, the sky
 - (All three done the same day - see P3; waiting for the user's drive.)
@@ -713,17 +821,17 @@ Crushbone routes; stable routes; EQ sound effects; menus for 14 tracks; NPCs kep
 | 1 | Temple of Veeshan (NW wing) | lap: corridors and octagon junctions | dragons, drakes, wurms; a raid at the zone-in, a wurm raid, a group camping drakes; the raid forming up, clerics buffing the tank, a bard playing | `templeveeshan_1` |
 | 2 | Kael Drakkal | lap: outer ring and the raised arena | Kael giants, ice wolves; a raid at the zone-in, a Kael train, camps on Tormax's giants and dire wolves; giants at attention, Coldain prisoners, a giant at the forge | `kael_3` |
 | 3 | Greater Faydark | lap: forest, north leg under Kelethin | orcs, elf guards, wolves, unicorns; wood and half elf newbies camping orc pawns, an orc train to Kelethin; druids at a fairy ring, woodcutters, a fletcher and archers, fairies darting | `gfaydark_4` |
-| 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres; a group on Lockjaw, a camp at the dervish tents; a caravan watering, fishermen, a desert trader's stall | `nro_2` |
-| 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins; Halas' barbarians camping snow orcs, a gnoll train out of Blackburrow; barbarians round a fire in the snow, a goblin igloo camp, a shaman | `halas_0` |
+| 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres; a group on Lockjaw, a camp at the dervish tents; a caravan watering, fishermen, a desert trader's stall | `nro_0` |
+| 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins; Halas' barbarians camping snow orcs, a gnoll train out of Blackburrow; barbarians round a fire in the snow, a goblin igloo camp, a shaman | `halas_5` |
 | 6 | Nektulos Forest | lap: cobbled S-bends under the pines | bears, wolves, zombies, spiders; dark elves, trolls and ogres camping, a zombie train; necromancers raising the dead, Neriak's patrols, wisps, a watcher in the trees | `nektulos_0` |
 | 7 | Lavastorm Mountains | lap between the lava flows | drakes, efreeti, fire goblins, snakes; a group waiting for Nagafen's lair, a goblin train; the fire goblins' camp, gnomes at the steam vents, drakes wheeling | `lavastorm_0` |
-| 8 | Plane of Fear | lap round Cazic-Thule's temple | golems, tentacle terrors, scarelings; the raid at the zone-in rezzing after a wipe, a train; cultists round the green fire, adventurers running feared, a pyre | `innothule_2` |
-| 9 | Plane of Hate | lap through Innoruuk's plaza | spectres, zombies, mimics, wisps; the raid at the zone-in rezzing after a wipe; a prisoner in the stocks, a bard at the pipe organ, raiders at the well | `neriakc_12` |
+| 8 | Plane of Fear | lap round Cazic-Thule's temple | golems, tentacle terrors, scarelings; the raid at the zone-in rezzing after a wipe, a train; cultists round the green fire, adventurers running feared, a pyre | `eerie_8` |
+| 9 | Plane of Hate | lap through Innoruuk's great hall and the church square | spectres, zombies, mimics, wisps; the raid at the zone-in rezzing after a wipe; a prisoner in the stocks, a bard at the pipe organ, raiders at the well | `neriakc_12` |
 | 10 | Plane of Growth | lap round Tunare's tree | treants, unicorns, wolves, bears; a raid buffing up, camps on the wolves; druids round the old tree, herb gatherers, treants walking | `felwithea_0` |
 | 11 | Plane of Mischief | lap through Bristlebane's garden | rats, bixies, unicorns, mimics; a raid buffing up, camps on the gorillas; a tea party of seat-swappers, a gnome running in circles, living chess, rats watching | `rivervale_0` |
 | 12 | Estate of Unrest | lap round the mansion | undead; parties camping the yard, a train out of the mansion; a pyre for the dead, grave diggers, frightened newbies at the gate | `eerie_2` |
 | 13 | **Veeshan's Peak** (reference) | point to point: zone-in → Hoshkar → pillow room → Phara Dar | Hoshkar, Silverwing (raid), Phara Dar, drakes, wurms, racnar; the raid buffing up, a group camping drakes; a bard for the raid, monks sparring, racnar prowling | `templeveeshan_3` |
-| 14 | Butcherblock Mountains (new, 2026-11-22) | lap ~11,000: the shore below the docks → the dwarven path south → east to the giant dwarf statue at Kaladim's gate → the southern path west → up the central valley | Crushbone orcs, Kaladim's guards, aviaks, wildlife; dwarves and gnomes camping the orc camp, an orc train; a dwarven smithy throwing sparks, miners, haggling on the docks, Kaladim's guards mustered | `butcher` |
+| 14 | Butcherblock Mountains (new, 2026-11-22) | lap ~11,000: the shore below the docks → the dwarven path south → east to the giant dwarf statue at Kaladim's gate → the southern path west → up the central valley | Crushbone orcs, Kaladim's guards, aviaks, wildlife; dwarves and gnomes camping the orc camp, an orc train; a dwarven smithy throwing sparks, miners, haggling on the docks, Kaladim's guards mustered | `kaladima_6` |
 | 15 | North Karana (new, 2026-11-23) | lap ~7,400: crossroads → south road → the plains past the druid circle → the diagonal west road | gnolls, hill giants, griffons, lions, wolves, centaurs; a druid kiting a hill giant, a gnoll train, camps on lions; farmers bringing in the hay, the druid circle, griffons overhead, centaurs | `northkarana_1` |
 | 16 | East Commonlands (new, 2026-11-23) | lap ~8,200: below the Freeport gate → the winding road north → the east plain → past the Nektulos turning | Deathfist orcs, Freeport militia, pumas, wolves; a party camping griffons, an orc train to Freeport; the tunnel bazaar's stalls, a caravan for Freeport, the militia mustered, a campfire bard | `freporte_0` |
 | 17 | Erud's Crossing (new 2026-11-24, rebuilt 2026-11-28) | lap ~4,960 on a beach at the water's edge round Kerra Isle: north shore past the sunken ship → west sweep → the village beach by the dock and the stilt hut → east shore | Kerrans; sharks, swordfish, fish, mermaids; the boat to Erudin, Erudites waiting on the dock; Kerran warriors sparring, Erudites fishing off the beach, a Qeynos trader | `erudsxing_0` |

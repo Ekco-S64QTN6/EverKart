@@ -127,13 +127,17 @@ export function raceDistance(kart, track) {
 
 // CPU driver: chase a point a little ahead on the line, in its own lane
 export class Driver {
-  constructor(kart, track, lane, skill) {
+  // rnd: the race's generator (rng.js); rivals: the players, whose race the pack stays in
+  constructor(kart, track, lane, skill, { rnd, rivals = [], field = null, band = 1 }) {
     this.kart = kart;
+    this.rivals = rivals;
+    this.field = field;
+    this.bandScale = band;
     this.track = track;
     this.lane = lane;
     this.skill = skill;
     this.stuck = 0;
-    this.drifter = Math.random() < 0.65;          // some racers drift the long bends for mini-turbos
+    this.drifter = rnd() < 0.65;          // some racers drift the long bends for mini-turbos
   }
 
   update(dt) {
@@ -212,10 +216,15 @@ export class Driver {
     // more top speed, quicker acceleration and faster cornering the further back it is (up to
     // +30% at 300 units; the rivals' difficulty scales it), so a lead has to be defended all
     // race; ahead of you it eases off (less on the last lap, so a lead you let slip is still a
-    // lead). Within ~25 units of you it races at its own pace.
-    let band = 1;
-    if (this.rival && this.rival !== k) {
-      const gap = (raceDistance(this.rival, t) - raceDistance(k, t)) * (t.step || 5);   // units; + = you are ahead of it
+    // lead). Within ~25 units of you it races at its own pace. With several players, each CPU
+    // measures itself against the nearest one: every player has a race of their own around them.
+    let band = 1, gap = null;
+    for (const h of this.rivals) {
+      if (h === k) continue;
+      const g = (raceDistance(h, t) - raceDistance(k, t)) * (t.step || 5);   // units; + = you are ahead of it
+      if (gap === null || Math.abs(g) < Math.abs(gap)) gap = g;
+    }
+    if (gap !== null) {
       const last = t.laps && k.lap >= t.laps - 1 ? 0.6 : 1;
       if (gap > 25) band = 1 + 0.3 * THREE.MathUtils.smoothstep(gap, 25, 300);
       else if (gap < -40) band = 1 - 0.12 * last * THREE.MathUtils.smoothstep(-gap, 40, 300);

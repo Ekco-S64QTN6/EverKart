@@ -3,7 +3,6 @@
  "zone": "unrest",
  "title": "Estate of Unrest",
  "sub": "Round the haunted mansion",
- "menu_name": "Estate of Unrest",
  "waypoints": [
   [
    620,
@@ -53,10 +52,6 @@
  "laps": 4,
  "music_zone": "eerie",
  "music3d": "eerie_2.ogg",
- "item_rows": [
-  0.22,
-  0.62
- ],
  "course": {
   "road": "sidewalk.bmp",
   "kerb": "newbrickwall.bmp",
@@ -72,7 +67,11 @@
   {
    "model": "ZOM",
    "count": 6,
-   "height": 6
+   "height": 6,
+   "variants": [
+    0,
+    1
+   ]
   },
   {
    "model": "SPE",
@@ -91,30 +90,14 @@
   }
  ],
  "scenes": [],
- "skirmishes": [
-  {
-   "count": 6,
-   "heroes": [
-    "pc_HUM_lo",
-    "pc_ELF_lo",
-    "pc_DWM_lo",
-    "pc_BAM_lo"
-   ],
-   "heroHeight": 6,
-   "foes": [
-    "GHU",
-    "ZOM"
-   ],
-   "foeHeight": 6.5
-  }
- ],
  "vignettes": [
   {
    "kind": "fight",
    "title": "Ghouls in the courtyard",
    "along": 0.25,
    "foes": [
-    "GHU"
+    "GHU",
+    "SKE"
    ],
    "pairs": 4,
    "foeHeight": 6.5,
@@ -127,7 +110,7 @@
     500,
     -270
    ],
-   "hero": "pc_HUM_lo",
+   "hero": "pc_HUM_a0",
    "foe": "ZOM",
    "foeHeight": 6.5,
    "radius": 22
@@ -176,11 +159,11 @@
   "pc_HUM_a1",
   "pc_ELF_a1",
   "pc_DWM_a2",
-  "pc_HIF",
+  "pc_HIF_a16",
   "pc_DAM_a1",
   "pc_GNF_a1",
   "pc_HAM_a2",
-  "pc_ERM_a1"
+  "pc_ERM_a15"
  ],
  "life": [
   {
@@ -199,7 +182,7 @@
    "who": [
     "pc_HUM_a1",
     "pc_ELF_a1",
-    "pc_HIF",
+    "pc_HIF_a16",
     "pc_GNF_a1"
    ],
    "count": 5
@@ -302,7 +285,7 @@
    "along": 0.6,
    "reach": 9,
    "who": [
-    "pc_HAM_a2"
+    "pc_HOM_a2"
    ],
    "with": [
     "ZOM"
