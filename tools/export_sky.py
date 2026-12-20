@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import need  # noqa: E402
+from eqfiles import PUBLIC, need  # noqa: E402
 from s3d import open_image, read_archive  # noqa: E402
 from wld import Wld  # noqa: E402
 
@@ -44,7 +44,7 @@ def main():
     files = read_archive(need("sky.s3d"))
     wld = Wld(files["sky.wld"])
     meshes = {m["name"].replace("_DMSPRITEDEF", ""): m for m in wld.meshes(skinned=True)}
-    out = ROOT / "game" / "public" / "sky"
+    out = PUBLIC / "sky"
     out.mkdir(parents=True, exist_ok=True)
     textures, sky = set(), {"sets": {}, "bodies": {}}
 

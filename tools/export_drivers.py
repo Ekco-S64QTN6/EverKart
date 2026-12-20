@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import eq, need  # noqa: E402
+from eqfiles import PUBLIC, WORK, eq, need  # noqa: E402
 from eq_chr import Characters  # noqa: E402
 import export_npcs  # noqa: E402
 
@@ -62,7 +62,7 @@ NPCS = [
 def export_one(ch, code, out_file):
     ch.seated, ch.frame = True, 0                    # the kart driver's pose
     export_npcs.export("drivers", code, ch)
-    (ROOT / "game" / "public" / "npcs" / f"drivers_{code}.glb").replace(out_file)
+    (PUBLIC / "npcs" / f"drivers_{code}.glb").replace(out_file)
     ch.seated = False
 
 
@@ -73,8 +73,8 @@ def armors_of(chars, code):
 
 
 def main():
-    out = ROOT / "game" / "public" / "drivers"
-    ui = ROOT / "game" / "public" / "ui"
+    out = PUBLIC / "drivers"
+    ui = PUBLIC / "ui"
     out.mkdir(parents=True, exist_ok=True)
     for old in list(out.glob("*.glb")) + list(ui.glob("racer_*.png")):      # (portraits: no longer made)
         old.unlink()
@@ -111,19 +111,20 @@ def main():
 
 # kart materials and banners, straight from the zones' own textures
 KART_TEX = {
-    "wood": "gfaydark/textures/plank1.png", "metal": "gfaydark/textures/burnmetal.png",
-    "banner0": "templeveeshan/textures/tvflag1.png", "banner1": "kael/textures/kaelflag200.png",
-    "banner2": "gfaydark/textures/orcflag3.png", "banner3": "templeveeshan/textures/tvflag2.png",
-    "banner4": "kael/textures/kaelbanner200.png",
+    "wood": "gfaydark_obj.s3d/plank1.bmp", "metal": "gfaydark_obj.s3d/burnmetal.bmp",
+    "banner0": "templeveeshan_obj.s3d/tvflag1.bmp", "banner1": "kael_obj.s3d/kaelflag200.bmp",
+    "banner2": "gfaydark_obj.s3d/orcflag3.bmp", "banner3": "templeveeshan_obj.s3d/tvflag2.bmp",
+    "banner4": "kael_obj.s3d/kaelbanner200.bmp",
 }
 
 
 def kart_textures():
-    from PIL import Image
-    out = ROOT / "game" / "public" / "kart"
+    from s3d import open_image, read_archive
+    out = PUBLIC / "kart"
     out.mkdir(parents=True, exist_ok=True)
     for name, src in KART_TEX.items():
-        im = Image.open(ROOT / "work" / "zones" / src).convert("RGB")
+        archive, file = src.split("/")
+        im = open_image(read_archive(need(archive))[file], flip=False).convert("RGB")
         im.thumbnail((512, 512))
         im.save(out / f"{name}.jpg", quality=90)
 

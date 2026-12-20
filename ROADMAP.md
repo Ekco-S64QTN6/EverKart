@@ -73,7 +73,8 @@ These are the user's expectations. Meet them by default — the user should neve
 - **A race is its own thing now:** it starts, restarts and ends without reloading the page, in fixed
   steps, from one seed. On that stand split screen (2-4) and online rooms (up to 8).
 - **Controls** as a sixteen-bit kart racer had them, every key and button changeable.
-- **A 16-bit soundtrack** beside EverQuest's own scoring, the same tunes.
+- **DJ NeoBitz's remixes** of EverQuest's tunes on the tracks he remixed (and in the menus), EverQuest's own
+  scoring everywhere else, or everywhere (Options → Audio → Soundtrack).
 - **Creatures stand on the ground.** Many had been sunk in it: orcs to the shin, dragons, wolves and lions
   to the knee or chest, crocodiles and snakes out of sight altogether (feedback log, 2026-12-20).
 - **Who carries what:** a class, weapons and armor per person, no two alike side by side.
@@ -220,6 +221,21 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   (armor sets, varied weapons and shields). (2026-11-29: the varied, zone-specific life is the
   "Life beside every track" item below - each zone's races in the armor of its level, camps,
   trains, raids, crowds; travellers now carry their weapons too.)
+- [x] **Bunched people, spinning heads** (user, 2026-12-20, screenshots): in Kael four armored people stand
+  inside each other on a balcony, and the giants' heads spin in circles; in the Temple of Veeshan a red
+  dragon's wing is through a pillar and green strips lie on the road. Fixed at their sources, for every
+  track (docs/TRACK_GUIDE.md):
+  - *Spinning heads:* the head that follows a kart was turned again every frame when the clip held it
+    still (three.js only rewrites a bone that changes). Now always turned from the clip's own pose;
+    measured on Kael and Veeshan: no head past the neck's limit.
+  - *Bunched:* the four were Kael's storm giants (22 tall) mustered at a person's spacing. Every spacing
+    in a scene now grows with its people's size; a fight's monster keeps its whole body clear of other
+    scenes (Veeshan's wurm raid was on top of the dragon's hall).
+  - *Green strips:* the sides of the hall's green steps, standing up through the lowered road. The road
+    bed now brings a step's side down with the step.
+  - [ ] Veeshan: the bard's and the clerics' scenes stand behind one of the zone's big braziers, which
+    hides most of them from the road.
+  - [ ] The user looks again.
 - [x] **Route safety** (user, 2026-12-20): a failed stretch used to become a straight line through
   walls or over drops, with one warning in the build's output. Now `tools/export_track.py` stops,
   says which two waypoints and why, and writes nothing; the only way across a gap is a bridge, ramp or
@@ -451,14 +467,35 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
 - [x] **Races that clean up after themselves** (2026-12-20): what a race makes is given back when it
   ends; race after race, nothing grows (`session_check.mjs`). A track whose files will not load says so
   and goes back to the menu.
-- [x] **The Windows installer** (user, 2026-12-20): `EverKart-Setup-<version>.exe` with an icon of the
-  project's own (a sword on a chequered shield on a kart wheel, drawn for every size from 16 to 256
-  pixels; also the Linux icon), pictures, its own words, a desktop and Start menu icon, a clean uninstall.
-  `install.bat` makes it on Windows, `npm run dist:win` on Linux. Walked through here page by page
-  under Wine: install, update over an older copy, the game starting and running its race intro, uninstall,
-  silent install.
+- [x] **The Windows Setup** (user, 2026-12-20: "a normal install window" that asks for the EverQuest
+  folder, checks the files are there and builds the game from them, "as easy as possible", looking like
+  Kaia // ASCENT's): one `EverKart-Setup.exe` for everyone, with nothing of EverQuest's in it
+  (Inno Setup's modern wizard; `tools/windows/`, built on Linux with Wine). It finds EverQuest where it
+  usually is, says which files are missing from a wrong folder, then builds the game on the player's own
+  computer with a moving progress bar (its own Python, FluidSynth and soundfont inside: nothing else to
+  install). No administrator needed. Run again, it remembers the folder and builds only what changed. The
+  icon is the project's own (a sword on a chequered shield on a kart wheel). It replaces `install.bat`.
   - [ ] **Once on a real Windows PC:** how the pages look there, the graphics driver, a controller, the
     SmartScreen notice (the setup is not signed; signing needs a paid certificate).
+- [x] **`Install EverKart.exe` in the main folder** (user, 2026-12-20): with the icon, for a player who
+  downloads the project as a ZIP. GitHub takes no file over 100 MB in a repository and the Setup is about
+  190 MB, so this one is small (3 MB; Inno Setup, `tools/windows/install-everkart.iss`, built by
+  `tools/windows/build.sh`): it downloads the latest release's `EverKart-Setup.exe`, checks it against the
+  release's `EverKart-Setup.exe.sha256`, and starts it. A release's two files have fixed names now, so it
+  never needs changing. Tested under Wine (`build.sh --test`: from a pretend GitHub on this machine, over
+  an install). It works once a release with the Setup is published.
+  - The Setup itself cannot get under 100 MB: Electron for Windows is about 300 MB of it before
+    compression. Trimmed what the game does not need: Electron's own words in 54 other languages
+    (`electronLanguages`). The build's Python packages (numpy, scipy, Pillow, matplotlib) are all used.
+- [x] **Updates with one button** (user, 2026-12-20: "a popup, click a button and download whatever is
+  new and rebuild"): the game looks at GitHub's latest release when it starts. If it is newer, a window in
+  the menus' style says what is new; *Update now* downloads the Setup, checks it is the file GitHub
+  describes, runs it without questions (it knows the EverQuest folder), builds what changed and starts the
+  game again. On Linux it shows where the new version is. Options → Video → New versions turns it off.
+  - [ ] Tried for real once the first release with a Setup is published.
+- [x] **The build, faster and lighter** (2026-12-20, for the Setup): every step remembers what it was made
+  from and is done again only when that changed; tracks are built side by side. A whole build: 9 ¾ minutes
+  → 3 ¼ here, 1.5 GB less on disk. FFmpeg is no longer needed.
 - [ ] **Hard lock / crash** reported by the user — play the new build, send the newest log
   (`~/.config/EverKart/logs/`). The zone's road-shaping now keeps ~2.4x fewer triangles,
   which may have been part of it.
@@ -489,12 +526,17 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
 - [ ] Split-screen players in an online race; online cups; a vote for the next track; split-screen
   campaign.
 - [x] **The public room list** (user, 2026-12-20: wanted; built the same day, `lobby/`): *Who can join* →
-  *Everyone* puts a room under *Public races*; others pick it and knock. Free to run and cannot run up a
+  *Everyone* puts a room on the list; others pick it and knock. Free to run and cannot run up a
   bill; no address is kept or shown; a host can take a player out, for good. Rooms are private until
   opened. Checked on one machine with Cloudflare's own runtime and two browsers (`lobby_check.mjs`).
   - [x] **Put up on the user's Cloudflare account** (2026-12-20). Checked there with two browsers on this
     machine: found, joined, raced, shown out, gone with its host (`LOBBY=https://...` with `lobby_check.mjs`).
   - [ ] **A race between two homes** through it: only that shows how often two routers refuse each other.
+  - [x] **The public rooms on the Online screen itself** (user, 2026-12-20: "Public races" was confusing;
+    the rooms should already be listed on the right, one click to join): the Online screen lists them on the
+    right, read every five seconds; ◀ ▶ moves between the two sides. *Host a public race* puts one there
+    straight away; *Host a private race* is for invitations and the local network.
+    - [ ] The user tries it.
 
 ### P6 — Later
 - [ ] Ambient: zone emitters (`<zone>.emt`, `EnvEmitterEffects/`), zone sound effects.
@@ -505,6 +547,42 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
 ---
 
 ## 5. Feedback log (what the user said, and what was done)
+
+### 2026-12-20 — the Setup, updates, the music, the Online screen, the trailer
+- Do players have to install anything, or just download the new build and run it? → answered: one Setup
+  for Windows from now on (P5).
+- Patching: a popup when there is something new on GitHub, one button to download and rebuild → P5,
+  "Updates with one button".
+- Merge everything into main; one branch is preferred → done (everything is on `main`, the other branches
+  deleted).
+- A trailer, and patch notes to paste into the EverKart thread on the Project 1999 forum → made (not in the
+  repository: the video is the user's to upload).
+- The installer: a normal install window that asks for the EverQuest folder, checks the files and builds
+  the game, as easy as possible, looking like Kaia // ASCENT's → P5, "The Windows Setup".
+- No menu music: use DJ NeoBitz's Kelethin remix (credited) in every menu until a track's own music starts
+  → done.
+- The 16-bit music sounds bad for a kart racer: switch to DJ NeoBitz's EverQuest remixes, cut out of his
+  mixes and matched to the tracks; tracks without one play EverQuest's own; *16-bit* becomes *DJ NeoBitz*
+  in Options, and the default → done, as a first cut (the user may cut the songs by hand later):
+  North Karana (The Plains of Karana), East Commonlands (Freeport), Erud's Crossing (Sea Theme), Greater
+  Faydark (Kelethin v2), Plane of Growth (Felwithe), Plane of Mischief (Rivervale); `tools/soundtrack.py`.
+  - [ ] The user listens: the loop points (each song plays its intro once, then a loop of its middle).
+- Online: "Public races" is confusing; list the public rooms on the right of the Online screen, one click
+  to join → P7, done.
+- The Windows installer should be an .exe with the icon in the project's main folder, so a player who is
+  not good with computers can install EverKart right after downloading the project as a ZIP → P5, "Install
+  EverKart.exe in the main folder" (the full Setup is 194 MB and GitHub refuses files over 100 MB in a
+  repository: the one in the main folder is a small one that downloads the Setup from the release page).
+- "GitHub only allows 100 MB: can the installer be smaller?" → the 100 MB limit is for files in the
+  repository; a release's files may be up to 2 GB. The big Setup goes on the release page, the 3 MB
+  `Install EverKart.exe` in the main folder fetches it → P5, done.
+- The trailer's working file in `~/Videos/EverKart/.trailer-*/` did not play: that was the unfinished,
+  silent video still being written, and the render had stopped at the eighth shot (the browser ran out of
+  memory) → `game/tools/trailer.mjs` films each shot in a browser of its own and joins them; done
+  (`~/Videos/EverKart/EverKart-0.3.0-trailer.mp4`, 61 s).
+- Play-test (screenshots): in Kael, people beside the track bunched up, standing inside each other; Kael's
+  giants' heads spinning in circles; something wrong in the Temple of Veeshan → P3, "Bunched people,
+  spinning heads".
 
 ### 2026-12-20 — after the review
 - The MIT licence → `LICENSE`, README, package files.
@@ -820,7 +898,7 @@ Crushbone routes; stable routes; EQ sound effects; menus for 14 tracks; NPCs kep
 | # | Zone | Course | Inhabitants | Music |
 |---|---|---|---|---|
 | 1 | Temple of Veeshan (NW wing) | lap: corridors and octagon junctions | dragons, drakes, wurms; a raid at the zone-in, a wurm raid, a group camping drakes; the raid forming up, clerics buffing the tank, a bard playing | `templeveeshan_1` |
-| 2 | Kael Drakkal | lap: outer ring and the raised arena | Kael giants, ice wolves; a raid at the zone-in, a Kael train, camps on Tormax's giants and dire wolves; giants at attention, Coldain prisoners, a giant at the forge | `kael_3` |
+| 2 | Kael Drakkel | lap: outer ring and the raised arena | Kael giants, ice wolves; a raid at the zone-in, a Kael train, camps on Tormax's giants and dire wolves; giants at attention, Coldain prisoners, a giant at the forge | `kael_3` |
 | 3 | Greater Faydark | lap: forest, north leg under Kelethin | orcs, elf guards, wolves, unicorns; wood and half elf newbies camping orc pawns, an orc train to Kelethin; druids at a fairy ring, woodcutters, a fletcher and archers, fairies darting | `gfaydark_4` |
 | 4 | Oasis of Marr | lap round the oasis lake | crocodiles, dervishes, sand giants, spectres; a group on Lockjaw, a camp at the dervish tents; a caravan watering, fishermen, a desert trader's stall | `nro_0` |
 | 5 | Everfrost Peaks | lap: ice canyons and the frozen plain | mammoths, wolves, polar bears, goblins; Halas' barbarians camping snow orcs, a gnoll train out of Blackburrow; barbarians round a fire in the snow, a goblin igloo camp, a shaman | `halas_5` |

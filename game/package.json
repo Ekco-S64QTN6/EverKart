@@ -1,7 +1,7 @@
 {
   "name": "everkart",
   "productName": "EverKart",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A kart racer through real EverQuest zones, built from your own EverQuest files",
   "license": "MIT",
   "author": "EverKart contributors",
@@ -15,8 +15,8 @@
     "test": "node --test test/*.test.mjs && python3 -m unittest discover -s ../tools/tests -t ../tools",
     "app": "vite build && electron .",
     "app:dev": "EVERKART_DEV=1 electron .",
-    "dist": "node tools/prints.mjs && vite build && electron-builder --config electron-builder.config.cjs",
-    "dist:win": "npm run dist -- --win"
+    "dist": "$([ -x ../.venv/bin/python ] && echo ../.venv/bin/python || echo python3) ../tools/prints.py && vite build && electron-builder --config electron-builder.config.cjs && { [ ! -f release/EverKart-$npm_package_version.AppImage ] || ln -sf EverKart-$npm_package_version.AppImage release/EverKart.AppImage; }",
+    "dist:win": "bash ../tools/windows/build.sh"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.0",

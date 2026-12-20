@@ -722,11 +722,12 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
         const t = c.clone().addScaledVector(d, ringR + 1.5), f = t.clone().addScaledVector(d, gap);
         t.y = groundAt(t.x, t.z, c.y + 15); f.y = groundAt(f.x, f.z, c.y + 15);
-        if (t.y === null || f.y === null || Math.abs(f.y - c.y) > 6 || onRoadAt(f.x, f.z, f.y, fh * 0.8) || !clearRun(c, f, c.y)) continue;
+        // (nor inside another scene's people: a wurm's body is 28 tall and half as wide)
+        if (t.y === null || f.y === null || Math.abs(f.y - c.y) > 6 || onRoadAt(f.x, f.z, f.y, fh * 0.8) || !clearRun(c, f, c.y) || tooClose(f, fh * 0.45 - 6)) continue;
         [dir, tankAt, foeAt] = [d, t, f];
         const D = (small ? 18 : 26) + fh * 1.5 + rnd() * 12, h = f.clone().addScaledVector(d, D);
         h.y = groundAt(h.x, h.z, c.y + 20);
-        if (h.y !== null && Math.abs(h.y - c.y) < 10 && clearRun(f, h, f.y)) home = h;
+        if (h.y !== null && Math.abs(h.y - c.y) < 10 && clearRun(f, h, f.y) && !tooClose(h, fh * 0.45 - 6)) home = h;
       }
       if (foeAt) foe = spawn(fm, fh * (0.92 + rnd() * 0.16), (home ?? foeAt).clone(), faceYaw(dir.clone().negate()), { fighter: true, jobs: [] });
     }
@@ -1063,7 +1064,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       for (let k = 0; k < (v.pairs || 3); k++) {
         for (let tryK = 0; tryK < 8; tryK++) {
           const at = k === 0 && tryK === 0 ? c.clone() : near(c, R, undefined, true);
-          if (at && !tooClose(at, 4) && await placeCamp({ ...v, count: rnd() < 0.6 ? 1 : 2 }, at)) { first ??= at; break; }
+          if (at && !tooClose(at, 4 + (v.foeHeight || 7) * 0.45) && await placeCamp({ ...v, count: rnd() < 0.6 ? 1 : 2 }, at)) { first ??= at; break; }
         }
       }
       if (!first) { console.warn(`vignette "${v.title}": no room for its camps`); continue; }
@@ -1510,17 +1511,29 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   const ACTIVE_R = 150;                                      // nearer than this (and seen): full update
   let frameNo = 0;
   // a head turned to follow a kart (s.look: radians to the left (+) of where the body faces, eased
-  // by life.js), laid over the animation's own head pose round the world's up axis
+  // by life.js), laid over the animation's own head pose round the world's up axis. The mixer writes a
+  // bone only when its animated value changes: a head held still (a giant standing) keeps the turned
+  // one, and turning that again every frame spun it round. So the turn always starts from the pose
+  // the animation gave (s.headPose), and leaves it again when the look ends.
   const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qTurn = new THREE.Quaternion();
   function aimHead(s) {
     const h = s.head;
-    if (!h || Math.abs(s.look) < 0.01) return;
+    if (!h) return;
+    const untouched = s.headSet?.equals(h.quaternion);          // the mixer left our turned head alone
+    if (!(Math.abs(s.look) >= 0.01)) {                         // (no look: also one never set)
+      if (untouched) h.quaternion.copy(s.headPose);
+      s.headSet = null;
+      return;
+    }
+    if (untouched) h.quaternion.copy(s.headPose);
+    else (s.headPose ??= new THREE.Quaternion()).copy(h.quaternion);
     h.parent.updateWorldMatrix(true, false);
     h.parent.getWorldQuaternion(qa);
     qb.copy(qa).multiply(h.quaternion);
     qTurn.setFromAxisAngle(UP, s.look);
     qb.premultiply(qTurn);
     h.quaternion.copy(qa.invert().multiply(qb));
+    (s.headSet ??= new THREE.Quaternion()).copy(h.quaternion);
   }
   function update(dt, karts = [], eqfx = null, cameras = []) {
     if (cameras.length) look(cameras);
@@ -1558,7 +1571,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       s.tier = !s.shown ? 2 : s.reacting || eyeDist2(s.npc.position) < ACTIVE_R * ACTIVE_R ? 0 : 1;
       s.lag = (s.lag || 0) + DT;
       s.posed = s.tier === 0 || (s.tier === 1 && (frameNo + s.npc.id) % 2 === 0);
-      if (s.posed) { s.mixer.update(s.lag); s.lag = 0; if (s.look) aimHead(s); }
+      if (s.posed) { s.mixer.update(s.lag); s.lag = 0; if (s.head) aimHead(s); }
       s.acc = (s.acc || 0) + DT;
       const mover = s.swim || s.ship || s.circle || s.train || s.patrol || s.roam || s.hover || s.go || s.life?.move;
       if (s.acc < (s.tier === 2 ? 0.5 : s.tier === 1 && !mover ? 0.1 : 0)) continue;

@@ -1,38 +1,47 @@
-// The zone's music (tools/export_music.py): EverQuest's own tune, as it was scored (General MIDI) or
-// on a 16-bit console's sound chip - the player chooses. One tune at a time, looped to the sample
-// through the sound effects' audio context (so it pauses with them), and quickened on the last lap.
+// The music: DJ NeoBitz's remixes of EverQuest's tunes (soundtrack/, they ship with the game) where he
+// made one of the track's, else EverQuest's own tune for the zone, as it was scored (General MIDI, built
+// from the player's files by tools/export_music.py) - or EverQuest's own everywhere: the player chooses.
+// The menus have their own: his Kelethin remix. One tune at a time, looped (a remix from where its loop
+// starts, after its intro), through the sound effects' audio context (so it pauses with them), and
+// quickened on the last lap.
+import { SONGS, remixOf } from './soundtrack/index.js';
+
 const HURRY = 1.07;              // the last lap's pace (and pitch: a tape run faster, as racers do it)
 
-// the files to try, the player's choice first (a game built without a soundfont has only the 16-bit ones)
-export function musicFiles(tune, style) {
-  if (!tune) return [];
-  const stem = tune.replace(/\.ogg$/, ''), files = [`${stem}_16bit.ogg`, `${stem}.ogg`];
-  return style === 'eq' ? files.reverse() : files;
+// what to try for a track, the player's choice first: { what, url, start, end } ('neobitz' or 'eq')
+export function musicFiles(track, tune, style) {
+  const remix = remixOf(track), own = tune ? { what: tune, url: `music/${tune}` } : null;
+  const mix = remix && { what: remix.title, url: remix.url, start: remix.start, end: remix.end };
+  return (style === 'eq' ? [own, mix] : [mix, own]).filter(Boolean);
 }
 
 export class Music {
   constructor(sfx) {
     this.sfx = sfx;                                // (muted: no audio context, and nothing plays)
     this.level = 0.6;
-    this.playing = null;                           // { tune, style, src, gain }
+    this.playing = null;                           // { what, src, gain }
     this.turn = 0;                                 // the latest call wins: a slow load does not start over a newer one
   }
 
-  async play(tune, style) {
+  play(track, tune, style) { return this.start(musicFiles(track, tune, style)); }
+  menu() { const m = SONGS.menu_music01; return this.start([{ what: 'menu', url: m.url, start: m.start, end: m.end }]); }
+
+  async start(files) {
     if (!this.sfx.enabled) return;
-    if (this.playing && this.playing.tune === tune && this.playing.style === style) return;
     const turn = ++this.turn;
+    if (files.length && this.playing?.what === files[0].what) return;
     await this.sfx.load();
     const { ctx } = this.sfx;
     if (!ctx) return;
-    let buffer = null;
-    for (const file of musicFiles(tune, style)) {
+    let buffer = null, got = null;
+    for (const f of files) {
       try {
-        const r = await fetch(`music/${file}`);
+        const r = await fetch(f.url);
         if (!r.ok || !/audio|ogg|octet/.test(r.headers.get('content-type') || 'audio')) continue;
         buffer = await ctx.decodeAudioData(await r.arrayBuffer());
+        got = f;
         break;
-      } catch { /* not there: the other one */ }
+      } catch { /* not there: the next one */ }
     }
     if (turn !== this.turn) return;
     this.halt(0.4);
@@ -40,10 +49,11 @@ export class Music {
     const src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buffer;
     src.loop = true;
+    if (got.end) { src.loopStart = got.start; src.loopEnd = got.end; }
     gain.gain.value = this.level;
     src.connect(gain).connect(ctx.destination);
     src.start();
-    this.playing = { tune, style, src, gain };
+    this.playing = { what: got.what, src, gain };
   }
 
   volume(v) {

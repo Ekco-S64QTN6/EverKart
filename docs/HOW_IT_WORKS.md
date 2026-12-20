@@ -20,23 +20,24 @@ player's machine from their own files.
 | Spells (items) | EverQuest's spell icons and each spell's own particle effect: `spells_us.txt` gives the effect, `spellsnew.eff` its emitters, `spellsnew.edd` each emitter, with the sprites in `SpellEffects/` |
 | Sky (outdoor zones) | the sky set its zone header names, drawn as EverQuest draws it (below): EverQuest's own sky and cloud domes from `sky.wld` (their vertices and texture mapping), each layer drifting at the client's own rate and coloured by the hour, the sun and the moon on their own tracks; sky 0 is no dome (the zone's fog colour is its sky: Faydark, Everfrost, Nektulos); each zone's fog colour and distances are its real header values (`tracks/zone_headers.json`), the fog tinted by the hour as the client tints it |
 | Weather | rain where it rains in Norrath and snow in the north, rolled at random each race (the Weather option): falling streaks with EverQuest's own splash rings (`rainring.bmp`) and its snowflake (`snowflake.bmp`, both in `gequip.s3d`), a grey sky, the fog closing in, lightning and EverQuest's thunder in a storm |
-| Music | the zone's `.xmi`, converted to MIDI and rendered twice: **16-bit**, an arrangement for a sixteen-bit console's sound chip (below), and **as EverQuest scored it**, with the player's General MIDI soundfont. Options → Audio → Soundtrack chooses; zones without music of their own borrow the nearest EverQuest theme |
+| Music | the zone's `.xmi`, converted to MIDI and played **as EverQuest scored it** through FluidSynth and a General MIDI soundfont (below). Beside it, **DJ NeoBitz's** remixes of EverQuest's tunes, shipped with the game (`game/src/soundtrack/`, not from the player's files), on the tracks he remixed and in the menus. Options → Audio → Soundtrack chooses; zones without music of their own borrow the nearest EverQuest theme |
 | Sound effects | EverQuest's own sounds (`snd*.pfs`): the mine-cart rumble for your kart, casting, spell hits, thunder, teleport, a wolf's howl, the level-up ding at the finish |
 | Animated textures | fire, lava, smoke and water cycle their EverQuest frames at EverQuest's own rate |
 
 Not from EverQuest: the HUD, menus, minimap and chevron boards.
 
-## The 16-bit soundtrack
+## The music
 
-The melody, the harmony and the parts are the zone's own: `tools/export_music.py` takes EverQuest's
-MIDI tune and `tools/retro_synth.py` plays it on something near a sixteen-bit console's sound chip:
-eight voices of short looped waveforms at 32 kHz, each with an attack and a decay, and an echo over
-the lot. A rhythm section is added, and a slow tune is picked up to a racing pace (112 beats a minute
-at least). Every sound is made by the code, from sums of sines and filtered noise. **There is no
-soundfont, sample or recording in it**, so it needs no licence but the code's, and it is built even
-without FluidSynth.
+EverQuest's own music is MIDI: `tools/export_music.py` turns each zone's `.xmi` into standard MIDI
+(`xmi2mid.py`), finds where the tune comes round to its start (`midi_loop.py`: whole bars, on the beat)
+and plays it through FluidSynth with a General MIDI soundfont (the Windows Setup brings FluidSynth and
+the MuseScore General soundfont).
 
-Both versions loop without a seam at the tune's own end and are brought to the same loudness (-16
+DJ NeoBitz's remixes come cut out of his long mixes by `tools/soundtrack.py`: each song plays its
+opening once, then loops a stretch of its middle (`loopStart` / `loopEnd`), the loop's ends chosen where
+the music sounds most alike.
+
+Both kinds loop without a seam and are brought to the same loudness (-16
 LUFS), so changing the option, or the track, never makes the player reach for the volume.
 
 ## The race intro
@@ -120,9 +121,12 @@ side by side, each piece's repeating texture wrapped inside its own tile by the 
 | `export_spellfx.py`, `export_fx.py` | the spells' EverQuest particle effects and sprites |
 | `export_sky.py` | EverQuest's sky domes, sun and moon (`sky.s3d`) |
 | `export_sfx.py` | EverQuest's sound effects |
-| `xmi2mid.py`, `export_music.py`, `retro_synth.py` | EverQuest `.xmi` music → standard MIDI → the two soundtracks (16-bit, and as EverQuest scored it) |
+| `xmi2mid.py`, `export_music.py`, `midi_loop.py`, `audio.py` | EverQuest `.xmi` music → standard MIDI → the tune as EverQuest scored it, looped at its own end, at one loudness |
+| `soundtrack.py` | DJ NeoBitz's mixes → the songs in `game/src/soundtrack/` (development: not part of the build) |
 | `mapview.py`, `floorplan.py` | top-down views of a zone, its floors, objects and a track's route (making tracks) |
-| `build.py` | runs all of it, then packages the desktop app |
+| `build.py` | runs all of it (each step again only when what it is made from changed; tracks side by side), then packages the desktop app |
+| `prints.py` | the tracks' fingerprints (online races only offer tracks that are the same on every machine) |
+| `windows/` | the Windows Setup: `build.sh` stages and compiles `installer.iss` (Inno Setup) under Wine |
 | `tests/` | checks of the planner, the track files and the music, on small made-up ground: no EverQuest files needed |
 
 ## The game (`game/src/`)

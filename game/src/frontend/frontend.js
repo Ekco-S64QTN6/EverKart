@@ -154,6 +154,8 @@ async function trackFacts(id) {
 // ======================================================================================================
 // the front end
 // ======================================================================================================
+let asked = false;                                   // (a new version is looked for once a session)
+
 // onRace(pick): run a race ({ track, players: [{ racer, seat }], campaign }); the loading screen stays
 // up until dispose(). screen: the first one ('loading' with load: a track already on its way)
 export function startFrontend({ renderer, onRace, music = null, online = null, screen = 'title', load = null }) {
@@ -199,7 +201,7 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
       <div class="fe-title-wrap"><div class="fe-logo">EverKart</div><div class="fe-tag">Kart racing through the zones of Norrath</div></div>
       <div class="fe-press">Press any button</div>
       <div class="fe-corner l">${esc(typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'development build')} · ${TRACKS.length} tracks · ${RACERS.length} racers</div>
-      <div class="fe-corner r">EverQuest is a trademark of Daybreak Game Company LLC · fan project</div>
+      <div class="fe-corner r">Music: DJ NeoBitz’s remixes of EverQuest’s tunes<br>EverQuest is a trademark of Daybreak Game Company LLC · fan project</div>
     </div>`), {
     enter() { room.setItems(racerItems, racerSel); room.setMode('row'); attract = 0; },
     update(dt) {
@@ -599,11 +601,13 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
       { k: 'fullscreen', name: 'Display', vals: [true, false], show: (v) => (v ? 'Fullscreen' : 'Window'), apply: applyFullscreen },
       { k: 'renderScale', name: 'Render resolution', vals: [0.5, 0.67, 0.75, 0.85, 1], show: (v) => `${Math.round(v * 100)}%`, note: 'Lower runs faster on older graphics cards' },
       { k: 'intro', name: 'Race intro', vals: [true, false], show: (v) => (v ? 'Course flyover' : 'Straight to the grid') },
+      ...(window.everkart?.update ? [{ k: 'updates', name: 'New versions', vals: [true, false], show: (v) => (v ? 'Tell me' : 'Never mind'),
+        note: 'When EverKart starts it looks on GitHub for a new version' }] : []),
     ],
     Audio: [
       { k: 'musicVolume', name: 'Music', vals: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], show: pct },
-      { k: 'musicStyle', name: 'Soundtrack', vals: ['16bit', 'eq'], show: (v) => (v === 'eq' ? 'EverQuest’s own' : '16-bit'),
-        note: 'The zones’ tunes as a 16-bit console would play them, or as EverQuest scored them', apply: () => hear() },
+      { k: 'musicStyle', name: 'Soundtrack', vals: ['neobitz', 'eq'], show: (v) => (v === 'eq' ? 'EverQuest’s own' : 'DJ NeoBitz'),
+        note: 'DJ NeoBitz’s remixes of the zones’ tunes (EverQuest’s own where he has none), or EverQuest’s own everywhere', apply: () => hear() },
       { k: 'sfxVolume', name: 'Sound effects', vals: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], show: pct, apply: () => sound('tick', 0.6) },
     ],
     Racing: [
@@ -625,9 +629,9 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
   const hear = () => {
     if (!music) return;
     music.volume(0.85 * S.musicVolume);
-    music.play('rivervale_0.ogg', S.musicStyle);
+    music.play('mischiefplane', 'rivervale_0.ogg', S.musicStyle);
     clearTimeout(hush);
-    hush = setTimeout(() => music.stop(1.5), 14000);
+    hush = setTimeout(() => music.menu(), 14000);
   };
   const TABS = Object.keys(OPTS);
   let tab = 0, optSel = 0;
@@ -683,7 +687,7 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
   };
   add('options', optEl, {
     enter() { room.setMode('empty'); tab = 0; optSel = 0; optDraw(); },
-    leave() { catching?.stop(); clearTimeout(hush); music?.stop(); },
+    leave() { catching?.stop(); clearTimeout(hush); music?.menu(); },
     action(a) {
       if (catching) return;                          // (the press belongs to the control waiting for it)
       const list = OPTS[TABS[tab]];
@@ -733,7 +737,7 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
   }
   let said = '', busy = false, address = localStorage.getItem('ek.host') || '', reply = null;
   const say = (line) => { said = line; drawOnline(); };
-  const drawOnline = () => { if (current === screens.online) { onlineRows.draw(); onlineEl.querySelector('.fe-says').textContent = said; } else if (current === screens.rooms) roomsDraw(); else if (current === screens.room) roomDraw(); };
+  const drawOnline = () => { if (current === screens.online) { onlineRows.draw(); if (online?.lobby) roomsDraw(); onlineEl.querySelector('.fe-says').textContent = said; } else if (current === screens.room) roomDraw(); };
   const attempt = async (line, f) => {               // something that takes a moment, and may not work
     if (busy) return;
     busy = true;
@@ -743,14 +747,21 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); } catch { throw new Error('The clipboard is not available here'); } };
   const pasted = async () => { try { return await navigator.clipboard.readText(); } catch { throw new Error('The clipboard is not available here'); } };
 
-  const onlineEl = h(`<div>
+  // the Online screen: on the left your name, hosting, and the other ways in; on the right the public rooms
+  // (lobby/), read every few seconds while the screen is up, one press to join
+  const onlineEl = h(`<div class="fe-online">
       <div class="fe-head"><h1>Online</h1><span class="fe-sub">Every player built the game from their own EverQuest files; nothing of EverQuest is sent</span></div>
-      <div class="fe-opts fe-panel"></div><div class="fe-says"></div>
+      <div class="fe-opts fe-panel fe-left"></div>
+      <div class="fe-panel fe-public"><h2>Public rooms</h2><div class="fe-opts fe-list"></div><div class="note"></div></div>
+      <div class="fe-says"></div>
     </div>`);
-  const onlineRows = rows(onlineEl.querySelector('.fe-opts'), () => [
+  let side = 0;                                      // 0: the left, 1: the public rooms
+  const onlineRows = rows(onlineEl.querySelector('.fe-left'), () => [
     { name: 'Your name', input: { max: 20, value: S.name, hint: 'A racer', set: (v) => setSetting('name', v) } },
-    online?.lobby && { name: 'Public races', show: '', note: 'Rooms open to everyone, on the internet', act: () => go('rooms') },
-    { name: 'Host a race', show: '', act: () => attempt('Opening the room…', async () => { await online.host(); go('room'); }) },
+    online?.lobby && { name: 'Host a public race', show: '', note: 'It joins the list on the right: anyone can come in',
+      act: () => attempt('Opening the room…', async () => { await online.host(); online.publish(true); go('room'); }) },
+    { name: 'Host a private race', show: '', note: 'Friends join with an invitation, or on this network by your address',
+      act: () => attempt('Opening the room…', async () => { await online.host(); go('room'); }) },
     { name: 'Join on this network', input: { max: 24, value: address, hint: 'The host’s address, then Enter', set: (v) => { address = v; } }, note: 'The host’s room shows it: 192.168.…',
       act: () => attempt('Knocking…', async () => { await online.knock(address); localStorage.setItem('ek.host', address); go('room'); }) },
     { name: 'Join with an invitation', show: '', note: 'Copy the host’s code first, then press here: your reply is copied, ready to send back to them',
@@ -762,42 +773,53 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
         return 'Your reply is copied: send it to the host, and wait here until they have pasted it';
       }) },
   ]);
-  add('online', onlineEl, {
-    enter() { room.setMode('empty'); said = online?.why ?? ''; onlineRows.reset(); flow ??= { kind: 'online', players: [{ seat: new Seat() }] }; drawOnline(); },
-    leave() { document.activeElement?.blur(); },
-    action(a) { if (a === 'back') { sound('whoosh', 0.3); reply?.stop(); reply = null; go('racer'); } else onlineRows.action(a); },
-    hints: () => [['↑↓', 'Choose'], OK, BACK],
-  });
-
-  // the public list (lobby/): read every few seconds while it is looked at
-  const roomsEl = h(`<div>
-      <div class="fe-head"><h1>Public races</h1><span class="fe-sub">Players connect straight to the host: the two of you can see each other’s internet address</span></div>
-      <div class="fe-opts fe-list fe-panel"></div><div class="fe-says"></div>
-    </div>`);
-  let open = null, reading = null, mine = {};        // the rooms (null: not read yet); our own tracks' fingerprints
-  const roomsRows = rows(roomsEl.querySelector('.fe-opts'), () => [
-    ...(open ?? []).map((r) => {
-      const same = Object.keys(mine).filter((t) => r.tracks[t] === mine[t]).length, all = Object.keys(mine).length;
-      const no = r.protocol !== PROTOCOL ? 'Another version of EverKart' : !same ? 'No track is the same in both games' : r.players >= MAX_PLAYERS ? 'Full' : r.racing ? 'Racing now' : '';
-      const track = TRACKS.find((t) => t.id === r.track)?.name;
-      return { id: r.id, name: esc(r.host), show: `${track ? `${esc(track)} · ` : ''}${speedClass(r.cls).name} · ${r.players} of ${MAX_PLAYERS}`, off: !!no,
-        note: no || (same < all ? `${same} of your ${all} tracks are the same there` : ''),
-        act: () => attempt(`Knocking at ${r.host}’s room…`, async () => { await online.enterListed(r.id); go('room'); }) };
-    }),
-    { id: 'host', name: 'Host a public race', show: '', act: () => attempt('Opening the room…', async () => { await online.host(); online.publish(true); go('room'); }) },
-  ]);
-  const roomsDraw = () => { roomsRows.draw(); roomsEl.querySelector('.fe-says').textContent = said || (open?.length === 0 ? 'Nobody is hosting right now: host one, and others will find it here' : ''); };
-  const read = async () => {
-    try { mine = shortPrints((await online.me()).tracks); const was = open?.length; open = await online.rooms(); if (!was) roomsRows.reset(); if (said === 'Reading the list…' || said === lost) said = ''; lost = ''; } catch (e) { if (!busy) said = lost = e.message; }
-    if (current === screens.rooms) roomsDraw();
+  const pub = onlineEl.querySelector('.fe-public');
+  let open = null, reading = null, mine = {}, lost = '';   // the rooms (null: not read yet); our own tracks' fingerprints
+  const roomsRows = rows(pub.querySelector('.fe-opts'), () => (open ?? []).map((r) => {
+    const same = Object.keys(mine).filter((t) => r.tracks[t] === mine[t]).length, all = Object.keys(mine).length;
+    const no = r.protocol !== PROTOCOL ? 'Another version of EverKart' : !same ? 'No track is the same in both games' : r.players >= MAX_PLAYERS ? 'Full' : r.racing ? 'Racing now' : '';
+    const track = TRACKS.find((t) => t.id === r.track)?.name;
+    return { id: r.id, name: esc(r.host), show: `${track ? `${esc(track)} · ` : ''}${speedClass(r.cls).name} · ${r.players} of ${MAX_PLAYERS}`, off: !!no,
+      note: no || (same < all ? `${same} of your ${all} tracks are the same there` : ''),
+      act: () => attempt(`Knocking at ${r.host}’s room…`, async () => { await online.enterListed(r.id); go('room'); }) };
+  }));
+  const sideShow = () => {
+    if (side === 1 && !open?.length) side = 0;
+    onlineEl.querySelector('.fe-left').classList.toggle('idle', side !== 0);
+    pub.classList.toggle('idle', side !== 1);
   };
-  let lost = '';
-  add('rooms', roomsEl, {
-    enter() { room.setMode('empty'); open = null; said = 'Reading the list…'; roomsRows.reset(); roomsDraw(); read(); reading = setInterval(read, 5000); },
-    leave() { clearInterval(reading); },
-    action(a) { if (a === 'back') { sound('whoosh', 0.3); go('online'); } else roomsRows.action(a); },
-    hints: () => [['↑↓', 'Choose'], ['Enter', 'Join'], BACK],
+  const roomsDraw = () => {
+    roomsRows.draw();
+    pub.querySelector('.note').textContent = lost || (open === null ? 'Reading the list…' : !open.length ? 'Nobody is hosting right now: host a public race, and others find it here'
+      : 'Players connect straight to the host: the two of you can see each other’s internet address');
+    sideShow();
+  };
+  const read = async () => {
+    try { mine = shortPrints((await online.me()).tracks); const was = open?.length; open = await online.rooms(); if (!was) roomsRows.reset(); lost = ''; } catch (e) { lost = e.message; }
+    if (current === screens.online) roomsDraw();
+  };
+  add('online', onlineEl, {
+    enter() {
+      room.setMode('empty'); said = online?.why ?? ''; onlineRows.reset(); side = 0; flow ??= { kind: 'online', players: [{ seat: new Seat() }] };
+      pub.hidden = !online?.lobby;
+      if (online?.lobby) { open = null; roomsRows.reset(); read(); reading = setInterval(read, 5000); }
+      drawOnline();
+    },
+    leave() { clearInterval(reading); document.activeElement?.blur(); },
+    action(a) {
+      if (a === 'back') { sound('whoosh', 0.3); reply?.stop(); reply = null; go('racer'); return; }
+      if ((a === 'left' || a === 'right') && online?.lobby && open?.length && side !== (a === 'right' ? 1 : 0)) {
+        side = a === 'right' ? 1 : 0; document.activeElement?.blur(); sound('tick', 0.25);
+        if (side === 0) onlineRows.draw(); else roomsRows.draw();
+        sideShow();
+        return;
+      }
+      (side ? roomsRows : onlineRows).action(a);
+    },
+    hints: () => [['↑↓', 'Choose'], ...(online?.lobby ? [['◀ ▶', 'Public rooms']] : []), OK, BACK],
   });
+  pub.addEventListener('mousedown', () => { if (side !== 1 && open?.length) { side = 1; sideShow(); } });
+  onlineEl.querySelector('.fe-left').addEventListener('mousedown', () => { if (side !== 0) { side = 0; sideShow(); } });
 
   const roomEl = h(`<div class="fe-room">
       <div class="fe-head"><h1>The room</h1><span class="fe-sub"></span></div>
@@ -861,6 +883,49 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
     if (current === screens.room && !online.room) go('online');
     else if (online.why && current === screens.room) { said = online.why; online.why = ''; roomDraw(); } else drawOnline();
   };
+
+  // --- a new version (electron/update.cjs): what is new, and on Windows one button to get it -------------
+  let upd = null, updSel = 0, updBusy = '';            // (Later: on to the main menu)
+  const updEl = h(`<div class="fe-update"><div class="fe-panel"><h1></h1><div class="sub"></div><div class="notes"></div>
+      <div class="fe-buttons"></div><div class="fe-says"></div></div></div>`);
+  const updButtons = () => (upd?.install ? ['Update now', 'Later'] : ['Show me where', 'Later']);
+  const updDraw = () => {
+    updEl.querySelector('h1').textContent = `EverKart ${upd.version} is out`;
+    updEl.querySelector('.sub').textContent = upd.install ? 'One button: it downloads, installs and builds what changed from your EverQuest files, then starts again'
+      : 'Get it from the download page (on Linux: git pull, then ./install.sh)';
+    updEl.querySelector('.notes').innerHTML = upd.notes.map((l) => (l.trim() ? `<p class="${l.startsWith('•') ? 'li' : ''}">${esc(l)}</p>` : '<br>')).join('');
+    updEl.querySelector('.fe-buttons').innerHTML = updBusy ? '' : updButtons().map((b, i) => `<div class="fe-item ${i === updSel ? 'sel' : ''}" data-i="${i}"><b>${b}</b></div>`).join('');
+    updEl.querySelectorAll('.fe-buttons .fe-item').forEach((e) => e.addEventListener('click', () => { updSel = +e.dataset.i; updChoose(); }));
+    updEl.querySelector('.fe-says').textContent = updBusy;
+  };
+  const updChoose = async () => {
+    if (updBusy) return;
+    sound('pickup', 0.45);
+    if (updSel === 1) { go('main'); return; }
+    if (!upd.install) { window.everkart.update.page(); go('main'); return; }
+    updBusy = 'Downloading…';
+    updDraw();
+    const r = await window.everkart.update.get((f) => { updBusy = f >= 1 ? 'Starting the Setup: EverKart will be back in a moment' : `Downloading… ${Math.round(f * 100)}%`; updDraw(); });
+    if (!r.ok) { updBusy = ''; updDraw(); updEl.querySelector('.fe-says').textContent = r.why; }
+  };
+  add('update', updEl, {
+    enter() { room.setMode('empty'); updSel = 0; updDraw(); },
+    action(a) {
+      if (updBusy) return;
+      if (a === 'left' || a === 'right' || a === 'up' || a === 'down') { updSel = 1 - updSel; sound('tick', 0.3); updDraw(); }
+      else if (a === 'ok') updChoose();
+      else if (a === 'back') { sound('whoosh', 0.3); go('main'); }
+    },
+    hints: () => [['◀ ▶', 'Choose'], OK, ['Esc', 'Later']],
+  });
+  if (window.everkart?.update && S.updates && !asked) {
+    asked = true;
+    window.everkart.update.check().then((u) => {
+      if (!u || root.isConnected === false || (current !== screens.title && current !== screens.main)) return;
+      upd = u;
+      go('update');
+    }).catch(() => {});
+  }
 
   // --- loading, then the race -------------------------------------------------------------------------
   const TIPS = [

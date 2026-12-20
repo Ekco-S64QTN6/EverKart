@@ -76,21 +76,20 @@ soundfont_ok() {
 fuse_ok() { ldconfig -p 2>/dev/null | grep -q 'libfuse\.so\.2'; }
 
 case "$PM" in
-  apt-get) PY_PKGS="python3 python3-venv python3-pip"; NODE_PKGS="nodejs npm"; FF_PKGS="ffmpeg"
+  apt-get) PY_PKGS="python3 python3-venv python3-pip"; NODE_PKGS="nodejs npm"
            MUSIC_PKGS="fluidsynth fluid-soundfont-gm"
            FUSE_PKGS=$(apt-cache show libfuse2t64 >/dev/null 2>&1 && echo libfuse2t64 || echo libfuse2) ;;
-  pacman)  PY_PKGS="python"; NODE_PKGS="nodejs npm"; FF_PKGS="ffmpeg"; MUSIC_PKGS="fluidsynth soundfont-fluid"; FUSE_PKGS="fuse2" ;;
-  dnf)     PY_PKGS="python3"; NODE_PKGS="nodejs npm"; FF_PKGS="ffmpeg-free"; MUSIC_PKGS="fluidsynth fluid-soundfont-gm"; FUSE_PKGS="fuse-libs" ;;
-  zypper)  PY_PKGS="python3"; NODE_PKGS="nodejs npm"; FF_PKGS="ffmpeg"; MUSIC_PKGS="fluidsynth"; FUSE_PKGS="libfuse2" ;;
-  *)       PY_PKGS="" NODE_PKGS="" FF_PKGS="" MUSIC_PKGS="" FUSE_PKGS="" ;;
+  pacman)  PY_PKGS="python"; NODE_PKGS="nodejs npm"; MUSIC_PKGS="fluidsynth soundfont-fluid"; FUSE_PKGS="fuse2" ;;
+  dnf)     PY_PKGS="python3"; NODE_PKGS="nodejs npm"; MUSIC_PKGS="fluidsynth fluid-soundfont-gm"; FUSE_PKGS="fuse-libs" ;;
+  zypper)  PY_PKGS="python3"; NODE_PKGS="nodejs npm"; MUSIC_PKGS="fluidsynth"; FUSE_PKGS="libfuse2" ;;
+  *)       PY_PKGS="" NODE_PKGS="" MUSIC_PKGS="" FUSE_PKGS="" ;;
 esac
 
 if py_ok; then ok "Python $(python3 -c 'import platform; print(platform.python_version())')"; else add_need "$PY_PKGS"; warn "Python 3.10 or newer (with venv) is missing"; fi
 if node_ok; then ok "Node.js $(node --version)"; else add_need "$NODE_PKGS"; warn "Node.js 18 or newer (with npm) is missing"; fi
-if have ffmpeg; then ok "FFmpeg"; else add_need "$FF_PKGS"; warn "FFmpeg is missing"; fi
 if [ "$BUILD_ONLY" = 0 ] && ! fuse_ok; then add_need "$FUSE_PKGS"; warn "FUSE 2 (runs AppImages) is missing"; fi
 if have fluidsynth && soundfont_ok; then ok "FluidSynth and a General MIDI soundfont (the zones' music as EverQuest scored it)"
-else add_music "$MUSIC_PKGS"; warn "FluidSynth / a General MIDI soundfont is missing: the game gets the 16-bit soundtrack only"; fi
+else add_music "$MUSIC_PKGS"; warn "FluidSynth / a General MIDI soundfont is missing: tracks without a DJ NeoBitz remix will have no music"; fi
 
 install_pkgs() {
   case "$PM" in
@@ -106,10 +105,9 @@ if [ ${#need_pkgs[@]} -gt 0 ]; then
   else die "the build needs them: sudo $PM install ${need_pkgs[*]}"; fi
   py_ok || die "Python 3.10+ with venv is still missing"
   node_ok || die "Node.js 18+ is still missing (older distributions: install it from https://nodejs.org)"
-  have ffmpeg || die "FFmpeg is still missing"
 fi
 if [ ${#music_pkgs[@]} -gt 0 ] && [ -n "$PM" ]; then
-  if ask "Install ${music_pkgs[*]} for the music as EverQuest scored it (optional, needs sudo)?"; then install_pkgs "${music_pkgs[@]}" || warn "continuing with the 16-bit soundtrack only"; fi
+  if ask "Install ${music_pkgs[*]} for the music as EverQuest scored it (optional, needs sudo)?"; then install_pkgs "${music_pkgs[@]}" || warn "continuing: only the tracks with a DJ NeoBitz remix will have music"; fi
 fi
 
 # --- 2. your EverQuest files -------------------------------------------------------------------

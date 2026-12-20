@@ -27,11 +27,10 @@ await a.until(() => document.querySelector('.fe-screen.on h1')?.textContent === 
 const name = (m, n) => m.page.evaluate((v) => { const i = document.querySelector('.fe-screen.on input'); i.value = v; i.dispatchEvent(new Event('input')); }, n);
 await name(a, 'Aradune'); await name(b, 'Brell');
 await a.shot('1_online');
-await b.row('Public races');
-await b.until(() => /Nobody is hosting/.test(document.querySelector('.fe-screen.on .fe-says')?.textContent));
-check('an empty list says so', true);
+await b.until(() => /Nobody is hosting/.test(document.querySelector('.fe-screen.on .fe-public .note')?.textContent));
+check('the Online screen shows the public rooms: none yet, and it says so', true);
 await b.shot('2_empty');
-await a.row('Host a race');
+await a.row('Host a private race');
 await a.until(() => document.querySelector('.fe-screen.on h1')?.textContent === 'The room');
 await a.page.evaluate(() => window.__app.online.room.set({ track: 'kael' }));
 check('a new room is private', (await rooms()).length === 0 && (await a.page.evaluate(() => !window.__app.online.public)));
@@ -66,7 +65,6 @@ check('taking a player out asks again', (await a.page.evaluate(() => window.__ap
 await a.row('Take a player out');
 await b.until(() => document.querySelector('.fe-screen.on h1')?.textContent === 'Online');
 check('the guest is out, and told', /took you out/.test(await b.says()), await b.says());
-await b.row('Public races');
 await b.until(() => [...document.querySelectorAll('.fe-screen.on .fe-opt')].some((e) => /Aradune/.test(e.textContent) && !e.classList.contains('off')));   // (the list is a few seconds behind)
 await b.row('Aradune');
 await b.until(() => /does not want/.test(document.querySelector('.fe-screen.on .fe-says').textContent)).catch(() => {});
@@ -74,7 +72,8 @@ check('and cannot walk back in', /does not want/.test(await b.says()) && (await 
 await a.key('Escape');
 check('the host leaves: the room is off the list', !!(await soon(async () => (await rooms()).length === 0)));
 await list(false);
-if (!LIVE) await b.until(() => /cannot be reached/.test(document.querySelector('.fe-screen.on .fe-says').textContent)).catch(() => {});
-if (!LIVE) check('a list that cannot be reached says so', /cannot be reached/.test(await b.says()), await b.says());
+const note = () => b.page.evaluate(() => document.querySelector('.fe-screen.on .fe-public .note')?.textContent ?? '');
+if (!LIVE) await b.until(() => /cannot be reached/.test(document.querySelector('.fe-screen.on .fe-public .note')?.textContent)).catch(() => {});
+if (!LIVE) check('a list that cannot be reached says so (under the list)', /cannot be reached/.test(await note()), await note());
 await Promise.all([a, b].map((m) => m.browser.close()));
 process.exit(done());

@@ -27,16 +27,15 @@ Everquest/
 Copied the folder itself rather than what's in it (`Everquest/EverQuest/global_chr.s3d`)?
 That works too: the build finds it.
 
-Then run the installer from the project folder: `./install.sh` on Linux, `install.bat` on
-Windows. See [docs/INSTALL.md](../docs/INSTALL.md).
+Then run the installer from the project folder: `./install.sh`. See [docs/INSTALL.md](../docs/INSTALL.md).
+(On Windows there is nothing to copy here: the Setup asks where your EverQuest is.)
 
 > **Which EverQuest?** EverKart is built and tested with the files from
 > [Project 1999](https://www.project1999.com/) (the classic EverQuest client). Other classic
 > clients may work; newer zones (`.eqg` files) are not supported.
 
 > **Already have EverQuest somewhere else?** Instead of copying, you can point the build at
-> it: `EVERQUEST_DIR=/path/to/EverQuest ./install.sh` (Linux) or
-> `set EVERQUEST_DIR=C:\path\to\EverQuest` before `install.bat` (Windows).
+> it: `EVERQUEST_DIR=/path/to/EverQuest ./install.sh`.
 
 ## What the build uses
 

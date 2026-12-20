@@ -10,12 +10,12 @@ Writes into work/zones/<zone>/:
 """
 import argparse
 import json
-from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parent.parent
+from eqfiles import WORK
+
 FLOOR_NZ = 0.6   # triangles whose upward normal exceeds this count as drivable floor
 WALL_NZ = 0.3    # |normal z| below this is a wall
 MARGIN = 60
@@ -37,7 +37,7 @@ def main():
     ap.add_argument("zone")
     ap.add_argument("--px", type=int, default=3000, help="long side of the image in pixels")
     args = ap.parse_args()
-    out = ROOT / "work" / "zones" / args.zone
+    out = WORK / "zones" / args.zone
     m = np.load(out / "mesh.npz")
     verts, tris, nz, solid = m["verts"], m["tris"], m["tri_normal_z"], m["tri_solid"]
 

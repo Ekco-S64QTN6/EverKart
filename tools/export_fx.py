@@ -13,7 +13,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import eq, need  # noqa: E402
+from eqfiles import PUBLIC, need  # noqa: E402
 
 
 def grid_of(rgba):
@@ -37,11 +37,11 @@ FX_FILES = {"8starsp501.dds", "BlueStarsp501.dds", "Corona1.dds", "Dustsp502.dds
 
 
 def main():
-    src = eq("SpellEffects")
-    out = ROOT / "game" / "public" / "fx"
+    src = need("SpellEffects")
+    out = PUBLIC / "fx"
     out.mkdir(parents=True, exist_ok=True)
-    meta = {}
-    for f in sorted(p for p in src.iterdir() if p.name in FX_FILES):
+    meta, wanted = {}, {n.lower() for n in FX_FILES}
+    for f in sorted(p for p in src.iterdir() if p.name.lower() in wanted):
         try:
             im = Image.open(f).convert("RGBA")
         except Exception as e:

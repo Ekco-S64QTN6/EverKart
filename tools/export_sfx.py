@@ -4,17 +4,13 @@
 
 Writes game/public/sfx/<name>.ogg for each sound below (the game's name -> EQ's file).
 """
-import shutil
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import audio  # noqa: E402
+from eqfiles import EQ, PUBLIC, need  # noqa: E402  (read only)
 from s3d import read_archive  # noqa: E402
-
-ROOT = Path(__file__).resolve().parent.parent
-from eqfiles import EQ  # noqa: E402  (read only)
 
 SOUNDS = {
     "kart": "mining_cart_lp.wav",        # a kart rolling: the mine cart loop, pitched with speed
@@ -39,19 +35,16 @@ SOUNDS = {
 
 
 def main():
-    archives = [read_archive(p) for p in sorted(EQ.glob("snd*.pfs"))]
-    out = ROOT / "game" / "public" / "sfx"
+    archives = {p.name: read_archive(p) for p in sorted(EQ.glob("snd*.pfs"))}
+    out = PUBLIC / "sfx"
     out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        for name, src in SOUNDS.items():
-            data = next((a[src] for a in archives if src in a), None)
-            if data is None:
-                raise SystemExit(f"{src} not found in EverQuest's sound archives")
-            wav = Path(tmp) / src
-            wav.write_bytes(data)
-            subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-c:a", "libvorbis", "-q:a", "5",
-                            str(out / f"{name}.ogg")], check=True)
-            print(f"  {name:8s} <- {src}")
+    for name, src in SOUNDS.items():
+        where = next((a for a in archives if src in archives[a]), None)
+        if where is None:
+            raise SystemExit(f"{src} not found in EverQuest's sound archives (snd*.pfs)")
+        need(where)
+        audio.write(out / f"{name}.ogg", *audio.read(archives[where][src]), quality=0.5)
+        print(f"  {name:8s} <- {src}")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from eqfiles import eq, has  # noqa: E402
+from eqfiles import eq  # noqa: E402
 
 TRACKS = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "tracks").glob("*.json")) if p.stem != "zone_headers"}
 KEYS = set("""name title sub zone waypoints half_width gentle laps line auto_start sea beach open start_index runout wp_z step_up avoid
@@ -124,7 +124,7 @@ class Files(unittest.TestCase):
         self.each(check)
 
 
-@unittest.skipUnless(has("global_chr.s3d"), "needs EverQuest's files")
+@unittest.skipUnless(eq("global_chr.s3d").exists(), "needs EverQuest's files")
 class AgainstEverQuest(unittest.TestCase):
     def test_creatures_and_their_skins(self):
         from s3d import read_archive
@@ -161,7 +161,7 @@ class AgainstEverQuest(unittest.TestCase):
                 if zone not in objects:
                     objects[zone] = set()
                     for f in (f"{zone}_obj.s3d", f"{zone}_2_obj.s3d"):
-                        if has(f):
+                        if eq(f).exists():
                             files = read_archive(eq(f))
                             wld = Wld(files[next(k for k in files if k.endswith(".wld"))])
                             objects[zone] |= {m["name"].replace("_DMSPRITEDEF", "") for m in wld.meshes()}

@@ -15,7 +15,7 @@ check('then host or join', (await a.heading()) === 'Online' && (await b.heading(
 await a.page.keyboard.type('Aradune'); await b.page.keyboard.type('Wasd Qe');     // (letters that are driving and menu keys too)
 check('a name can be typed', (await b.page.evaluate(() => JSON.parse(localStorage.getItem('ek.settings')).name)) === 'Wasd Qe');
 await a.shot('1_online');
-await a.row('Host a race');
+await a.row('Host a private race');
 await a.until(() => document.querySelector('.fe-screen.on h1')?.textContent === 'The room');
 await a.row('Invite');
 await a.until(() => /is copied/.test(document.querySelector('.fe-screen.on .fe-says').textContent));

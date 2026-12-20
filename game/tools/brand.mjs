@@ -1,14 +1,14 @@
 // The app's icon and the Windows installer's pictures, drawn from brand/*.svg and the title's own font:
 //   brand/icon.png             512 px: Linux, the window
 //   brand/icon.ico             every size Windows asks for (the small ones from icon-small.svg)
-//   brand/installerSidebar.bmp, uninstallerSidebar.bmp, installerHeader.bmp
+//   brand/wizard.bmp, wizard-small.bmp   the Windows Setup's side picture and corner icon (tools/windows/), at three
+//                                        times the size an ordinary screen shows them
 // All of it is original work (no EverQuest in it), so the results are in the repository. Run after a change:
 //   node tools/brand.mjs
 import { launch } from './browser.mjs';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const at = (f) => fileURLToPath(new URL(`../${f}`, import.meta.url)), b64 = (f) => fs.readFileSync(at(f)).toString('base64');
-const PAPER = '#f4ead2';                             // the installer's pages (installer.nsh has the same)
 const svg = (f) => `data:image/svg+xml;base64,${b64(f)}`;
 const head = `<style>@font-face{font-family:Cinzel;font-weight:800;src:url(data:font/woff2;base64,${b64('node_modules/@fontsource/cinzel/files/cinzel-latin-800-normal.woff2')})}
   @font-face{font-family:Cinzel;font-weight:600;src:url(data:font/woff2;base64,${b64('node_modules/@fontsource/cinzel/files/cinzel-latin-600-normal.woff2')})}
@@ -99,10 +99,8 @@ const side = (tag) => `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <text transform="translate(${W / 2} 372) skewX(-8)" font-weight="800" font-size="80" letter-spacing="3" fill="url(#gold)">EverKart</text>
   <text x="${W / 2 + 4}" y="424" font-weight="600" font-size="21" letter-spacing="7" fill="#f3e6c4">${tag}</text></g>
 </svg>`;
-await bmp('brand/installerSidebar.bmp', side('RACE THROUGH NORRATH'), W, H);
-await bmp('brand/uninstallerSidebar.bmp', side('UNTIL THE NEXT RACE'), W, H);
-// the strip on the pages between, at the right of their titles: on the page's own colour
-await bmp('brand/installerHeader.bmp', `<div style="width:450px;height:171px;background:${PAPER};display:flex;align-items:center;justify-content:flex-end;padding-right:14px;gap:14px">
-  <div style="font-weight:800;font-size:50px;transform:skewX(-8deg);color:#7a4510;letter-spacing:1px">EverKart</div><img width=138 height=138 src="${svg('brand/icon.svg')}"></div>`, 450, 171);
+await bmp('brand/wizard.bmp', side('RACE THROUGH NORRATH'), W, H);
+// the corner of the pages between: the icon, on the pages' own white
+await bmp('brand/wizard-small.bmp', `<div style="width:165px;height:165px;background:#fff;display:flex;align-items:center;justify-content:center"><img width=156 height=156 src="${svg('brand/icon.svg')}"></div>`, 165, 165);
 await browser.close();
 for (const f of fs.readdirSync(at('brand'))) console.log(f.padEnd(24), `${(fs.statSync(at(`brand/${f}`)).size / 1024).toFixed(0)} KB`);

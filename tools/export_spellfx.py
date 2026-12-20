@@ -19,8 +19,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import EQ, eq  # noqa: E402
-OUT = ROOT / "game" / "public" / "spellfx"
+from eqfiles import EQ, PUBLIC, eq, need  # noqa: E402
+OUT = PUBLIC / "spellfx"
 
 # kart items (and the adventurers' spells beside the track) -> the EverQuest spell whose visuals they use
 ITEM_SPELLS = {
@@ -89,11 +89,11 @@ def find_texture(name):
 
 def main():
     rows = {}
-    for line in open(eq("spells_us.txt"), encoding="latin-1"):
+    for line in open(need("spells_us.txt"), encoding="latin-1"):
         f = line.rstrip("\n").split("^")
         rows.setdefault(f[1], f)                         # first spell with that name
-    eff = eq("spellsnew.eff").read_bytes()
-    edd = eq("spellsnew.edd").read_bytes()
+    eff = need("spellsnew.eff").read_bytes()
+    edd = need("spellsnew.edd").read_bytes()
     (OUT / "tex").mkdir(parents=True, exist_ok=True)
     spells, textures, missing = {}, {}, set()
     for item, spell in ITEM_SPELLS.items():

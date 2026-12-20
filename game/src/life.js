@@ -141,17 +141,20 @@ export async function placeLife(ctx, list) {
       const looks = list.some((m) => m.startsWith('pc_')) ? await loadHeroes(list) : (await Promise.all(list.map((m) => loadModel(fileOf(m))))).filter(Boolean);
       if (!looks.length) continue;
       const n = role.count ?? 1, does = role.does || 'idle';
+      // every spacing below is a person's (6 tall); a giant or a dragon needs as many times more room
+      // (Kael's storm giants, 22 tall, stood inside each other in a rank 2.6 apart)
+      const wide = Math.max(1, (list.some((m) => m.startsWith('pc_')) ? 6 : role.height ?? v.height ?? 6) / 6);
       for (let k = 0; k < n; k++) {
         const m = looks[k % looks.length];
         const h = m.file.startsWith('pc_') ? heightOf(m) : (role.height ?? v.height ?? 6) * (0.92 + R() * 0.16);
         // where it stands
         let at = null, yaw = towardRoad + (R() - 0.5) * 0.5;
-        const ring = role.ring ?? v.ring ?? 5;
+        const ring = Math.max(role.ring ?? v.ring ?? 5, (n * 2.6 * wide) / (2 * Math.PI));   // (room for all of them round it)
         if (role.place === 'center') at = onGround(c.clone(), c.y);
         else if (does === 'spar') {                                  // sparring pairs, squared up
           const pair = Math.floor(k / 2), sg = k % 2 ? 1 : -1;
-          const mid = local((pair - (Math.ceil(n / 2) - 1) / 2) * 8, 1);
-          at = onGround(mid.clone().addScaledVector(side, sg * 1.8), c.y);
+          const mid = local((pair - (Math.ceil(n / 2) - 1) / 2) * 8 * wide, wide);
+          at = onGround(mid.clone().addScaledVector(side, sg * 1.8 * wide), c.y);
           if (at) yaw = faceYaw(side.clone().multiplyScalar(-sg));
         }
         else if (role.place === 'ring' || (!role.place && ['sit', 'chant', 'mourn', 'spar'].includes(does))) {
@@ -160,21 +163,21 @@ export async function placeLife(ctx, list) {
           if (at) yaw = faceYaw(c.clone().sub(at).setY(0).normalize());
         } else if (role.place === 'rank') {                         // rows facing the road
           const per = role.per ?? 4, row = Math.floor(k / per), col = k % per;
-          at = onGround(local((col - (per - 1) / 2) * 2.6, (role.at?.[1] ?? 2) + row * 2.8), c.y);
+          at = onGround(local((col - (per - 1) / 2) * 2.6 * wide, (role.at?.[1] ?? 2) + row * 2.8 * wide), c.y);
         } else if (toWater && !role.place) {                        // along the shore, each at the water's own edge
-          const a = (k - (n - 1) / 2) * (role.gap ?? 5);
+          const a = (k - (n - 1) / 2) * (role.gap ?? 5) * wide;
           for (let o = -8; o <= 14; o += 1) { const q = onGround(local(a, o), c.y); if (q) at = q; else if (at) break; }
           yaw = faceYaw(out);
         } else if (role.place === 'line') {                         // along the road, facing it
-          at = onGround(local((k - (n - 1) / 2) * (role.gap ?? 3) + (role.at?.[0] ?? 0), (role.at?.[1] ?? 0) + (R() - 0.5)), c.y);
+          at = onGround(local((k - (n - 1) / 2) * (role.gap ?? 3) * wide + (role.at?.[0] ?? 0), (role.at?.[1] ?? 0) + (R() - 0.5)), c.y);
         } else if (role.place === 'prop' || role.at) {             // beside a prop, or at an offset
           const base = role.at ? local(...role.at) : propAt(role.prop ?? 0);
-          const a = R() * Math.PI * 2, d = role.at ? 0.4 * k : (role.reach ?? 3.2);
+          const a = R() * Math.PI * 2, d = role.at ? 0.4 * k * wide : (role.reach ?? 3.2) * wide;
           at = onGround(base.clone().add(new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d)), c.y);
           if (at && !role.at) yaw = faceYaw(base.clone().sub(at).setY(0).normalize());
         }
-        at ??= spotNear(c, role.spread ?? v.radius ?? 10);
-        if (!at || (role.place !== 'center' && crowded(at, 1.4))) at = spotNear(c, (role.spread ?? v.radius ?? 10) * 1.3);
+        at ??= spotNear(c, (role.spread ?? v.radius ?? 10) * wide, 1.6 * wide);
+        if (!at || (role.place !== 'center' && crowded(at, 1.4 * wide))) at = spotNear(c, (role.spread ?? v.radius ?? 10) * 1.3 * wide, 1.6 * wide);
         if (!at) continue;
         // the tool for the work (a smith's hammer, a miner's pick, a bard's lute: loadout.js), a fighter
         // armed as its class fights; everyone else's hands free

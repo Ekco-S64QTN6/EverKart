@@ -63,7 +63,8 @@ const toMenu = (screen = 'main') => {
   endRace();
   stage?.dispose();
   stage = null;
-  music.stop();
+  music.volume(MUSIC * settings().musicVolume);
+  music.menu();                                      // (until a track has loaded, and its own begins)
   front = startFrontend({ renderer, screen, onRace: play, music, online });
 };
 
@@ -116,7 +117,7 @@ async function play(pick) {
     race = await startRace(stage, spec, env);
     stage.warm(renderer, race.views[0].camera);
     music.volume(MUSIC * S.musicVolume);
-    music.play(data.music, S.musicStyle);
+    music.play(pick.track, data.music, S.musicStyle);
     front?.dispose();
     front = null;
     // the host went, or called the race off, while this machine was still loading

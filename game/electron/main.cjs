@@ -5,10 +5,11 @@
 //   everkart --track=kael        straight into a race (also --autopilot, --mute, --laps=N)
 //   everkart --windowed          start in a window instead of fullscreen
 //   EVERKART_DEV=1 everkart      load the Vite dev server instead of dist/
-const { app, BrowserWindow, protocol, net, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, protocol, net, ipcMain, Menu, dialog, shell } = require('electron');
 const path = require('node:path');
 const url = require('node:url');
 const lan = require('./lan.cjs');
+const update = require('./update.cjs');
 
 if (process.env.EVERKART_DEBUG) {          // headless testing: software GL, page console to stdout
   app.commandLine.appendSwitch('use-angle', 'swiftshader');
@@ -26,6 +27,11 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const DIST = path.join(__dirname, '..', 'dist');
+// the game's data: inside the app (dist/, a copy of game/public: the Linux app, development), or - the
+// Windows game - beside the program, in data\public, which its Setup builds from the player's EverQuest
+// files (tools/build.py): the program itself carries nothing of EverQuest's
+const DATA = path.join(process.env.EVERKART_DATA || path.join(path.dirname(process.execPath), 'data'), 'public');
+const built = () => fs.existsSync(path.join(DIST, 'tracks')) || fs.existsSync(path.join(DATA, 'built.json'));
 const args = process.argv.slice(1);
 const flag = (name) => args.find((a) => a === `--${name}` || a.startsWith(`--${name}=`));
 const value = (name) => flag(name)?.split('=')[1];
@@ -68,11 +74,25 @@ app.whenReady().then(() => {
   openLog();
   protocol.handle('app', (req) => {
     const { pathname } = new URL(req.url);
-    const file = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
+    const name = decodeURIComponent(pathname);
+    let file = path.normalize(path.join(DIST, name));
     if (!file.startsWith(DIST)) return new Response('forbidden', { status: 403 });
+    if (!fs.existsSync(file)) {
+      file = path.normalize(path.join(DATA, name));
+      if (!file.startsWith(DATA)) return new Response('forbidden', { status: 403 });
+    }
     return net.fetch(url.pathToFileURL(file).toString());
   });
   Menu.setApplicationMenu(null);
+  if (!built()) {
+    log('[data] not built:', DATA);
+    const pick = dialog.showMessageBoxSync({ type: 'info', title: 'EverKart', buttons: ['Get the Setup', 'Close'], defaultId: 0, cancelId: 1,
+      message: 'EverKart has not been built from your EverQuest files yet',
+      detail: 'Run EverKart\'s Setup: it asks where your EverQuest folder is, checks it has the files the game needs, and builds the game from them.' });
+    if (pick === 0) shell.openExternal(update.PAGE);
+    app.quit();
+    return;
+  }
   const win = new BrowserWindow({
     width: 1600, height: 900, title: 'EverKart', backgroundColor: '#000000', icon: path.join(__dirname, '..', 'brand', 'icon.png'),
     fullscreen: !flag('windowed'), autoHideMenuBar: true,
@@ -84,6 +104,17 @@ app.whenReady().then(() => {
   ipcMain.on('quit', () => { log('quit'); app.quit(); });
   ipcMain.on('fullscreen', (e, on) => { if (win.isFullScreen() !== on) win.setFullScreen(on); });
   ipcMain.on('log', (e, line) => log(line));
+  // a new version (update.cjs): what it is, then on Windows its Setup, downloaded and run
+  ipcMain.handle('update:check', () => update.check());
+  ipcMain.handle('update:get', async () => {
+    try {
+      const file = await update.download((f) => win.webContents.send('update:progress', f));
+      log('[update] running', file);
+      update.install(file);
+      return { ok: true };
+    } catch (e) { log('[update]', e.message); return { ok: false, why: e.message }; }
+  });
+  ipcMain.on('update:page', () => shell.openExternal(update.PAGE));
   // a race hosted here: its door on the local network, open only while there is a room (src/net/online.js)
   let door = null, asks = 0;
   const waiting = new Map();

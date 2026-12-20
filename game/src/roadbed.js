@@ -159,8 +159,9 @@ function splitOnGrid(tri, span) {
 const keyOf = (v) => `${Math.round(v[0] * 50)},${Math.round(v[1] * 50)},${Math.round(v[2] * 50)}`;
 
 // Split one indexed geometry (world space) near the road; the positions of upward-facing
-// pieces go into `ground` (key -> position), the candidates for shaping.
-function splitGeometry(geo, road, near, ground) {
+// pieces go into `ground` (key -> position), the candidates for shaping, and those of the others
+// (a step's side, a kerb's face) into `sides`.
+function splitGeometry(geo, road, near, ground, sides) {
   const pos = geo.getAttribute('position');
   const names = Object.keys(geo.attributes).filter((a) => a !== 'position');
   const attrs = names.map((a) => geo.getAttribute(a));
@@ -185,14 +186,14 @@ function splitGeometry(geo, road, near, ground) {
     split++;
     const pieces = splitOnGrid(tri, (cx, cz) => road.span.get(road.key(cx, cz)));
     groups.push([tri, pieces]);
-    if (up) for (const s of pieces) for (const v of s) ground.set(keyOf(v), v);
+    for (const s of pieces) for (const v of s) (up ? ground : sides).set(keyOf(v), v);
   }
   return { groups, width, names, attrs, split, before: idx.length / 3 };
 }
 
 // Where each candidate ground point goes (key -> new height). `probe(origin, dir, far)`
 // raycasts the zone as it was (returns the hit or null).
-function shape(ground, road, probe) {
+function shape(ground, road, probe, sides) {
   const moves = new Map();
   const DOWNV = new THREE.Vector3(0, -1, 0), UPV = new THREE.Vector3(0, 1, 0), o = new THREE.Vector3();
   let kept = 0;
@@ -216,6 +217,17 @@ function shape(ground, road, probe) {
       if (probe(o.set(v[0], y + 0.25, v[2]), UPV, f + 6)) { kept++; continue; }   // under a bridge, a ledge
       moves.set(k, f <= FILL ? target : target - 2 * (f - FILL));
     }
+  }
+  // under the road, a step's or a kerb's side comes down with the ground it stands on. Its corners are
+  // not always the ground's own (EverQuest's steps are not joined to their sides): left standing, its top
+  // edge stuck up through the road (the Temple of Veeshan's green step sides). Anything taller than LOW
+  // - a wall, a pillar, a doorway - is left as it is.
+  for (const [k, v] of sides) {
+    if (moves.has(k) || ground.has(k)) continue;
+    const r = road.at(v[0], v[1], v[2]);
+    if (!r?.inner) continue;
+    const target = r.h - SINK, e = v[1] - target;
+    if (e > 0.01 && e <= LOW) moves.set(k, target);
   }
   return { moves, kept };
 }
@@ -278,9 +290,9 @@ export function carveZone(visual, collider, road, probe) {
     m.updateMatrixWorld(true);
     if (!m.matrixWorld.equals(new THREE.Matrix4())) console.warn('carve: zone mesh is not in world space', m.name);
   }
-  const ground = new Map();
-  const results = [...meshes, collider].map((m) => splitGeometry(m.geometry, road, near, ground));
-  const { moves, kept } = shape(ground, road, probe);         // (the collider is still as loaded)
+  const ground = new Map(), sides = new Map();
+  const results = [...meshes, collider].map((m) => splitGeometry(m.geometry, road, near, ground, sides));
+  const { moves, kept } = shape(ground, road, probe, sides);         // (the collider is still as loaded)
   let tris = 0, moved = 0, before = 0, split = 0;
   [...meshes, collider].forEach((m, k) => {
     const { g, moved: mv } = build(results[k], moves);

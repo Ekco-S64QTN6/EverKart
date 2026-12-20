@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import eq, need  # noqa: E402
+from eqfiles import PUBLIC, eq, need  # noqa: E402
 from eq_chr import Characters, _quat_matrix  # noqa: E402
 from export_gltf import MASKED, Gltf  # noqa: E402
 from s3d import open_image, read_archive  # noqa: E402
@@ -84,7 +84,7 @@ def export(zone, model, chars):
         if len(hands) == 2:
             extras["hands"] = [(a + b) / 2 for a, b in zip(*hands)]
     g.node(model, prims, extras=extras)
-    out = ROOT / "game" / "public" / "npcs"
+    out = PUBLIC / "npcs"
     out.mkdir(parents=True, exist_ok=True)
     g.save(out / f"{zone}_{model}.glb")
     print(f"  {zone}_{model}: {len(tris)} tris, {pos[:, 1].max():.0f} units tall, "
@@ -314,7 +314,7 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
         anims.append({"name": clip, "channels": channels, "samplers": samplers})
     if anims:
         g.j["animations"] = anims
-    out = ROOT / "game" / "public" / "npcs"
+    out = PUBLIC / "npcs"
     out.mkdir(parents=True, exist_ok=True)
     g.save(out / f"{out_name or zone + '_' + model}.glb")
     print(f"  {out_name or zone + '_' + model}: {len(tris)} tris, {len(names)} bones, clips {[a['name'] for a in anims]}"
@@ -336,7 +336,7 @@ def export_items(names=ITEMS):
     files = read_archive(need("gequip.s3d"))
     wld = Wld(files["gequip.wld"])
     meshes = {m["name"].replace("_DMSPRITEDEF", ""): m for m in wld.meshes()}
-    out = ROOT / "game" / "public" / "items"
+    out = PUBLIC / "items"
     out.mkdir(parents=True, exist_ok=True)
     for name in names:
         m = meshes.get(name)
@@ -393,7 +393,7 @@ def export_props(props):
     wagon) on its own, in game axes, its origin where EverQuest places it; animated textures (a
     campfire's flames) keep their frames, as the zone's do."""
     from export_gltf import TRANSLUCENT, axes, load_textures
-    out = ROOT / "game" / "public" / "props"
+    out = PUBLIC / "props"
     out.mkdir(parents=True, exist_ok=True)
     by_zone = {}
     for zone, name in props:
@@ -546,7 +546,7 @@ def main_skinned(names):
     # in no scene any more, worn by nobody any more
     made = {j[1] for j in jobs}
     worn = set(WARDROBE["visitors"]) | {f for t in (ROOT / "tracks").glob("*.json") for f, _, _ in people_of({"name": t.stem, **json.loads(t.read_text())})}
-    for old in (ROOT / "game" / "public" / "npcs").glob("*.glb"):
+    for old in (PUBLIC / "npcs").glob("*.glb"):
         if old.stem not in worn if old.stem.startswith("pc_") else any(old.stem.startswith(cfg["zone"] + "_") for cfg in tracks) and old.stem not in made:
             old.unlink()
 

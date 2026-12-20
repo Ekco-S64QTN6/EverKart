@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import eq, need  # noqa: E402
+from eqfiles import PUBLIC, WORK, eq, need  # noqa: E402
 from s3d import open_image, read_archive  # noqa: E402
 from wld import Wld  # noqa: E402
 
@@ -83,7 +83,7 @@ def encode(im, masked):
         if im.mode == "P":
             rgba[..., 3] = np.where(np.asarray(im) == 0, 0, 255)
         rgba = bleed(rgba)
-        Image.fromarray(rgba, "RGBA").save(buf, "PNG", optimize=True)
+        Image.fromarray(rgba, "RGBA").save(buf, "PNG")
         return buf.getvalue(), "image/png"
     im.convert("RGB").save(buf, "JPEG", quality=88)
     return buf.getvalue(), "image/jpeg"
@@ -198,7 +198,7 @@ ROADS = {"tracks": [], "cleared": 0, "keep": set()}
 def load_roads(zone):
     """The exported tracks through this zone: (path xy, path z, half width)."""
     ROADS["tracks"], ROADS["cleared"], ROADS["missing"], ROADS["keep"] = [], 0, {}, set()
-    for tf in (ROOT / "game" / "public" / "tracks").glob("*.json"):
+    for tf in (PUBLIC / "tracks").glob("*.json"):
         t = json.loads(tf.read_text())
         if t.get("zone") == f"{zone}.glb":
             cfg_file = ROOT / "tracks" / f"{t['name']}.json"
@@ -257,7 +257,7 @@ def on_road(v):
 def clear_road(zone, placements):
     """Remove trees / props standing on the road of any exported track in this zone."""
     keep = placements
-    for tf in (ROOT / "game" / "public" / "tracks").glob("*.json"):
+    for tf in (PUBLIC / "tracks").glob("*.json"):
         t = json.loads(tf.read_text())
         if t.get("zone") != f"{zone}.glb":
             continue
@@ -392,14 +392,14 @@ def save_planner(zone, parts, materials, textures, n_zone=None, placed=()):
     tex_names = sorted({str(m["texture"]) for m in materials})
     tri_tex = np.array([tex_names.index(str(materials[mi]["texture"])) if mi < len(materials) else -1
                         for mi in TM[collide]], np.int32)
-    np.savez_compressed(ROOT / "work" / "zones" / zone / "planner.npz", verts=V.astype(np.float32),
+    np.savez_compressed(WORK / "zones" / zone / "planner.npz", verts=V.astype(np.float32),
                         tris=T[collide].astype(np.int32), tri_tex=tri_tex, tex_names=np.array(tex_names),
                         tri_obj=OBJ[collide] >= 0, tri_part=OBJ[collide],
                         obj_at=np.array([[p["x"], p["y"], p["z"]] for p in placed], float).reshape(-1, 3),
                         obj_fixed=np.array([keeps(p["name"]) for p in placed], bool))
 
 
-def main(zone):
+def main(zone, plan_only=False):
     zfiles = read_archive(need(f"{zone}.s3d"))
     wld = Wld(zfiles[f"{zone}.wld"])
     parts, materials = gather(wld)
@@ -411,7 +411,7 @@ def main(zone):
     if obj_path.exists():
         ofiles = read_archive(obj_path)
         owld = Wld(next(v for k, v in ofiles.items() if k.endswith(".wld")))
-        placements = json.loads((ROOT / "work" / "zones" / zone / "objects.json").read_text())
+        placements = json.loads((WORK / "zones" / zone / "objects.json").read_text())
         # the planner's zone: every object but low clutter (rocks, crates, braziers - cleared off a
         # road anyway); architecture and tall things (trees) stay in the way
         allparts, allmats = gather(owld, placements, keep=lambda p, v: keeps(p["name"]) or (
@@ -430,6 +430,8 @@ def main(zone):
         archives.append(ofiles)
     textures = load_textures(archives)
     save_planner(zone, *(planner or (zparts, zmats)), textures, n_zone=len(zparts), placed=placed)
+    if plan_only:
+        return
 
     # merge everything, then split by material
     V, UV, C, T, TM, SOLID, base = [], [], [], [], [], [], 0
@@ -487,14 +489,14 @@ def main(zone):
     tex_names = sorted({str(m["texture"]) for m in materials})
     tri_tex = np.array([tex_names.index(str(materials[mi]["texture"])) if mi < len(materials) else -1
                         for mi in TM[collide]], np.int32)
-    np.savez_compressed(ROOT / "work" / "zones" / zone / "collision.npz", verts=V.astype(np.float32),
+    np.savez_compressed(WORK / "zones" / zone / "collision.npz", verts=V.astype(np.float32),
                         tris=T[collide].astype(np.int32), tri_tex=tri_tex, tex_names=np.array(tex_names))
     ct = T[collide][:, [0, 2, 1]]
     used, inv = np.unique(ct.ravel(), return_inverse=True)
     g.node("collision", [{"attributes": {"POSITION": g.accessor(pos[used], "VEC3")},
                           "indices": g.accessor(inv.astype(np.uint32), "SCALAR", target=34963)}],
            extras={"collision": True})
-    out = ROOT / "game" / "public" / "zones"
+    out = PUBLIC / "zones"
     out.mkdir(parents=True, exist_ok=True)
     g.save(out / f"{zone}.glb")
     print(f"{zone}: {len(T)} triangles ({collide.sum()} collide), {len(prims)} materials, "
@@ -502,4 +504,4 @@ def main(zone):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], plan_only="--plan" in sys.argv)

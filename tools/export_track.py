@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import eq, need  # noqa: E402
+from eqfiles import PUBLIC, WORK, eq, need  # noqa: E402
 from navgrid import HEADROOM, LEVEL, NavGrid, RouteError  # noqa: E402
 import export_gltf  # noqa: E402,F401
 
@@ -200,8 +200,8 @@ def shared_road(xy, closed):
 def lava_floor(zone, textures):
     """The zone's (non-solid) surfaces of these textures as extra planner floor: a causeway
     over a lava pool is planned at the lava's surface, not on the pool's bed."""
-    mesh = np.load(ROOT / "work" / "zones" / zone / "mesh.npz", allow_pickle=True)
-    mats = json.loads((ROOT / "work" / "zones" / zone / "materials.json").read_text())
+    mesh = np.load(WORK / "zones" / zone / "mesh.npz", allow_pickle=True)
+    mats = json.loads((WORK / "zones" / zone / "materials.json").read_text())
     want = np.array([str(m.get("texture")) in textures for m in mats] + [False])
     tm = np.minimum(mesh["tri_material"], len(mats))
     sel = want[tm]
@@ -220,7 +220,7 @@ def architecture(zone, extra=()):
     from s3d import read_archive
     from wld import Wld
     obj = eq(f"{zone}_obj.s3d")
-    placed = ROOT / "work" / "zones" / zone / "objects.json"
+    placed = WORK / "zones" / zone / "objects.json"
     if not obj.exists() or not placed.exists():
         return []
     files = read_archive(obj)
@@ -466,7 +466,7 @@ def main(name):
     closed = not cfg.get("open")                      # an open course runs start to finish once
     # plan on the zone as it was before any road was cleared: a route planned on its own clearing
     # moves each time it is built
-    col = np.load(ROOT / "work" / "zones" / zone / "planner.npz")
+    col = np.load(WORK / "zones" / zone / "planner.npz")
     wp = np.array(cfg["waypoints"], float)
     # route through the real 3D zone between the hand-picked waypoints
     tris = col["tris"]
@@ -867,7 +867,9 @@ def main(name):
         side = np.array([-t[2], 0, t[0]])
         p = game[j] + side * (-0.3 if i % 2 == 0 else 0.3) * hw
         grid.append([round(float(c), 2) for c in p])
-    heading = float(np.arctan2(fwd[0], -fwd[2]))                   # yaw about +y, 0 = -z
+    # yaw about +y, 0 = -z. Rounded: Windows' arctan2 differs from Linux's in the last digit, and an online
+    # race needs the same track, to the bit, on every machine (tools/prints.py)
+    heading = round(float(np.arctan2(fwd[0], -fwd[2])), 9)
     # course dressing textures (road surface, kerbs, rails, posts) from the zone's own files
     course = dict(cfg.get("course", {}))
     if course:
@@ -880,11 +882,11 @@ def main(name):
             archives.append(read_archive(eq(f"{zone}_obj.s3d")))
         if not any("brailing1.bmp" in a for a in archives) and eq("gfaydark.s3d").exists():
             archives.append(read_archive(eq("gfaydark.s3d")))      # Kelethin's railing
-        texdir = ROOT / "game" / "public" / "tex"
+        texdir = PUBLIC / "tex"
         texdir.mkdir(parents=True, exist_ok=True)
         # each texture at the zone's own scale: world units per repeat, as the zone maps it
-        mesh = np.load(ROOT / "work" / "zones" / zone / "mesh.npz", allow_pickle=True)
-        mats = json.loads((ROOT / "work" / "zones" / zone / "materials.json").read_text())
+        mesh = np.load(WORK / "zones" / zone / "mesh.npz", allow_pickle=True)
+        mats = json.loads((WORK / "zones" / zone / "materials.json").read_text())
         for role in ("road", "kerb", "barrier"):
             tex = course.get(role)
             if not tex or f"{role}_tile" in course:
@@ -951,7 +953,7 @@ def main(name):
                  for v in cfg.get("life", [])],
         "course": course,
     }
-    dest = ROOT / "game" / "public" / "tracks"
+    dest = PUBLIC / "tracks"
     dest.mkdir(parents=True, exist_ok=True)
     (dest / f"{name}.json").write_text(json.dumps(out))
     print(f"{name}: {len(game)} path points, {'lap' if closed else 'start to finish'} {np.linalg.norm(np.diff(game, axis=0), axis=1).sum():.0f} units, "

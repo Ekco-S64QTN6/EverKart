@@ -21,7 +21,8 @@ node_modules/
 __pycache__/
 *.py[cod]
 *.AppImage
-EverKart-Setup-*.exe
+EverKart-Setup*.exe
+# (but "Install EverKart.exe", in the main folder, is part of the project: tools/windows/install-everkart.iss)
 
 # Logs, local settings, editors, operating systems
 *.log

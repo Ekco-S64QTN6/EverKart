@@ -1,12 +1,10 @@
-// Packaging the desktop app (electron-builder) for the system it is built on:
-//   Linux    release/EverKart-<version>.AppImage
-//   Windows  release/EverKart-Setup-<version>.exe   (an installer: Start menu + desktop shortcut)
-// The game data inside it is built from your own EverQuest files (python3 tools/build.py), so the
-// app you build is yours alone - do not share it.
+// Packaging the desktop app (electron-builder):
+//   Linux    release/EverKart-<version>.AppImage - with the game data inside it, built from your own
+//            EverQuest files (python3 tools/build.py): the app you build is yours alone, do not share it
+//   Windows  release/win-unpacked/, the program alone (no data): tools/windows/build.sh puts it in the
+//            Setup, which builds the data on the player's own computer from their EverQuest files
 const fs = require('node:fs'), path = require('node:path');
 
-// On Linux the Windows installer can be built too, with Wine: npm run dist:win
-//
 // A system Electron 39 (e.g. Arch Linux's electron39 package) packages offline in seconds;
 // anywhere else, and for another system, electron-builder downloads the same Electron release.
 const SYSTEM_ELECTRON = '/usr/lib/electron39', own = !process.argv.some((a) => ['--win', '-w', '--mac', '-m'].includes(a));
@@ -25,6 +23,9 @@ module.exports = {
   files: ['dist/**/*', 'electron/**/*.cjs', 'brand/icon.png', 'package.json'],
   asar: false,
   electronVersion: '39.8.10',
+  // Electron's own words (its menus, error pages) in English only: the game is in English, and the other 54
+  // languages are 45 MB of the Windows Setup's download (a language left out falls back to English)
+  electronLanguages: ['en-US'],
   ...(own && fs.existsSync(SYSTEM_ELECTRON) ? { electronDist: SYSTEM_ELECTRON } : {}),
   linux: {
     target: ['AppImage'],
@@ -33,27 +34,8 @@ module.exports = {
     artifactName: 'EverKart-${version}.${ext}',
   },
   win: {
-    target: [{ target: 'nsis', arch: ['x64'] }],
+    target: [{ target: 'dir', arch: ['x64'] }],
     icon: 'brand/icon.ico',
-    artifactName: 'EverKart-Setup-${version}.${ext}',
     legalTrademarks: 'EverQuest is a trademark of Daybreak Game Company LLC. EverKart is a fan project, not affiliated with it.',
-  },
-  nsis: {
-    oneClick: false,
-    perMachine: false,                             // for one player (no administrator asked) unless they choose everyone
-    allowToChangeInstallationDirectory: true,
-    include: 'brand/installer.nsh',                // its words and colours
-    installerIcon: 'brand/icon.ico',
-    uninstallerIcon: 'brand/icon.ico',
-    installerSidebar: 'brand/installerSidebar.bmp',
-    uninstallerSidebar: 'brand/uninstallerSidebar.bmp',
-    installerHeader: 'brand/installerHeader.bmp',
-    installerLanguages: ['en_US'],
-    uninstallDisplayName: 'EverKart',
-    differentialPackage: false,
-    createDesktopShortcut: true,
-    createStartMenuShortcut: true,
-    shortcutName: 'EverKart',
-    runAfterFinish: true,
   },
 };

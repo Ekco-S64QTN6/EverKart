@@ -21,7 +21,7 @@ export function opponents(players, count, rnd) {
 
 export const TRACKS = [
   { id: 'veeshan', name: 'Temple of Veeshan', sub: 'Dragon halls of the north wing' },
-  { id: 'kael', name: 'Kael Drakkal', sub: 'Around the giants’ arena' },
+  { id: 'kael', name: 'Kael Drakkel', sub: 'Around the giants’ arena' },
   { id: 'gfaydark', name: 'Greater Faydark', sub: 'Forest trails under Kelethin' },
   { id: 'oasis', name: 'Oasis of Marr', sub: 'Around the oasis, across the dunes' },
   { id: 'everfrost', name: 'Everfrost Peaks', sub: 'Ice canyons and the frozen plain' },

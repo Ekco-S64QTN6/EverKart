@@ -1,0 +1,7 @@
+# The Windows Setup's Python packages, exactly these (its own Python 3.12): the versions this machine's
+# build is checked with, so both build the same tracks (their fingerprints are compared: build.sh --test)
+numpy==2.5.5
+Pillow==13.0.0
+scipy==1.18.1
+matplotlib==3.11.2
+soundfile==0.14.0

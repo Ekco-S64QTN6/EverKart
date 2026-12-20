@@ -102,7 +102,7 @@ between friends (then way 1), or a relay (below).
 ### What is checked
 
 - **The same road for everyone.** Two builds can differ: another EverQuest client, another EverKart.
-  Before every app build `game/tools/prints.mjs` takes a fingerprint of each track - its road and the
+  Before every app build `tools/prints.py` takes a fingerprint of each track - its road and the
   zone's shape, not its people or light. Joining exchanges fingerprints, and the host can pick only
   tracks that are identical for everyone. A different version of the rules of talking
   (`PROTOCOL`) is turned away with a sentence saying who has to update.

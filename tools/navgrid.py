@@ -233,13 +233,29 @@ class NavGrid:
         return int(drop.sum())
 
     def nearest(self, x, y, z_hint=None, mask=None):
-        d = np.hypot(self.nodes[:, 0] * self.cell + self.x0 - x, self.nodes[:, 1] * self.cell + self.y0 - y)
-        if z_hint is not None:
-            d = d + np.abs(self.nodes[:, 2] - z_hint) * 4
-        d = d - np.minimum(self.clear, 6) * 2            # prefer open floor over corners
-        if mask is not None:
-            d = np.where(mask, d, np.inf)
-        return int(np.argmin(d))
+        if getattr(self, "_east", (None,))[0] is not self.nodes:    # the nodes from west to east
+            wx = self.nodes[:, 0] * self.cell + self.x0
+            order = np.argsort(wx, kind="stable")
+            self._east = self.nodes, order, wx[order]
+        _, order, east = self._east
+        # open floor counts up to 12 nearer than it is: nothing further off than the best so far and 12 can win
+        reach = 64.0
+        while True:
+            lo, hi = np.searchsorted(east, (x - reach, x + reach))
+            near = np.sort(order[lo:hi])
+            if mask is not None:
+                near = near[mask[near]]
+            best = np.inf
+            if len(near):
+                at = self.nodes[near]
+                d = np.hypot(at[:, 0] * self.cell + self.x0 - x, at[:, 1] * self.cell + self.y0 - y)
+                if z_hint is not None:
+                    d = d + np.abs(at[:, 2] - z_hint) * 4
+                d = d - np.minimum(self.clear[near], 6) * 2            # prefer open floor over corners
+                best = float(d.min())
+            if best + 12 < reach or hi - lo == len(east):
+                return int(near[np.argmin(d)]) if len(near) else 0
+            reach = best + 13 if np.isfinite(best) else reach * 8
 
     def components(self):
         """Label each node with its connected area (two-way drivable links: steps both ways)."""

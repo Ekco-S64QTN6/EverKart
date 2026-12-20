@@ -12,6 +12,7 @@ tracks/<track>.json are EQ (x, y). Output defaults to work/maps/<track>_<mode>.p
 import argparse
 import json
 import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,12 +21,12 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).parent))
-from eqfiles import eq, need  # noqa: E402
+from eqfiles import PUBLIC, WORK, eq, need  # noqa: E402
 
 
 def load(track):
     cfg = json.loads((ROOT / "tracks" / f"{track}.json").read_text())
-    exp = ROOT / "game" / "public" / "tracks" / f"{track}.json"
+    exp = PUBLIC / "tracks" / f"{track}.json"
     return cfg, (json.loads(exp.read_text()) if exp.exists() else None)
 
 
@@ -64,8 +65,10 @@ def grid(d, P, box, step):
 def route(track, out):
     cfg, t = load(track)
     zone = cfg["zone"]
-    fp = json.loads((ROOT / "work" / "zones" / zone / "floorplan.json").read_text())
-    im = Image.open(ROOT / "work" / "zones" / zone / "floorplan.png").convert("RGB")
+    if not (WORK / "zones" / zone / "floorplan.json").exists():
+        subprocess.run([sys.executable, str(ROOT / "tools" / "floorplan.py"), zone], check=True)
+    fp = json.loads((WORK / "zones" / zone / "floorplan.json").read_text())
+    im = Image.open(WORK / "zones" / zone / "floorplan.png").convert("RGB")
     u = fp["units_per_px"]
     P = lambda x, y: ((x - fp["world_x_at_col0"]) / u, (fp["world_y_at_row0"] - y) / u)
     d = ImageDraw.Draw(im)
@@ -83,8 +86,8 @@ def floors_and_objects(track, box, zr, out, objects):
     cfg, t = load(track)
     zone = cfg["zone"]
     x0, x1, y0, y1 = box
-    m = np.load(ROOT / "work" / "zones" / zone / "mesh.npz", allow_pickle=True)
-    mats = json.loads((ROOT / "work" / "zones" / zone / "materials.json").read_text())
+    m = np.load(WORK / "zones" / zone / "mesh.npz", allow_pickle=True)
+    mats = json.loads((WORK / "zones" / zone / "materials.json").read_text())
     tri = m["verts"][m["tris"]]
     c = tri.mean(1)
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
@@ -123,7 +126,7 @@ def floors_and_objects(track, box, zr, out, objects):
             files = read_archive(obj)
             w = Wld(next(v for k, v in files.items() if k.endswith(".wld")))
             meshes = {mm["name"].replace("_DMSPRITEDEF", ""): mm for mm in w.meshes()}
-            for o in json.loads((ROOT / "work" / "zones" / zone / "objects.json").read_text()):
+            for o in json.loads((WORK / "zones" / zone / "objects.json").read_text()):
                 mm = meshes.get(o["name"])
                 if mm is None or not (x0 - 100 < o["x"] < x1 + 100 and y0 - 100 < o["y"] < y1 + 100):
                     continue
@@ -156,7 +159,7 @@ def main():
     ap.add_argument("--z", nargs=2, type=float, help="only floors between these heights")
     ap.add_argument("--out")
     a = ap.parse_args()
-    out = Path(a.out or ROOT / "work" / "maps" / f"{a.track}_{a.mode}.png")
+    out = Path(a.out or WORK / "maps" / f"{a.track}_{a.mode}.png")
     out.parent.mkdir(parents=True, exist_ok=True)
     if a.mode == "route":
         route(a.track, out)

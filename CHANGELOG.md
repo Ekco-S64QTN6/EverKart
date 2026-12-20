@@ -1,0 +1,45 @@
+# What's new in EverKart
+
+## 0.3.0 — 2026-12-20
+
+**Windows: one Setup, and updates with one button.** Double-click `Install EverKart` in the project's main
+folder (or download `EverKart-Setup.exe` from the release), point it at your EverQuest folder (Project 1999
+works), and it builds the game from your own files with a progress bar.
+Nothing else to install, no administrator needed. When a new version comes out, the game offers it when it
+starts: *Update now* downloads it, installs it and rebuilds only what changed. (Windows warns that the Setup
+is not signed: *More info* → *Run anyway*.)
+
+### Racing together
+- **Split screen**, two to four players on one screen, each with a controller or half the keyboard.
+- **Online races**, up to eight players: public rooms listed on the Online screen (one click to join),
+  invitations to friends, or by address on your own network. Computer racers fill the grid if you like.
+  No account, no server costs. Only tracks that are the same in every player's game can be raced.
+
+### Driving
+- **Controls like the classic 16-bit kart racer's**: A drives, B casts, X brakes, Y looks back, the shoulder
+  buttons hop and drift. Every key and button can be changed (Options → Controls).
+- **A new camera**: it no longer jumps under arches, shakes when you rub a wall, or flies off after a Gate.
+- **Better roads**: eight tracks rerouted onto better ground, the Plane of Hate through its church and great
+  halls, no more pinched spots between trees, gates as wide as their posts.
+
+### The world
+- Creatures stand on the ground instead of sinking into it (orcs, wolves, lions, crocodiles, dragons...), and
+  Lockjaw's tail is off the Oasis road.
+- The people beside the track each have their own class, weapons and armor.
+- The camps, fights and trains along each road moved to where you see them at speed.
+
+### Music
+- **DJ NeoBitz's EverQuest remixes**: his Kelethin remix in the menus, and on the tracks whose tune he
+  remixed: North Karana, East Commonlands, Erud's Crossing, Greater Faydark, the Plane of Growth and the
+  Plane of Mischief. The other tracks play EverQuest's own music, or choose EverQuest's own everywhere
+  (Options → Audio → Soundtrack).
+
+### Under the hood
+- Builds are three times faster and only redo what changed; 1.5 GB less on disk.
+- Races clean up after themselves: no slowdown after many races in a row.
+- The code is MIT-licensed. EverKart still contains nothing of EverQuest's: it is built from your own files.
+
+## 0.2.0 — 2026-11-29
+
+EverQuest's own sky, fog and time of day; life beside the track in every zone; no more creatures popping in
+and out of view during the race intro.

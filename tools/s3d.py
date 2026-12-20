@@ -9,7 +9,30 @@ import sys
 import zlib
 from pathlib import Path
 
-def open_image(data):
+
+def plain_dds(data):
+    """An uncompressed DDS file -> PIL image, as Pillow reads it (which takes it a pixel at a time, minutes
+    for a game's worth); None for any other file."""
+    import numpy as np
+    from PIL import Image
+    if data[:4] != b"DDS " or len(data) < 128:
+        return None
+    h, w = struct.unpack_from("<2I", data, 12)
+    flags, _, bits, *masks = struct.unpack_from("<I4s5I", data, 80)
+    if not flags & 0x40 or bits not in (16, 32) or len(data) < 128 + w * h * bits // 8:
+        return None
+    masks = masks if flags & 1 else masks[:3]
+    if not all(masks):
+        return None
+    v = np.frombuffer(data, "<u2" if bits == 16 else "<u4", w * h, 128).astype(np.int64)
+    out = np.empty((w * h, len(masks)), np.uint8)
+    for k, m in enumerate(masks):
+        low = (m & -m).bit_length() - 1
+        out[:, k] = ((v & m) >> low) / (m >> low) * 255
+    return Image.fromarray(out.reshape(h, w, len(masks)), "RGBA" if len(masks) == 4 else "RGB")
+
+
+def open_image(data, flip=True):
     """Texture bytes from an archive -> PIL image, oriented the way EQ's UVs expect.
 
     Most EQ textures are DDS files stored under .bmp names. A real Windows BMP (barbarians,
@@ -17,9 +40,11 @@ def open_image(data):
     DDS files, so it is flipped to match: otherwise its faces come out upside down."""
     import io
     from PIL import Image
-    im = Image.open(io.BytesIO(data))
-    im.load()
-    if data[:2] == b"BM":
+    im = plain_dds(data)
+    if im is None:
+        im = Image.open(io.BytesIO(data))
+        im.load()
+    if flip and data[:2] == b"BM":
         im = im.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     return im
 

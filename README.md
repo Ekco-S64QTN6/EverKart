@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-f6c453?style=for-the-badge">
+  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-f6c453?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c2410c?style=for-the-badge">
   <img alt="Platforms: Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-2b1a10?style=for-the-badge">
   <img alt="EverQuest files: bring your own" src="https://img.shields.io/badge/EverQuest%20files-bring%20your%20own-5a1d0c?style=for-the-badge">
@@ -34,7 +34,7 @@
 
 ## ✨ Features
 
-- **Seventeen tracks through classic Norrath.** Veeshan's Peak, Temple of Veeshan, Kael Drakkal,
+- **Seventeen tracks through classic Norrath.** Veeshan's Peak, Temple of Veeshan, Kael Drakkel,
   Greater Faydark, Butcherblock, North Karana, the Commonlands, the Planes of Fear, Hate,
   Growth and Mischief, and more. Each is a real
   kart track laid through the real zone: a smooth road in the zone's own stone, with kerbs and
@@ -60,9 +60,9 @@
   flyover before every race, and full controller support with every button yours to change.
 - **Race your friends.** Split screen for up to four, and online rooms for up to eight, straight
   from machine to machine: no account, no server, nothing to pay.
-- **EverQuest's sound.** Each zone's own music, arranged as a sixteen-bit console would have
-  played it or just as EverQuest scored it (Options), and EverQuest's own sound effects. The finish
-  line gets the level-up ding.
+- **EverQuest's sound.** DJ NeoBitz's remixes of EverQuest's tunes in the menus and on the tracks
+  he remixed, each zone's own music as EverQuest scored it everywhere else (or everywhere: Options),
+  and EverQuest's own sound effects. The finish line gets the level-up ding.
 
 > [!IMPORTANT]
 > **EverKart contains no EverQuest files.** You copy your own EverQuest folder into the project
@@ -71,51 +71,40 @@
 
 ## 🚀 Getting started
 
-### 1. Get EverKart
-
-```bash
-git clone https://github.com/Ekco-S64QTN6/EverKart.git
-```
-
-Or use **Code → Download ZIP** above and unpack it.
-
-### 2. Copy your EverQuest folder into `Everquest/`
-
-Copy everything in your EverQuest game folder into the project's **[`Everquest/`](Everquest/)**
-folder, so that `Everquest/global_chr.s3d` exists. EverKart is built and tested with the
+You need your own EverQuest files: EverKart is built and tested with the
 [Project 1999](https://www.project1999.com/) client.
 
-### 3. Run the installer
+### 🪟 Windows
 
-<table>
-<tr><th>🐧 Linux</th><th>🪟 Windows</th></tr>
-<tr valign="top"><td>
+1. Download the project: **Code → Download ZIP** at the top of this page, and unpack it.
+2. Double-click **`Install EverKart`** in its main folder. It downloads EverKart's Setup from the
+   [latest release](https://github.com/Ekco-S64QTN6/EverKart/releases/latest) (about 190 MB) and starts
+   it. (Or download **`EverKart-Setup.exe`** from that page yourself and run it: the same thing.)
+3. The Setup asks where your EverQuest is (it usually finds it), checks that every file the game needs
+   is there, and builds EverKart from them on your computer: a few minutes, with a progress bar. Nothing
+   else to install, and no administrator rights needed.
+4. Start **EverKart** from the Start menu or the desktop.
 
-```bash
-./install.sh
-```
+When a new version comes out, the game offers it when it starts: **Update now** downloads it,
+installs it and rebuilds only what changed. The installers are not signed, so Windows may warn about
+them the first time: **More info → Run anyway**.
 
-It checks for Python, Node.js and FFmpeg and offers to install anything missing. It then builds
-the game and adds **EverKart** to your applications menu (Games).
+### 🐧 Linux
 
-</td><td>
+1. Get the project: `git clone https://github.com/Ekco-S64QTN6/EverKart.git`, or **Code → Download ZIP**.
+2. Copy everything in your EverQuest game folder into the project's **[`Everquest/`](Everquest/)**
+   folder, so that `Everquest/global_chr.s3d` exists.
+3. Run **`./install.sh`**. It checks for Python and Node.js (and, for the zones' own music,
+   FluidSynth and a soundfont), offers to install anything missing, builds the game and adds
+   **EverKart** to your applications menu (Games).
 
-Double-click **`install.bat`**.
+The first build pulls 17 zones, their creatures, the racers, effects, sounds and music out of your
+EverQuest files: a few minutes, and about **2.5 GB** of disk space. Full details, options and
+troubleshooting are in **[docs/INSTALL.md](docs/INSTALL.md)**.
 
-It checks for Python, Node.js and FFmpeg and installs anything missing with `winget`. It then
-builds the game and runs **EverKart's own setup**: Start menu, desktop icon, clean uninstall.
+### 🏁 Race
 
-</td></tr>
-</table>
-
-The first build takes a while: it pulls 17 zones, their creatures, the racers, effects,
-sounds and music out of your EverQuest files. It needs about **4 GB** of free disk space. Full
-details, options and troubleshooting are in **[docs/INSTALL.md](docs/INSTALL.md)**.
-
-### 4. Race
-
-Start **EverKart** from your applications menu or Start menu. It starts fullscreen; **F11**
-toggles a window.
+EverKart starts fullscreen; **F11** toggles a window.
 
 ## 🎮 Controls
 
@@ -146,7 +135,7 @@ The sparks go white, then blue (small turbo), then orange (big turbo); let go to
 |---|---|---|
 | **Veeshan's Peak** | Through the dragons' halls, past Hoshkar's island to Phara Dar's lair | Point to point, ~10,300 |
 | Temple of Veeshan | Dragon halls of the north wing | 3 laps |
-| Kael Drakkal | Around the giants' arena | 3 laps |
+| Kael Drakkel | Around the giants' arena | 3 laps |
 | Greater Faydark | Forest trails under Kelethin | 2 laps |
 | Oasis of Marr | Around the oasis, across the dunes | 2 laps |
 | Everfrost Peaks | Ice canyons and the frozen plain | 2 laps |
@@ -190,12 +179,13 @@ split screen and online races work is **[docs/MULTIPLAYER.md](docs/MULTIPLAYER.m
 everkart/
 ├── Everquest/        📁 your EverQuest files go here (empty in the repository)
 ├── game/             🏎️ the kart racer: src/ (three.js), electron/ (desktop app), tools/ (tests)
-├── tools/            🐍 the build: reads Everquest/, writes the game's data (build.py runs it all)
+├── tools/            🐍 the build: reads Everquest/, writes the game's data (build.py runs it all);
+│                        windows/: the Windows Setup
 ├── tracks/           🏁 one file per track: route, inhabitants, scenes, music
 ├── lobby/            🌐 the public room list (a tiny program on Cloudflare's free plan)
 ├── docs/             📖 install guide, how it works, how to make a track
+├── Install EverKart.exe  🪟 Windows: downloads the Setup from the latest release and starts it
 ├── install.sh        🐧 Linux installer
-├── install.bat       🪟 Windows installer (runs install.ps1)
 ├── ROADMAP.md        🗺️ the plan and what is being worked on
 └── CONTRIBUTING.md   🤝 working on EverKart
 ```
@@ -207,7 +197,7 @@ python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
 .venv/bin/python tools/build.py vpeak   # one track's data (fast), no app build
 cd game && npm install && npm run dev   # the game in a browser with hot reload: localhost:5199
 npm run dist                            # the desktop app for this system
-npm run dist:win                        # the Windows installer, on Linux too (needs Wine)
+npm run dist:win                        # the Windows Setup, on Linux too (needs Wine)
 npm test                                # the checks that need no EverQuest files
 ```
 
@@ -231,15 +221,21 @@ trademarks of Daybreak Game Company LLC.
 This repository contains **no EverQuest files and nothing made from them**. All of EverQuest's
 art, models, sounds and music come from the player's own copy, at build time, on the player's
 own machine. Builds of the game contain that material and must not be distributed, whatever the code's
-licence.
+licence. The Windows Setup holds none of it: it builds the game from the player's own files.
+
+The one exception is the soundtrack in `game/src/soundtrack/`: **DJ NeoBitz's** remixes of
+EverQuest's tunes (the original music by Jay Barbeau and the EverQuest sound team), included with
+credit. They are his work, not covered by the MIT licence.
 
 ## 🙏 Acknowledgements
 
 - [Project 1999](https://www.project1999.com/): keeping classic EverQuest alive
+- **DJ NeoBitz**: the remixes of EverQuest's music the game plays
 - **Brewall's EverQuest maps**: where Norrath's named NPCs stand
 - [pqdi.cc](https://www.pqdi.cc/): classic zone header data (fog, sky, view distance)
 - **LanternEQ**: research into EverQuest's music files and its sky
 - **The EQEmu project's client documentation**: EverQuest's sky and fog colours through the day
 - [three.js](https://threejs.org/), [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh),
-  [Electron](https://www.electronjs.org/), [Vite](https://vitejs.dev/), [FluidSynth](https://www.fluidsynth.org/)
+  [Electron](https://www.electronjs.org/), [Vite](https://vitejs.dev/), [FluidSynth](https://www.fluidsynth.org/),
+  the [MuseScore General](https://musescore.org/) soundfont, [Inno Setup](https://jrsoftware.org/isinfo.php)
 - Everyone who ever trained a train of racnar to the zone line

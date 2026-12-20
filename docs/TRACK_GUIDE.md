@@ -229,8 +229,17 @@ A kart track is a modelled road, not the zone's bare ground:
   cut / filled to 0.7 below the road bed, so nothing pokes through; beside the road it blends
   to the natural ground. Anything with something beneath it (a roof, a platform, an arch) is
   left alone beside the road. Over lava (a causeway) the road's edges run down into the lava.
+  A step's or a kerb's side under the road comes down with it, up to 8 high: EverQuest's steps are
+  not joined to their sides, and a side left standing showed through the road as a thin strip (the
+  Temple of Veeshan's green steps). `road_check.mjs` reads the collider at three columns a path point
+  and can miss a strip that thin: look down the road (`road_shots.mjs`) wherever the road crosses steps.
 - **Off the road** you slow to 60% (boosts carry you over).
 - No generic fences, no painted lines.
+
+A track's data must come out the same, to the bit, on every computer (online races compare
+fingerprints, `tools/prints.py`): a number from `sin`, `cos` or `atan2` written into it is rounded first.
+Windows' maths library and Linux's differ in the last digit (the start heading did, on four tracks).
+`tools/windows/build.sh --test` builds every track under Windows and compares.
 
 ### A5. Check in the game
 ```bash
@@ -253,10 +262,10 @@ not with a one-off hack.
 - Night zones stay readable: `ambient` / `gain` in `ZONE_LOOK` (Nektulos was nearly black at the
   zone's own light). Fires, glows and spells add their light without washing a bright sky out; so does a creature that *is*
   light (a wisp: its texture fades to black, and drawn as a solid it had a black fringe).
-- Music: the zone's own tune (its `.xmi`: `music3d` / `music_zone` in the track file), made twice by
-  `tools/export_music.py`: played as a General MIDI soundtrack, and arranged for a 16-bit console's
-  sound chip (`tools/retro_synth.py`: the same melody, with drums where the tune has none, at racing
-  pace). Both loop on the bar. Pick a tune long enough to race to (over 30 s).
+- Music: the zone's own tune (its `.xmi`: `music3d` / `music_zone` in the track file), played as
+  EverQuest scored it by `tools/export_music.py`, looped on the bar. Pick a tune long enough to race to
+  (over 30 s). If DJ NeoBitz remixed the zone's tune, add the track to that song's `tracks` in
+  `SONGS` (`tools/soundtrack.py`) and run it on his mixes: the DJ NeoBitz soundtrack plays it there.
 
 ### B2. Who lives there, and where
 1. **Named NPCs — exact spots**: Brewall's map file (`Everquest/maps/<zone>_1.txt`, P lines,
@@ -379,6 +388,11 @@ the wall) or `at` (EQ x, y[, z]) - the zone's own objects set there as `props`, 
 | `intro`, `rank` | a sight for the race intro's flyover (the five lowest `rank`s, vignettes included) |
 | `fx` | a ritual's surge (every few seconds, all at once): an EverQuest spell effect (`fear`, `snare`, `root`, `buff`, `lightning` ...) |
 
+Spacings (`ring`, `gap`, a `rank`'s rows, sparring pairs, "nobody standing here") are a person's (6 tall)
+and grow with the role's `height`: Kael's 22-tall storm giants stood inside each other at a person's
+spacing. A fight's monster keeps its whole body clear of the other scenes (a wurm is 28 tall and half as
+wide).
+
 Everything is EverQuest's own animation (S04 rude, C09 archery, T02 / T03 lute and flute, D01 / D02
 flinching, L08 crouching are exported with the rest), queued as small loops with random lengths and
 counts, so lap two never repeats lap one frame for frame. Check: `node game/tools/scene_shots.mjs
@@ -395,6 +409,9 @@ counts, so lap two never repeats lap one frame for frame. Check: `node game/tool
 - Monsters use the attacks they have (dragons C02/C05, raptors C05/C10, drakes C05); a model
   missing clips borrows them per clip from one with the same bones (wurms from dragons).
 - Walk / run cycles are played at the speed the NPC moves (no sliding feet).
+- A head that follows a kart is turned from the pose the animation gives it, every frame. three.js
+  writes a bone only when its animated value changes, so a head the clip holds still keeps whatever was
+  done to it last: turning that again each frame spun Kael's giants' heads round and round.
 - EverQuest's own clips for the life of a camp (`CLIPS` in `tools/export_npcs.py`): P02 sit down
   (ends seated; played backwards it is getting up), P05 kneel (looting), D05 dying (ends lying;
   backwards: rezzed), S01 cheer, S03 wave. A monster without D05 keels over.
