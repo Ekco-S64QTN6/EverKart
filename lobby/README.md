@@ -22,7 +22,7 @@ cd ../game && npm run dist
 ```
 
 The first time, Cloudflare asks for the name of your `workers.dev` address. **That name is public** (it is
-in the game's code), so do not take your own: something like `everkart` will do.
+in the game's code), so do not take your own: `everkart-` and a word will do.
 
 Take it down again with `npx wrangler delete`, and set `LOBBY` back to `''` in `address.js`.
 
@@ -53,4 +53,5 @@ game's own `game/src/net/protocol.js`.
 |---|---|
 | `cd game && npm test` | its rules, with pretend connections (`game/test/lobby.test.mjs`) |
 | `node game/tools/lobby_check.mjs <outdir>` | the real thing on this machine: Cloudflare's runtime, two browsers, a room opened, found, joined, raced and closed |
+| `LOBBY=https://... node game/tools/lobby_check.mjs <outdir>` | the same two players on the list you put up (their room shows on it for a minute) |
 | `cd lobby && npm run dev` | one on this machine; the game uses it with `?lobby=http://localhost:8787` |

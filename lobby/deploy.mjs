@@ -15,5 +15,9 @@ const address = said.filter((e) => e.type === 'deploy').flatMap((e) => e.targets
 if (run.status || !address) { console.error('\nNot deployed (see above).'); process.exit(1); }
 const text = fs.readFileSync(file, 'utf8');
 fs.writeFileSync(file, text.replace(/LOBBY = '[^']*'/, `LOBBY = '${address}'`));
-const list = await fetch(`${address}/rooms`).then((r) => r.json()).catch((e) => ({ why: e.message }));
-console.log(`\n${address} ${Array.isArray(list.rooms) ? 'answers' : `does not answer yet (${list.why}): a new address can take a minute`}.\nIt is in game/src/net/address.js now: rebuild the app (cd game && npm run dist).`);
+// A new name takes a minute to exist, and a computer that asks for it too early remembers for a while that
+// there is none. So ask the name servers over https first, and this computer only once they know it.
+const soon = async (f) => { for (let k = 0; k < 40; k++) { const v = await f().catch(() => null); if (v) return v; if (!k) console.log('\nWaiting for the address ...'); await new Promise((r) => setTimeout(r, 3000)); } return null; };
+const known = await soon(async () => (await (await fetch(`https://cloudflare-dns.com/dns-query?type=A&name=${new URL(address).hostname}`, { headers: { accept: 'application/dns-json' } })).json()).Answer?.length);
+const answers = known && await soon(async () => Array.isArray((await (await fetch(`${address}/rooms`)).json()).rooms));
+console.log(`\n${address} ${answers ? 'answers' : 'does not answer from here yet: open it with /rooms at its end in a few minutes'}.\nIt is in game/src/net/address.js now: rebuild the app (cd game && npm run dist).`);

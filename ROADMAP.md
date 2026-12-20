@@ -63,7 +63,7 @@ These are the user's expectations. Meet them by default — the user should neve
 ## 3. Current state (2026-12-20)
 
 **New since the last drive** (2026-12-20; none of it driven by the user yet):
-- **A public room list** (shown once it is put on a Cloudflare account, `lobby/README.md`), **a Windows
+- **A public room list**, up and in this build (*Online → Public races*, `lobby/README.md`), **a Windows
   installer** with EverKart's own icon and pictures, and the **MIT licence** for the code.
 - **Routes are safe.** A stretch the planner cannot drive stops the build and is named, waypoint to
   waypoint; it used to be joined by a straight line through whatever was there.
@@ -492,8 +492,9 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
   *Everyone* puts a room under *Public races*; others pick it and knock. Free to run and cannot run up a
   bill; no address is kept or shown; a host can take a player out, for good. Rooms are private until
   opened. Checked on one machine with Cloudflare's own runtime and two browsers (`lobby_check.mjs`).
-  - [ ] **Put it on the user's Cloudflare account** (lobby/README.md: three commands; only the user can log
-    in). Until then the game shows nothing of it.
+  - [x] **Put up on the user's Cloudflare account** (2026-12-20). Checked there with two browsers on this
+    machine: found, joined, raced, shown out, gone with its host (`LOBBY=https://...` with `lobby_check.mjs`).
+  - [ ] **A race between two homes** through it: only that shows how often two routers refuse each other.
 
 ### P6 — Later
 - [ ] Ambient: zone emitters (`<zone>.emt`, `EnvEmitterEffects/`), zone sound effects.
@@ -507,7 +508,7 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
 
 ### 2026-12-20 — after the review
 - The MIT licence → `LICENSE`, README, package files.
-- A public room list → built (P7); it goes live once it is on the user's Cloudflare account.
+- A public room list → built, and up on the user's Cloudflare account (P7).
 - A Windows installer with icons for the .exe, and make it look nice → P5, "The Windows installer".
 
 ### 2026-12-20 — a full review: correctness first, then the world, the controls, the music, multiplayer

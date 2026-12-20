@@ -2,19 +2,21 @@
 // and two browsers. One hosts for everyone, the other finds the room in the list and walks in; the list
 // follows the room; a player shown out stays out; a list that is gone takes no race with it.
 //   node tools/lobby_check.mjs <outdir>        (needs the dev server, and `npm install` in lobby/)
+//   LOBBY=https://... node tools/lobby_check.mjs <outdir>     on a list that is up (it is not taken down)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { players } from './players.mjs';
-const PORT = 8787, AT = `http://127.0.0.1:${PORT}`, here = fileURLToPath(new URL('../../lobby/', import.meta.url));
+const LIVE = process.env.LOBBY, PORT = 8787, AT = LIVE || `http://127.0.0.1:${PORT}`, here = fileURLToPath(new URL('../../lobby/', import.meta.url));
 let dev = null;
 async function list(up) {                            // the meeting point, up or down
+  if (LIVE) return;
   if (!up) { const gone = new Promise((ok) => dev.once('exit', ok)); dev.kill('SIGTERM'); await gone; dev = null; return; }
   dev = spawn(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'dev', '--ip', '127.0.0.1', '--port', PORT], { cwd: here, stdio: 'ignore', env: { ...process.env, CI: '1' } });
   for (let k = 0; k < 120; k++) { if (await fetch(`${AT}/rooms`).then((r) => r.ok, () => false)) return; await new Promise((r) => setTimeout(r, 250)); }
   throw new Error('the meeting point did not start: npm install in lobby/');
 }
 process.on('exit', () => dev?.kill());
-const rooms = () => fetch(`${AT}/rooms`).then((r) => r.json()).then((r) => r.rooms);
+const rooms = () => fetch(`${AT}/rooms`).then((r) => r.json()).then((r) => r.rooms.filter((l) => l.host === 'Aradune'));
 const soon = async (f, ms = 15000) => { for (const t = Date.now(); Date.now() - t < ms; await new Promise((r) => setTimeout(r, 200))) { const v = await f(); if (v) return v; } return null; };
 
 await list(true);
@@ -53,9 +55,9 @@ await Promise.all([a, b].map((m) => m.until(() => window.__app.race?.sim.t > 0.5
 check('they race, and the list says so', !!(await soon(async () => (await rooms())[0]?.racing)));
 await list(false);
 const t = await b.race('S.t');
-check('the list goes down: the race goes on', await b.until((x) => window.__app.race.sim.t > x + 2, t).then(() => true, () => false));
+if (!LIVE) check('the list goes down: the race goes on', await b.until((x) => window.__app.race.sim.t > x + 2, t).then(() => true, () => false));
 await list(true);
-check('and the room comes back to it by itself', !!(await soon(async () => (await rooms()).length === 1, 40000)));
+if (!LIVE) check('and the room comes back to it by itself', !!(await soon(async () => (await rooms()).length === 1, 40000)));
 await a.page.evaluate(() => window.__app.online.room.over());
 await Promise.all([a, b].map((m) => m.until(() => window.__app.front && !window.__app.race && document.querySelector('.fe-screen.on h1')?.textContent === 'The room')));
 // shown out, for good
@@ -72,7 +74,7 @@ check('and cannot walk back in', /does not want/.test(await b.says()) && (await 
 await a.key('Escape');
 check('the host leaves: the room is off the list', !!(await soon(async () => (await rooms()).length === 0)));
 await list(false);
-await b.until(() => /cannot be reached/.test(document.querySelector('.fe-screen.on .fe-says').textContent)).catch(() => {});
-check('a list that cannot be reached says so', /cannot be reached/.test(await b.says()), await b.says());
+if (!LIVE) await b.until(() => /cannot be reached/.test(document.querySelector('.fe-screen.on .fe-says').textContent)).catch(() => {});
+if (!LIVE) check('a list that cannot be reached says so', /cannot be reached/.test(await b.says()), await b.says());
 await Promise.all([a, b].map((m) => m.browser.close()));
 process.exit(done());
