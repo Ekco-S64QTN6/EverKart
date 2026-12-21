@@ -62,9 +62,22 @@ These are the user's expectations. Meet them by default — the user should neve
 
 ## 3. Current state (2026-12-20)
 
-**New since the last drive** (2026-12-20; none of it driven by the user yet):
-- **A public room list**, up and in this build (*Online → Public races*, `lobby/README.md`), **a Windows
-  installer** with EverKart's own icon and pictures, and the **MIT licence** for the code.
+**Released: 0.3.2** (2026-12-20, on GitHub with the Windows Setup; the game offers updates itself).
+Since the user's play-test of 0.3.0, none of it driven by the user yet:
+- **Racers that drive differently (0.3.1):** four kinds of kart (balanced, heavy, quick, lightweight)
+  for all 49 racers, bumps by weight, computer racers with eight personalities and a favourite spell
+  each, the kind and its bars on the racer select screen (`game/src/racers.js`; P4).
+- **Caster robes (0.3.2):** EverQuest's classic robes as Caster 1–6 for Human, Erudite, High Elf, Dark
+  Elf and Gnome (Iksar: one), cut at the waist in the kart (P4).
+- **The 0.3.0 play-test's fixes:** Plane of Hate on a new line (no hairpin, wider, its gates on
+  straights), higher race intros and North Karana's griffon flock, Everfrost's ice giants' heads and
+  its fort fight, Fear's dracolich, Lavastorm's red sky, Erud's Crossing's boat and swimming
+  mermaids, no music change on the last lap (P3, P4). Still open from it: the life beside the track
+  (stiffness, spacing, walking groups and trains).
+
+**In 0.3.0 and before:**
+- **A public room list** (*Online*, `lobby/README.md`), **a Windows Setup** that builds the game from
+  the player's own EverQuest folder and updates itself, and the **MIT licence** for the code.
 - **Routes are safe.** A stretch the planner cannot drive stops the build and is named, waypoint to
   waypoint; it used to be joined by a straight line through whatever was there.
 - **Eight laps moved to better ground:** Plane of Hate (the great hall and the church square),
@@ -78,7 +91,7 @@ These are the user's expectations. Meet them by default — the user should neve
 - **Creatures stand on the ground.** Many had been sunk in it: orcs to the shin, dragons, wolves and lions
   to the knee or chest, crocodiles and snakes out of sight altogether (feedback log, 2026-12-20).
 - **Who carries what:** a class, weapons and armor per person, no two alike side by side.
-- **Tests** (`npm test`, 127 of them) that need no EverQuest files, and a workflow that runs them.
+- **Tests** (`npm test`, 136 of them) that need no EverQuest files, and a workflow that runs them.
 
 - **Veeshan's Peak is the reference track** — waiting for the user's play-test of the
   2026-11-23 03:18 build. Point to point, ~10,300 units: zone-in platform in the lava cave →
@@ -103,7 +116,8 @@ These are the user's expectations. Meet them by default — the user should neve
   style over a 3D showroom of the real karts and drivers (P2). Every racer re-seated as a kart
   driver from its own stance.
 - **The other 16 tracks** get all of the above automatically. Points of road under 20 across as
-  built (2026-12-20): Hate 10 (two arches, 17 at the least), Unrest 8 (the gate by the house, 15),
+  built (2026-12-20): Hate's three gates on its new line (the west archway, 17 at the least; the
+  south gate; the south-east doorway: the zone has no wider loop), Unrest 8 (the gate by the house, 15),
   Veeshan's Peak 5 (just under 20), none on the other fourteen. Crushbone was dropped (user, 2026-11-23) for a Karana track
   and a Commonlands track (P3).
 - **Controls, classes and racing feel (2026-11-24):** look behind, engine classes 50cc /

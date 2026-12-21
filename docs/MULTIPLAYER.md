@@ -62,7 +62,9 @@ rumble. Any player can pause for everyone; a controller that is unplugged pauses
   effects, lap.
 - **The other karts** are drawn from their last state, carried on for as long as it is old (half a
   second at most). When the next one disagrees, the difference is worn off over a few frames; only a
-  kart more than 18 units off is put straight. When karts touch, each machine moves only its own.
+  kart more than 18 units off is put straight. When karts touch, each machine moves only its own,
+  by both karts' weights: every machine works each kart's kind out from its racer's code
+  (`game/src/racers.js`), so it never goes over the network.
 - **The computer's racers** are driven by the host's machine.
 - **Spell gems:** the host rolls the spell when a kart drives through one, and tells everyone.
 - **Spells:** the caster's machine says what was cast, from where and at whom; every machine plays

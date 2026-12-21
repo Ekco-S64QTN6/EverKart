@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-f6c453?style=for-the-badge">
+  <img alt="Version 0.3.2" src="https://img.shields.io/badge/version-0.3.2-f6c453?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c2410c?style=for-the-badge">
   <img alt="Platforms: Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-2b1a10?style=for-the-badge">
   <img alt="EverQuest files: bring your own" src="https://img.shields.io/badge/EverQuest%20files-bring%20your%20own-5a1d0c?style=for-the-badge">
@@ -49,15 +49,19 @@
   Butcherblock's dwarves at their forge, Faydark's druids chanting at a fairy ring, Cazic-Thule's
   cultists round a green fire, a tea party in the Plane of Mischief - and onlookers who cheer you
   by, or shake a fist when you cut too close.
-- **49 racers.** All 13 classic player races, male and female, in every armor set, plus
-  EverQuest NPC models, seated in hand-built karts flying EverQuest banners. You pick one from a
-  turning showroom of the real racers.
+- **49 racers who drive differently.** All 13 classic player races, male and female, in every armor
+  set (and EverQuest's classic caster robes for the races that wear them), plus EverQuest NPC models,
+  seated in hand-built karts flying EverQuest banners. Each has a kind of kart - balanced, heavy,
+  quick or lightweight - shown with its speed, acceleration, handling and weight as you pick from a
+  turning showroom of the real racers. Heavy karts shove light ones aside.
 - **A campaign.** Four cups across Norrath with points, standings and a podium, and gold,
   silver and bronze trophies to win.
 - **Spells as items.** Spirit of Wolf, Flame Bolt, Ice Comet, Snare, Gate, Invisibility and more, each with
   its own particle effect from EverQuest.
-- **Kart racing done right.** Drifting with mini-turbos, rubber banding, CPU rivals, a course
-  flyover before every race, and full controller support with every button yours to change.
+- **Kart racing done right.** Drifting with mini-turbos, rubber banding, CPU rivals who each race in
+  their own way (aggressive, defensive, a drifter, ...) and save their favourite spell for the right
+  moment, a course flyover before every race, and full controller support with every button yours
+  to change.
 - **Race your friends.** Split screen for up to four, and online rooms for up to eight, straight
   from machine to machine: no account, no server, nothing to pay.
 - **EverQuest's sound.** DJ NeoBitz's remixes of EverQuest's tunes in the menus and on the tracks

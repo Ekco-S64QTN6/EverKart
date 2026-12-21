@@ -80,6 +80,8 @@ is the reference track.
 - Desktop app logs: `~/.config/EverKart/logs/everkart-*.log` (console, errors, crashes / hangs, a 5 s heartbeat)
 - Split screen straight into a race: `?track=kael&racer=HUM_3,DWM_2&players=2&nointro`
 - Steering convention: yaw increases = turn right; three.js meshes rotate by -yaw
+- Who drives how (each racer's kind of kart, the computer's personality, the favourite spell):
+  `game/src/racers.js`, one table by racer code; `game/test/racers.test.mjs` checks every racer is in it
 
 ## Repository
 
