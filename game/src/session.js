@@ -1,6 +1,7 @@
 // A race from the grid to the results: the karts and who drives them, the players' views, the
 // intro, the countdown, pausing, the finish. It runs on a stage (stage.js) and leaves nothing of
 // itself there (dispose): starting again is a new Race on the same stage, in an instant.
+import { profileOf } from './racers.js';
 import * as THREE from 'three';
 import { Kart, seatDriver, animateKart } from './kart.js';
 import { Driver } from './race.js';
@@ -48,6 +49,7 @@ class Race {
     const karts = field.map((e, i) => {
       const k = new Kart(COLORS[i % COLORS.length], e.name);
       k.entry = e.racer ? { ...e.racer, name: e.name } : e;
+      k.profile = profileOf(k.entry.code);           // how this racer's kart handles, and races (racers.js)
       k.colorHex = COLORS[i % COLORS.length].toString(16).padStart(6, '0');
       k.local = i < n && !!spec.players[i].seat;     // a player on this machine
       placeOnGrid(k, slots[i], track, stage.groundAt);

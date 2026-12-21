@@ -3,7 +3,7 @@
 // Two kinds: events (JSON, every one arrives, in order) and kart states (a few bytes each, 30 a
 // second, a lost or late one is simply forgotten). No EverQuest data is ever sent: names of tracks
 // and racers, numbers, nothing else.
-export const PROTOCOL = 1;                           // raised whenever an older build could not follow
+export const PROTOCOL = 2;                           // raised whenever an older build could not follow
 export const MAX_PLAYERS = 8, MAX_EVENT = 16384;     // machines in a room; bytes in one event
 
 // --- events ------------------------------------------------------------------------------------------

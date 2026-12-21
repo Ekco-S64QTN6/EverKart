@@ -342,14 +342,22 @@ export class ItemSystem {
 
   // a CPU racer's moment for its spell: a bolt when someone is just ahead, a whirl when
   // someone is right behind, the wolf on a straight; the rest whenever
+  // a computer racer: is now a good moment for the spell it holds? What it gets is rolled by race
+  // position alone (TABLE), for everyone; how it uses it is its own. Its favourite spell (racers.js
+  // `signature`) and a patient racer wait for the best moment (a tighter window); an early one casts
+  // as soon as there is any use (preUpdate gives up waiting after a while all the same).
   wise(k) {
-    const n = this.track.n;
+    const n = this.track.n, best = k.item === k.profile?.signature || k.style?.cast === 'patient', early = k.style?.cast === 'early';
     const gap = (o) => (this.track.open ? o.progress - k.progress : (o.lap * n + o.progress) - (k.lap * n + k.progress));
     const others = this.karts.filter((o) => o !== k);
-    if (k.item === 'fireball') return others.some((o) => gap(o) > 2 && gap(o) < 30);
-    if (k.item === 'whirlwind') return others.some((o) => gap(o) < -1 && gap(o) > -12);
-    if (k.item === 'wolf') return this.track.bend[this.track.idx(k.progress + 6)] < 0.15;
-    if (k.item === 'icecomet') return this.raceOrder().indexOf(k) > 0;   // someone ahead to drop it on
+    const place = this.raceOrder().indexOf(k);
+    if (k.item === 'fireball') return others.some((o) => gap(o) > 2 && gap(o) < (best ? 16 : early ? 40 : 30));
+    if (k.item === 'whirlwind') return others.some((o) => gap(o) < -1 && gap(o) > (best ? -6 : -12));
+    if (k.item === 'wolf') { const straight = [6, 10, 14].every((j) => this.track.bend[this.track.idx(k.progress + j)] < (best ? 0.08 : 0.15)); return early ? this.track.bend[this.track.idx(k.progress + 6)] < 0.25 : straight; }
+    if (k.item === 'icecomet') return place > 0 && (!best || gap(this.raceOrder()[place - 1]) < 25);   // someone ahead (close) to drop it on
+    if (k.item === 'snare') return place > 0 && (!best || gap(this.raceOrder()[place - 1]) < 12);
+    if (k.item === 'lightning') return !best || place >= 2;            // the leader is not itself, nor just ahead
+    if (k.item === 'invis') return !best || others.some((o) => gap(o) < 0 && gap(o) > -10);   // saved for a threat behind
     return true;
   }
 
@@ -372,7 +380,7 @@ export class ItemSystem {
         const u = 1 - k.spin / k.spinDur, e = 1 - (1 - u) * (1 - u);    // fast at first, settling
         k.yaw = k.spin > 0 ? k.spinFrom + (4 * Math.PI + rest) * e : k.spinFrom + rest;
       }
-      if (k.item && isCpu(k) && (k.itemTimer -= dt) <= 0 && (this.wise(k) || k.itemTimer < -6)) this.use(k);
+      if (k.item && isCpu(k) && (k.itemTimer -= dt) <= 0 && (this.wise(k) || k.itemTimer < (k.style?.cast === 'patient' ? -10 : -6))) this.use(k);
     }
   }
 

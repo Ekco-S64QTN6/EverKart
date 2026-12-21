@@ -1,5 +1,30 @@
 # What's new in EverKart
 
+## 0.3.1 — 2026-12-20
+
+**Racers that drive differently.** Every racer now has a kart of their own kind, shown on the racer
+select screen with bars for speed, acceleration, handling and weight (the armor changes none of it):
+- **Balanced** (Humans, Erudites, Half Elves, ...): no weakness.
+- **Heavy** (Barbarians, Dwarves, Trolls, Ogres, ...): the highest top speed, slow off the line, and they
+  shove lighter karts aside.
+- **Quick** (Wood Elves, Dark Elves, Iksar, ...): fastest off the line and out of corners, but they slide.
+- **Lightweight** (High Elves, Halflings, Gnomes, ...): the tightest turning and the best grip, the lowest
+  top speed, and easily knocked about.
+
+Bumps go by weight. The computer racers each race in their own way (aggressive, defensive,
+technical, power, opportunist, drifter, careful or tactical), take lines of their own instead of moving
+as one pack, and save their favourite spell for the right moment. Online races need everyone on 0.3.1.
+
+### Fixed and improved
+- Plane of Hate: a new line round the great hall, with no hairpin, a wider road, and its narrow gates
+  taken on straights.
+- Race intros fly higher and show the course ahead; North Karana has a flock of griffons to fly beside.
+- Everfrost's ice giants have their own heads (not a cyclops's); nobody fights on top of a wall any more.
+- The Plane of Fear's dracolich walks on the ground, alone and at its full size.
+- Lavastorm's sky is always red.
+- Erud's Crossing: the boat's rigging is no longer a solid brown sheet, and some of the mermaids swim.
+- The song is no longer sped up on the last lap.
+
 ## 0.3.0 — 2026-12-20
 
 **Windows: one Setup, and updates with one button.** Double-click `Install EverKart` in the project's main

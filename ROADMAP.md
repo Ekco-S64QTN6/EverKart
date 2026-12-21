@@ -445,7 +445,21 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   - [ ] The user drives it: width, flow, the sea life, the dusk light.
 
 ### P4 — Racing feel
-- [ ] **Racers that drive differently** (user, 2026-12-20, after the 0.3.0 play-test list): choosing a
+- [ ] **Caster robes** (user, 2026-12-20): every playable race that can wear robes, male and female,
+  gets "Caster" armors at racer select (Caster 1, 2, 3 ...), the patterned robes only (not the
+  plain-coloured ones), as Humans have Monk. Found: EverQuest's robes (sets 10–16) exist only for its
+  Luclin-era models (`global<race>_chr.s3d`: Human, Erudite, High Elf, Dark Elf, Gnome, Iksar, both
+  sexes; some only in the full install, not yet in `Everquest/`); the racers are the classic models
+  (`global_chr.s3d`), which have no robes, and the exporter does not read the Luclin models yet (a
+  Human came out as 60 triangles). Needs: reading the Luclin models (their meshes, skeleton and robe
+  parts) and seating them as racers, then the robes chosen by pattern.
+- [x] **Racers that drive differently** → done in 0.3.1 (`game/src/racers.js`, the archetypes at the
+  numbers below; `kart.profile` multiplied in by the kart, never into TUNING; bumps by weight keep
+  momentum; eight personalities driving the computer racers' lines, braking, passing, drifting,
+  blocking and leaning, with a seeded rhythm each; a favourite spell per race saved for the right
+  moment; the archetype and four bars on the racer select screen; online protocol 2, the profile from
+  the racer's code on every machine; `game/test/racers.test.mjs`). The user plays it; tuning to follow.
+  The original request: choosing a
   racer is cosmetic today, and the computer racers drive alike and bunch up. Wanted, built on what is
   there (no Nintendo content: EverQuest's races, karts and spells only):
   - four driving archetypes: balanced; heavy (top speed, weight; slow to accelerate and recover, heavy
@@ -626,7 +640,10 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
   shark are the standard to aim for → P3.
 - After those: racers that drive differently (four archetypes, the whole roster mapped, weight in
   collisions, computer personalities, signature spells, stats on the racer select screen, every mode,
-  with tests) → P4, "Racers that drive differently".
+  with tests) → P4, "Racers that drive differently" (done in 0.3.1).
+- Every playable race that can wear robes, male and female, should have "Caster" options at racer
+  select (Caster 1, 2, 3 ...), using the patterned robes, not the plain-coloured ones, as Humans have
+  Monk → P4, "Caster robes". Then a release, so Windows players get all the fixes (0.3.1).
 
 ### 2026-12-20 — the Setup, updates, the music, the Online screen, the trailer
 - Do players have to install anything, or just download the new build and run it? → answered: one Setup

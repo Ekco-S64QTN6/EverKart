@@ -2,6 +2,7 @@
 // step-up, wall bounce, gravity.
 import * as THREE from 'three';
 import { cast } from './world.js';
+import { BALANCED } from './racers.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -24,7 +25,8 @@ export class Kart {
     this.yaw = 0;
     this.vy = 0;
     this.onGround = false;
-    this.maxSpeedScale = 1;
+    this.maxSpeedScale = 1;            // the computer's skill and rubber band (race.js Driver)
+    this.profile = BALANCED;           // how this racer's kart handles (racers.js): top, accel, steer, grip, mass
     this.input = { throttle: 0, steer: 0, drift: false };
     this.steerS = 0;                   // smoothed steering
     this.drifting = false;
@@ -55,7 +57,7 @@ export class Kart {
   }
 
   update(dt, collider) {
-    const T = TUNING;
+    const T = TUNING, P = this.profile;
     const { throttle, steer, drift } = this.input;
     this.steerS += (steer - this.steerS) * Math.min(1, T.steerResponse * dt);
     let along = this.speed;
@@ -85,13 +87,13 @@ export class Kart {
     let rate;
     if (this.drifting) {
       const inward = this.steerS * this.driftDir;                     // -1 steer out .. 1 steer in
-      rate = this.driftDir * THREE.MathUtils.lerp(T.driftTurnOut, T.driftTurnIn, (inward + 1) / 2);
+      rate = this.driftDir * THREE.MathUtils.lerp(T.driftTurnOut, T.driftTurnIn, (inward + 1) / 2) * (1 + (P.steer - 1) * 0.5);
       this.charge += dt * (0.7 + 0.7 * Math.max(0, inward));
     } else {
       // turning needs a little speed - or the gas pressed, so you can always steer away from a wall
       const low = THREE.MathUtils.clamp(Math.max(Math.abs(along), Math.abs(throttle) * 14) / 22, 0, 1);
       const high = 1 - 0.25 * THREE.MathUtils.clamp((Math.abs(along) - 45) / 35, 0, 1);
-      rate = this.steerS * T.turnRate * low * high * (along < -1 || (Math.abs(along) <= 1 && throttle < 0) ? -1 : 1);
+      rate = this.steerS * T.turnRate * P.steer * low * high * (along < -1 || (Math.abs(along) <= 1 && throttle < 0) ? -1 : 1);
     }
     this.yaw += rate * dt;
 
@@ -101,14 +103,14 @@ export class Kart {
     const lat = this.vel.clone().addScaledVector(f, -along);
     // off the track the ground slows you (a boost carries you over it)
     const rough = this.offRoad && !(this.turbo > 0 || this.boost > 0) ? 0.6 : 1;
-    const max = T.maxSpeed * T.speedClass * this.maxSpeedScale * (this.effectScale ?? 1) * (this.turbo > 0 ? T.turboScale : 1) * rough;
+    const max = T.maxSpeed * T.speedClass * P.top * this.maxSpeedScale * (this.effectScale ?? 1) * (this.turbo > 0 ? T.turboScale : 1) * rough;
     if (this.turbo > 0) { this.turbo -= dt; along = Math.max(along, max * 0.97); }
-    if (throttle > 0) along += T.accel * T.speedClass * (this.accelScale ?? 1) * throttle * dt * Math.max(0, 1 - Math.max(0, along) / max) ** 0.6;
+    if (throttle > 0) along += T.accel * T.speedClass * P.accel * (this.accelScale ?? 1) * throttle * dt * Math.max(0, 1 - Math.max(0, along) / max) ** 0.6;
     else if (throttle < 0) along -= (along > 0 ? T.brake : T.accel * 0.6) * -throttle * dt;
     else along -= Math.sign(along) * Math.min(Math.abs(along), T.coast * dt);
     if (along > max) along -= (along - max) * Math.min(1, 2 * dt);
     along = Math.max(along, -T.reverseMax);
-    lat.multiplyScalar(Math.exp(-(this.drifting ? T.driftGrip : T.grip) * dt));
+    lat.multiplyScalar(Math.exp(-(this.drifting ? T.driftGrip : T.grip) * P.grip * dt));
     this.vel.copy(f).multiplyScalar(along).add(lat);
 
     // horizontal move: slide along walls with a small bounce

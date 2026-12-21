@@ -9,6 +9,7 @@
 //
 // Keyboard, mouse and controller all work everywhere. Left / right (and up / down) repeat while
 // held, faster the longer they are held: hold to run through the whole racer list.
+import { profileOf, statBars } from '../racers.js';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/800.css';
 import '@fontsource/alegreya-sans/400.css';
@@ -346,7 +347,7 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
       <div class="fe-head"><h1>Choose your racer</h1><span class="fe-sub"></span><span class="fe-count"></span></div>
       <div class="fe-plate fe-panel">
         <div class="fe-arrow l">◀</div>
-        <div><h2></h2><div class="who"></div><div class="armor"></div></div>
+        <div><h2></h2><div class="who"></div><div class="kind"></div><div class="stats"></div><div class="armor"></div></div>
         <div class="fe-arrow r">▶</div>
       </div>
       <div class="fe-ribbon"></div>
@@ -358,6 +359,11 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
     const it = racerItems[racerSel], r = it.info;
     racerEl.querySelector('h2').textContent = r.race;
     racerEl.querySelector('.who').textContent = `${genderOf(r)} · ${r.npc ? 'EverQuest NPC' : 'Player race'}`;
+    // how their kart drives: the archetype and its bars (by racer: the armor changes none of it)
+    const P = profileOf(r.code), bars = statBars(P);
+    racerEl.querySelector('.kind').innerHTML = `<b>${esc(P.name)}</b> <span>${esc(P.about)}</span>`;
+    racerEl.querySelector('.stats').innerHTML = [['Speed', bars.speed], ['Acceleration', bars.accel], ['Handling', bars.handling], ['Weight', bars.weight]]
+      .map(([label, v]) => `<div class="stat"><span>${label}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join('');
     const arm = racerEl.querySelector('.armor');
     if (r.armors.length > 1) {
       arm.innerHTML = `<span>▴</span><span>${esc(armorName(r, it.armor))}</span><span class="pips">${r.armors.map((a) => `<i class="pip ${a.id === it.armor ? 'on' : ''}"></i>`).join('')}</span><span>▾</span>`;

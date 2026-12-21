@@ -76,6 +76,14 @@
 .fe-plate h2 { margin: 0; font-family: var(--ek-title); font-weight: 800; font-size: clamp(28px, 5vh, 56px); letter-spacing: .08em;
   color: var(--ek-gold); text-align: center; text-shadow: 0 3px 0 rgba(0, 0, 0, .6); }
 .fe-plate .who { text-align: center; color: var(--ek-dim); font-size: clamp(14px, 2vh, 20px); letter-spacing: .1em; margin-top: .4vh; }
+.fe-plate .kind { text-align: center; margin-top: 1vh; font-size: clamp(14px, 2vh, 20px); }
+.fe-plate .kind b { color: var(--ek-gold, #e8c46a); letter-spacing: .08em; text-transform: uppercase; }
+.fe-plate .kind span { color: var(--ek-dim); }
+.fe-plate .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6vh 2vw; margin: 1.2vh auto 0; width: min(34vw, 520px); }
+.fe-plate .stat { display: flex; align-items: center; gap: .8vw; font-size: clamp(12px, 1.7vh, 17px); color: var(--ek-dim); }
+.fe-plate .stat span { width: 8.5em; text-align: right; }
+.fe-plate .stat i { flex: 1; height: .7vh; min-height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
+.fe-plate .stat i b { display: block; height: 100%; background: linear-gradient(90deg, #b8862e, #f0d27a); border-radius: 3px; transition: width .18s ease-out; }
 .fe-plate .armor { display: flex; justify-content: center; align-items: center; gap: 1vw; margin-top: 1.2vh; font-size: clamp(15px, 2.1vh, 22px); }
 .fe-plate .armor .pips { display: flex; gap: 6px; }
 .fe-plate .armor .pip { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--ek-gold); }

@@ -111,10 +111,12 @@ export class RaceSim {
     }
   }
 
-  // karts bump each other: pushed apart, and only the speed along the contact is traded, as two
-  // equal karts would (a little bounce) - a kart shunted from behind is pushed on, the one behind
-  // loses what it gave; karts merely touching lose nothing (they used to lose 2% a frame each, so
-  // two CPUs nose to tail dragged each other down)
+  // karts bump each other: pushed apart, and only the speed along the contact is traded (a little
+  // bounce) - a kart shunted from behind is pushed on, the one behind loses what it gave; karts
+  // merely touching lose nothing (they used to lose 2% a frame each, so two CPUs nose to tail
+  // dragged each other down). By weight (racers.js `mass`): the momentum along the contact is kept,
+  // so a heavy kart barely moves for a light one and the light one is knocked away; the overlap is
+  // shared the same way. Two of a weight trade exactly as before.
   bump() {
     const { karts, net } = this, own = karts.map((_, i) => !net?.remote[i]);   // (each machine pushes only its own)
     for (let a = 0; a < karts.length; a++) {
@@ -123,15 +125,16 @@ export class RaceSim {
         const A = karts[a].pos, B = karts[b].pos;
         const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
         if (d >= 5.5 || d <= 1e-3 || Math.abs(B.y - A.y) >= 5) continue;
-        const nx = dx / d, nz = dz / d, push = (5.5 - d) / 2;
-        if (own[a]) { A.x -= nx * push; A.z -= nz * push; }
-        if (own[b]) { B.x += nx * push; B.z += nz * push; }
+        const ma = karts[a].profile?.mass ?? 1, mb = karts[b].profile?.mass ?? 1, wa = mb / (ma + mb), wb = ma / (ma + mb);
+        const nx = dx / d, nz = dz / d, gap = 5.5 - d;
+        if (own[a]) { A.x -= nx * gap * wa; A.z -= nz * gap * wa; }
+        if (own[b]) { B.x += nx * gap * wb; B.z += nz * gap * wb; }
         const va = karts[a].vel, vb = karts[b].vel;
         const closing = (va.x - vb.x) * nx + (va.z - vb.z) * nz;   // A running into B
         if (closing <= 0) continue;
-        const j = (closing * (1 + 0.25)) / 2;
-        if (own[a]) { va.x -= nx * j; va.z -= nz * j; }
-        if (own[b]) { vb.x += nx * j; vb.z += nz * j; }
+        const j = closing * (1 + 0.25);                            // (x the pair's reduced mass, below)
+        if (own[a]) { va.x -= nx * j * wa; va.z -= nz * j * wa; }
+        if (own[b]) { vb.x += nx * j * wb; vb.z += nz * j * wb; }
       }
     }
   }

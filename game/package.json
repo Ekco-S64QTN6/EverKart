@@ -1,7 +1,7 @@
 {
   "name": "everkart",
   "productName": "EverKart",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A kart racer through real EverQuest zones, built from your own EverQuest files",
   "license": "MIT",
   "author": "EverKart contributors",

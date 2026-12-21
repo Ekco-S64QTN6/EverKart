@@ -139,7 +139,10 @@ check("a spell that hits player 2 shakes player 2's controller only", await page
 await press(0, START); await press(0, DOWN); await press(0, DOWN); await press(0, A);
 await page.waitForFunction(() => window.__app.front && !window.__app.race, { timeout: 60000 });
 check('Main menu: the race and its stage are gone', await page.evaluate(() => !window.__app.stage && !document.querySelector('.hud') && document.querySelectorAll('#fe').length === 1));
-check('and its music with them', (await tune()) === null);
+// (the menu's own song takes over once it has loaded: the race's plays on until then)
+await page.waitForFunction(() => { const p = window.__app.music.playing; return !p || p.what === 'menu'; }, { timeout: 15000 }).catch(() => {});
+const after = await tune();
+check('and its music with them (the menu plays its own)', after === null || after.what === 'menu', JSON.stringify(after));
 await shot('7_menu');
 
 // --- a track whose files will not load: said so, at the menu; and the next race runs

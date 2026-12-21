@@ -1,6 +1,7 @@
 // Racing line, lap/progress tracking, CPU driving.
 import * as THREE from 'three';
 import { TUNING } from './kart.js';
+import { BALANCED } from './racers.js';
 
 export class Track {
   constructor(data) {
@@ -125,7 +126,12 @@ export function raceDistance(kart, track) {
   return track.open ? kart.progress : kart.lap * track.n + kart.progress;
 }
 
-// CPU driver: chase a point a little ahead on the line, in its own lane
+// CPU driver: chase a point a little ahead on the line, in its own lane, racing as its racer does
+// (racers.js: the personality - its line, its braking, how it passes, drifts, blocks and leans - and
+// the kart's archetype: what it can carry through a bend). Each also has a rhythm of its own from
+// the race's seed (where in its lane it drifts to, a little more or less nerve), so the pack never
+// moves as one. It sets the kart's maxSpeedScale / accelScale (its skill and the rubber band); the
+// kart multiplies its own profile in (kart.js), so neither undoes the other.
 export class Driver {
   // rnd: the race's generator (rng.js); rivals: the players, whose race the pack stays in
   constructor(kart, track, lane, skill, { rnd, rivals = [], field = null, band = 1 }) {
@@ -137,7 +143,15 @@ export class Driver {
     this.lane = lane;
     this.skill = skill;
     this.stuck = 0;
-    this.drifter = rnd() < 0.65;          // some racers drift the long bends for mini-turbos
+    const P = kart.profile ?? BALANCED, style = (this.style = P.personality);
+    kart.style = style;                   // (items.js: when it casts)
+    // some racers drift the long bends for mini-turbos: a drifter always, a light kart more often
+    this.drifter = rnd() < Math.min(1, style.drift * (P.archetype === 'light' ? 1.2 : P.archetype === 'heavy' ? 0.8 : 1));
+    this.t = 0;
+    this.wobble = { phase: rnd() * Math.PI * 2, rate: 0.12 + rnd() * 0.18 };   // its drift across its lane
+    // what the kart can carry through a bend (its grip and steering) times what the racer dares
+    this.cornerK = Math.pow(P.grip * P.steer, 0.25) * style.corner * (1 + (rnd() - 0.5) * 0.04);
+    this.heavy = P.mass;
   }
 
   update(dt) {
@@ -151,6 +165,8 @@ export class Driver {
       k.input.steer = THREE.MathUtils.clamp(diff * 2.4, -1, 1);
       return;
     }
+    const S = this.style;
+    this.t += dt;
     const ahead = Math.round(3 + Math.abs(k.speed) / 14);
     const i = t.idx(k.progress + ahead);
     const tan = t.tangent(i);
@@ -161,7 +177,8 @@ export class Driver {
     const bendK = Math.min(1, t.bend[i] / 0.5);
     // (the road's middle may be off the line: each edge goes out to its own wall)
     const wR = t.roadWR?.[i] ?? t.width, wL = t.roadWL?.[i] ?? t.width, mid = (wR - wL) / 2, hw = (wR + wL) / 2;
-    let want0 = mid + this.lane * Math.min(hw, t.width) * 0.3 * (1 - bendK) + inside * hw * 0.45 * bendK;
+    const myLane = this.lane + 0.35 * Math.sin(this.t * this.wobble.rate * Math.PI * 2 + this.wobble.phase);
+    let want0 = mid + myLane * Math.min(hw, t.width) * 0.3 * (1 - bendK) + inside * hw * S.apex * bendK;
     if (t.sharedSet?.has(i)) want0 = mid + hw * 0.45;               // a road taken both ways: keep right
     // (inside the walls, and on the road where a side has none - an open beach: not out on the sand)
     const lo = t.roomL ? -Math.max(0, Math.min(t.roomL[i] - 8, wL - 3)) : -hw, hi = t.roomR ? Math.max(0, Math.min(t.roomR[i] - 8, wR - 3)) : hw;
@@ -171,19 +188,25 @@ export class Driver {
     let pass = null;
     if (this.field) {
       const f = k.forward();
-      let best = Infinity;
+      let best = Infinity, cover = null, lean = null;
       for (const o of this.field) {
         if (o === k || Math.abs(o.pos.y - k.pos.y) > 5) continue;
         const dx = o.pos.x - k.pos.x, dz = o.pos.z - k.pos.z;
         const fwd = dx * f.x + dz * f.z, lat = dx * f.z * -1 + dz * f.x;   // ahead of this kart; to its right
-        if (fwd < 2 || fwd > 24 || Math.abs(lat) > 6.5 || fwd > best) continue;
-        if (fwd > 9 && k.speed - o.speed < 3) continue;                      // not catching it
+        const oLane = () => o.pos.clone().sub(t.path[i]).dot(side);         // its place across the road
+        // someone close behind on a straight: a blocker covers its line
+        if (S.block && fwd < -2 && fwd > -14 && bendK < 0.3) cover = oLane();
+        // someone alongside, no heavier: a leaner leans on it (on a straight)
+        if (S.lean && Math.abs(fwd) < 5 && Math.abs(lat) < 9 && bendK < 0.3 && (o.profile?.mass ?? 1) <= this.heavy) lean = oLane();
+        if (fwd < 2 || fwd > S.reach || Math.abs(lat) > 6.5 || fwd > best) continue;
+        if (fwd > 9 && k.speed - o.speed < S.eager) continue;                // not catching it
         best = fwd;
-        const oLane = o.pos.clone().sub(t.path[i]).dot(side);               // its place across the road
-        const right = oLane + 7.5, left = oLane - 7.5;
+        const ol = oLane(), right = ol + S.wide, left = ol - S.wide;
         const okR = right <= hi, okL = left >= lo;
         pass = okR && okL ? (Math.abs(right - lane) < Math.abs(left - lane) ? right : left) : okR ? right : okL ? left : null;
       }
+      if (cover !== null && pass === null) lane = THREE.MathUtils.clamp(lane + (cover - lane) * 0.5, lo, hi);
+      if (lean !== null && pass === null) lane = THREE.MathUtils.clamp(lane + Math.sign(lean - lane) * Math.min(Math.abs(lean - lane), 3) * S.lean, lo, hi);
     }
     this.passW = (this.passW ?? 0) + ((pass !== null ? 1 : 0) - (this.passW ?? 0)) * Math.min(1, dt * (pass !== null ? 3 : 1.2));
     if (pass !== null) this.passLane = pass;
@@ -193,13 +216,13 @@ export class Driver {
     const want = Math.atan2(to.x, -to.z);
     let diff = want - k.yaw;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    k.input.steer = THREE.MathUtils.clamp(diff * 2.4, -1, 1);   // positive = turn right
+    k.input.steer = THREE.MathUtils.clamp(diff * S.gain, -1, 1);   // positive = turn right
     // brake for the sharpest bend coming up within braking distance
     let bend = 0;
     const look = Math.round(4 + Math.max(0, k.speed) / 6);
     for (let j = 1; j <= look; j += 2) bend = Math.max(bend, t.bend[t.idx(k.progress + j)]);
     // (a racer catching up carries more speed through the bends too: rubber banding below)
-    const corner = (82 - 30 * Math.min(1, bend / 0.9)) * (1 + Math.max(0, (this.band ?? 1) - 1) * 0.85) * TUNING.speedClass;   // ~52 units/s for a right angle (100cc)
+    const corner = (82 - 30 * Math.min(1, bend / 0.9)) * (1 + Math.max(0, (this.band ?? 1) - 1) * 0.85) * TUNING.speedClass * this.cornerK;   // ~52 units/s for a right angle (100cc)
     k.input.throttle = k.speed > corner ? (k.speed > corner + 8 ? -0.6 : 0) : 1;
     // drift a sustained bend with room either side; let go as it straightens (the mini-turbo)
     if (this.drifter) {
@@ -207,7 +230,7 @@ export class Driver {
       for (let j = 2; j <= 14; j += 2) long += t.bend[t.idx(k.progress + j)] > 0.22 ? 1 : 0;
       const room = Math.min(t.roomL?.[i] ?? 99, t.roomR?.[i] ?? 99);
       const turn = Math.sign(a.x * b.z - a.z * b.x);
-      if (!k.drifting) k.input.drift = long >= 5 && room > 12 && k.speed > 45 && Math.sign(k.input.steer) === turn;
+      if (!k.drifting) k.input.drift = long >= S.driftLong && room > 12 && k.speed > 45 && Math.sign(k.input.steer) === turn;
       else k.input.drift = long >= 2 && Math.abs(diff) < 0.9;
       if (k.drifting) k.input.throttle = 1;
     }
