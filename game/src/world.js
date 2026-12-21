@@ -17,7 +17,8 @@ export const ZONE_HEADER = {
   'oasis.glb': { sky: 2, fog: [250, 250, 180], fogClip: [10, 800], clip: [600, 1800] },
   'everfrost.glb': { sky: 0, fog: [90, 115, 135], fogClip: [10, 1400], clip: [300, 1800] },
   'nektulos.glb': { sky: 0, fog: [80, 90, 70], fogClip: [10, 500], clip: [200, 750] },
-  'lavastorm.glb': { sky: 1, fog: [255, 50, 10], fogClip: [10, 800], clip: [600, 1400] },
+  // (the list gives Lavastorm the normal sky, blue by day; EverQuest shows it under a red sky at every hour: its red set)
+  'lavastorm.glb': { sky: 5, fog: [255, 50, 10], fogClip: [10, 800], clip: [600, 1400] },
   'fearplane.glb': { sky: 5, fog: [255, 50, 10], fogClip: [10, 1000], clip: [800, 1400] },
   'hateplane.glb': { sky: 0, fog: [128, 128, 128], fogClip: [30, 200], clip: [200, 200] },
   'growthplane.glb': { sky: 0, fog: [0, 50, 100], fogClip: [60, 1200], clip: [300, 1200] },
@@ -40,7 +41,7 @@ export const ZONE_LOOK = {
   'oasis.glb': { ambient: 0.5, gain: 1.4, open: true, hour: 12 },
   'everfrost.glb': { ambient: 0.5, gain: 1.3, open: true, hour: 11 },
   'nektulos.glb': { ambient: 0.58, gain: 1.6, open: true, hour: 23, lockHour: true },
-  'lavastorm.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 16 },
+  'lavastorm.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 16, lockHour: true },   // red at every hour: no night (its night sky went blue)
   'fearplane.glb': { ambient: 0.45, gain: 1.5, open: true, hour: 13, lockHour: true },   // other planes: no day and night of Norrath
   // the Plane of Hate's fog closes at 200 (a kart covers that in 2.5 s): opened so its halls and
   // streets are seen, its own grey darkened with the distance

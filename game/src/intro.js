@@ -1,13 +1,16 @@
 // The race intro, as kart racers do it: a flyover down the course - a drone's runs along the road
 // past each of its sights (Hoshkar on his island, the raid, the monk's train, Phara Dar); a sight the
 // road does not show (Butcherblock's chessboard, the ice giants' fort) gets a run of its own, in
-// towards the place itself. Cut together in course order; then one crane move over the grid, from
-// high in front of the field down past the racers into your chase camera, and the 3-2-1. The camera
-// never holds still.
+// towards the place itself; a flock in the sky (North Karana's griffons) gets a run alongside it.
+// The runs down the road fly high where nothing is overhead, looking a long way down the course.
+// Cut together in course order; then one crane move over the grid, from high in front of the field
+// down past the racers into your chase camera, and the 3-2-1. The camera never holds still.
 import * as THREE from 'three';
 
 const PASS_T = 3.6, PASS_SPEED = 52;                 // seconds per run down the road, units a second
 const BANNER = 8.5;                                  // a drone's height under the start banner (course.js: its lower edge is 13 up)
+const HIGH = 90, HIGH_SIGHT = 55;                    // its height over the road with nothing overhead (the roads are 30-50 wide: at 18, even 30, it showed little of the course); past a sight, lower
+const FLOCK_D = 55;                                  // how far beside a flock the drone flies (level with it: over the trees)
 const GRID_T = 5.5;                                  // the crane move over the grid
 const UP = new THREE.Vector3(0, 1, 0);
 const lift = (v, y) => v.clone().add(new THREE.Vector3(0, y, 0));
@@ -65,33 +68,36 @@ export class Intro {
     const pick = [];                                 // (a track lists its scenes most important first)
     for (const o of [...out].sort((a, b) => (a.F?.rank ?? 99) - (b.F?.rank ?? 99))) {
       if (pick.length >= 5) break;
-      if (o.F && !o.F.follow && !this.seen(o, N)) {
+      if (o.F?.flock) o.flock = true;               // a run alongside it, wherever it is
+      else if (o.F && !o.F.follow && !this.seen(o, N)) {
         o.line = this.approach(o.F);                 // a run of its own
         if (!o.line) continue;                       // (nowhere to see it from: left out)
       }
-      if (pick.every((q) => (o.line || q.line ? !o.F || !q.F || o.F.pos.distanceTo(q.F.pos) > 90 : Math.abs(q.j - o.j) > N * 0.5))) pick.push(o);
+      const own = (x) => x.line || x.flock;
+      if (pick.every((q) => (own(o) || own(q) ? !o.F || !q.F || o.F.pos.distanceTo(q.F.pos) > 90 : Math.abs(q.j - o.j) > N * 0.5))) pick.push(o);
     }
     return pick.sort((a, b) => a.j - b.j);
   }
 
   height(ps) {                                       // its height over the road: a drone's, under any roof
-    const { track, stage } = this, [k0, k1] = ps.k, hs = [];
+    const { track, stage } = this, [k0, k1] = ps.k, hs = [], top = ps.F ? HIGH_SIGHT : HIGH;
     // (and under the start and finish banners, swooping down to them: over them, it looked through the cloth)
     const apart = (i, j) => { const d = Math.abs(track.idx(i) - j); return track.open ? d : Math.min(d, track.n - d); };
     const under = (i) => BANNER + 0.5 * Math.max(0, Math.min(...[track.start, ...(track.open ? [track.finish] : [])].map((j) => apart(i, j))) - 4);
     for (let i = Math.floor(k0); i <= Math.ceil(k1) + 1; i++) {
-      const roof = stage.cast(lift(track.path[track.idx(i)], 2), UP, 40);
-      hs.push(Math.min(roof ? Math.max(4, roof.distance - 4) : 18, under(i)));
+      const roof = stage.cast(lift(track.path[track.idx(i)], 2), UP, HIGH + 10);
+      hs.push(Math.min(roof ? Math.max(4, roof.distance - 4) : top, under(i)));
     }
     const lo = hs.map((_, i) => Math.min(...hs.slice(Math.max(0, i - 4), i + 5)));
-    ps.h = lo.map((_, i) => { const w = lo.slice(Math.max(0, i - 3), i + 4); return Math.min(18, w.reduce((a, b) => a + b, 0) / w.length); });
+    ps.h = lo.map((_, i) => { const w = lo.slice(Math.max(0, i - 3), i + 4); return Math.min(top, w.reduce((a, b) => a + b, 0) / w.length); });
     ps.i0 = Math.floor(k0);
   }
 
   // where a sight's middle is now (moving subjects: where they are)
   spot(F) {
-    const at = F.follow ? F.follow.reduce((acc, f) => acc.add(f.npc.position), new THREE.Vector3()).divideScalar(F.follow.length) : F.pos.clone();
-    at.y += F.lookH || F.height * 0.5;
+    const who = F.follow || F.flock;
+    const at = who ? who.reduce((acc, f) => acc.add(f.npc.position), new THREE.Vector3()).divideScalar(who.length) : F.pos.clone();
+    at.y += F.flock ? 0 : F.lookH || F.height * 0.5;
     return at;
   }
 
@@ -139,11 +145,24 @@ export class Intro {
         const views = pts.filter((p) => this.open(p, at, F.radius || 4)).length, way = pts.slice(1).filter((p, i) => this.open(pts[i], p)).length;
         const climb = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y));
         const score = views + way - climb / 25 - (views < 3 || way < 3 ? 4 : 0);
-        if (score > most) { most = score; best = pts; }
+        if (score > most && this.clearCurve(pts)) { most = score; best = pts; }
       }
       if (best) break;
     }
     return best && new THREE.CatmullRomCurve3(best, false, 'centripetal');
+  }
+
+  // the smooth line through those points, all of it, clear of walls and the ground (between its
+  // points it bends: Everfrost's run to the giants' fort went through the zone wall)
+  clearCurve(pts) {
+    const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal').getPoints(24);
+    return c.every((p, i) => !this.buried(p) && (!i || this.open(c[i - 1], p)));
+  }
+
+  // under the ground: the first surface above it faces up, i.e. a floor seen from below (ceilings face down)
+  buried(pos) {
+    const hit = this.stage.cast(pos.clone().add(new THREE.Vector3(0, -2, 0)), UP, 62);
+    return hit && hit.face.normal.clone().transformDirection(this.stage.zone.collider.matrixWorld).y > 0.2 ? hit : null;
   }
 
   // not through a wall, not under the ground
@@ -151,9 +170,8 @@ export class Intro {
     const { stage } = this, dir = pos.clone().sub(from);
     const wall = stage.cast(from, dir.clone().normalize(), dir.length());
     if (wall) pos.copy(from).addScaledVector(dir.normalize(), Math.max(1, wall.distance - 1.5));
-    // under the ground: the first surface above it faces up, i.e. a floor seen from below (ceilings face down)
-    const hit = stage.cast(pos.clone().add(new THREE.Vector3(0, -2, 0)), UP, 62);
-    if (hit && hit.face.normal.clone().transformDirection(stage.zone.collider.matrixWorld).y > 0.2) pos.y = hit.point.y + 2;
+    const hit = this.buried(pos);
+    if (hit) pos.y = hit.point.y + 2;
     return pos;
   }
 
@@ -169,6 +187,7 @@ export class Intro {
     const u = THREE.MathUtils.clamp((ti - pi * PASS_T) / PASS_T, 0, 1);
     const [k0, k1] = ps.k, k = k0 + (k1 - k0) * u;
     if (ps.line) return this.visit(ps, u, camera, items);
+    if (ps.flock) return this.alongside(ps, u, camera, items);
     const P = this.at(k), T = this.at(k + 1).sub(this.at(k - 1)).setY(0).normalize();
     const side = new THREE.Vector3(-T.z, 0, T.x);
     const hi = k - ps.i0, h0 = ps.h[Math.max(0, Math.floor(hi))] ?? 12, h1 = ps.h[Math.max(0, Math.ceil(hi))] ?? h0;
@@ -180,7 +199,7 @@ export class Intro {
     const room = sg > 0 ? (track.roadWR?.[Math.round(k)] ?? 10) : (track.roadWL?.[Math.round(k)] ?? 10);
     const pos = lift(P, h).addScaledVector(side, sg * Math.min(10, room * 0.6));
     this.keepOut(pos, lift(P, Math.min(h, 4)));
-    const ahead = lift(this.at(k + 16), h * 0.35);
+    const ahead = this.at(k + 10 + h * 0.25);          // (high up: further down the course, looking down onto it, ~30 degrees)
     camera.position.copy(pos);
     camera.lookAt(at ? ahead.lerp(at, 0.3 + 0.45 * THREE.MathUtils.smoothstep(u, 0.1, 0.8)) : ahead);
     camera.fov = 62;
@@ -201,6 +220,21 @@ export class Intro {
     camera.fov = 58;
     camera.updateProjectionMatrix();
     this.lit(camera.position, at);
+    this.gems(items, false);
+  }
+
+  // a run alongside a flock: from ahead of it, beside it and a little below, until it has flown past
+  alongside(ps, u, camera, items) {
+    const at = this.spot(ps.F), L = ps.F.flock[0].life, e = THREE.MathUtils.smootherstep(u, 0, 1);
+    const fwd = new THREE.Vector3(-Math.sin(L.ang), 0, Math.cos(L.ang)).multiplyScalar(Math.sign(L.w) || 1);
+    const side = new THREE.Vector3(-fwd.z, 0, fwd.x).multiplyScalar(-Math.sign(L.w) || 1);   // (outside its turn)
+    const pos = at.clone().addScaledVector(fwd, FLOCK_D * (0.9 - 1.6 * e)).addScaledVector(side, FLOCK_D * 0.75).add(new THREE.Vector3(0, 6 - 6 * e, 0));
+    this.keepOut(pos, at);
+    camera.position.copy(pos);
+    camera.lookAt(at.clone().addScaledVector(fwd, 6));
+    camera.fov = 58;
+    camera.updateProjectionMatrix();
+    this.lit(pos, at);
     this.gems(items, false);
   }
 

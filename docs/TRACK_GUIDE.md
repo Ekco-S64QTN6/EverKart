@@ -164,6 +164,11 @@ python3 tools/export_npcs.py               # every track's inhabitants, named NP
 - **A road taken both ways is one road**, full width, kerbs only at its outer edges, drawn once
   (`shared` / `shared_later` in the exported track); the karts keep right on it. Never two
   separate lanes side by side.
+- **A narrow gate is taken straight.** Where a zone's streets are narrow (the Plane of Hate: no
+  loop 24 wide anywhere), find the gates the loop must pass (a door, an arch, piers) and put each on a
+  straight, entered square; the turns go where the floor is open. A hairpin round a statue or a turn
+  through a doorway is what makes a track feel cramped. To find them: each spot's distance to the
+  nearest wall at kart height, and which open areas still join up at a given width.
 - **No folds, no jogs:** the line's corners are rounded (`min_radius`, default 50 — about the
   widest road's half width) until the road and its walls never fold over on the inside of a
   bend, measured at every scale (1, 2 and 3 points either side): a short sharp kink folds a
@@ -415,6 +420,23 @@ counts, so lap two never repeats lap one frame for frame. Check: `node game/tool
 - EverQuest's own clips for the life of a camp (`CLIPS` in `tools/export_npcs.py`): P02 sit down
   (ends seated; played backwards it is getting up), P05 kneel (looting), D05 dying (ends lying;
   backwards: rezzed), S01 cheer, S03 wave. A monster without D05 keels over.
+- A creature's texture set (`"skins": {"GIA": 3}`, `variants`) brings its own head when the model
+  has one (`GIAHE03`): EverQuest's giant model is the cyclops (set and head 0), the hill giant (1), the
+  forest giant (2), the ice giant (3) and the sand giant (4). Head 0 for every set gave Everfrost's ice
+  giants one eye. A track that names a giant names its set.
+- A creature stands where its bind pose's lowest point is: that is right for most (a bat's, a drake's,
+  a spectre's idle is in the air on purpose; a clip that dips below is raised out of the ground). One
+  whose idle hangs above its bind pose but walks (the Plane of Fear's dracolich, 18 units up) gets
+  `"grounded": true` in `npcs3d`: its feet on the ground as it stands.
+- Someone in the water is placed by the pose they show, measured on the skinned body: a mermaid
+  swimming curls her tail up, and placed by her bind pose she sat on the water, tail and all.
+- Nobody stands where they could not walk from their scene's middle: no step the height of a wall on
+  the way (`onFoot` in `game/src/npcs.js`). An `at` scene with no height takes the first surface from
+  above, which can be a wall's top: give it the ground's height (`"at": [x, y, z]`, as for Everfrost's
+  fort, whose fight was on the battlements).
+- A masked material (render 0x13) whose texture is a DDS with no holes of its own is keyed by colour:
+  its background, the colour of its first pixel where it reaches the edge, is the hole (as palette
+  index 0 is in a paletted texture). Erud's Crossing's boat had solid brown sheets for rigging.
 - Check: `node game/tools/npc_shot.mjs <track> <name> out.png`, `game/tools/npcview.html`.
 
 ### B5. The race intro (built from the track, nothing to set)
@@ -424,8 +446,13 @@ As kart racers do it, two parts, the camera always moving (`game/src/intro.js`):
    flying down the road, a little to the far side of it so it stays in frame, under any roof; a
    sight off the road (a dock, a village, a fort, a temple) gets a run of its own towards it. Each run
    is tried at several places and takes the one that sees its sight best: nothing in front of it,
-   never so near that it fills the frame, never from inside a wall. Sights near each other share
-   a run. A course with few sights gets runs down its open stretches.
+   never so near that it fills the frame, never from inside a wall (the whole smooth line of a run of
+   its own is checked, not just its points: between them it bends, and Everfrost's went through the
+   zone wall). Sights near each other share a run. A course with few sights gets runs down its open
+   stretches. With nothing overhead the runs fly high (90 up, 55 past a sight: the roads are 30–50
+   wide, and at 18 they showed little of the course), looking about 30° down onto the road ahead;
+   under a roof, under it. A `life` flock (`"does": "fly", "flock": true`: one circle, a loose V)
+   with `intro: true` gets a run alongside it, level with it, over the trees.
    The course's name sits in the lower corner (no captions over scenes).
 2. **The crane move** — one continuous move from high in front of the field, down over the
    racers, past yours, into the chase camera exactly (no cut), then the 3-2-1.

@@ -31,7 +31,7 @@ LIFE = {
     "loop": "route", "work": "task", "watch": "", "duel": "", "chase": "with chasers speed", "trade": "with customers",
     "ritual": "with fx", "story": "scene"}
 LIFE_ALL = set("who count height roles props react out reach by".split())
-ROLE = set("who count does place ring react height gap look spread at target prop anvil to per fx instrument alt reach speed sits".split())
+ROLE = set("who count does place ring react height gap look spread at target prop anvil to per fx instrument alt reach speed sits flock".split())
 DOES = set("""idle guard watch cheer shop pace ring stops graze wander sit cook pray craft fletch mourn hammer chop mine dig haul chant
     cast play shoot fish fear swap fly spar chase trade""".split())
 REACT = set("watch cheer wave fist flinch cower snarl flee none".split())

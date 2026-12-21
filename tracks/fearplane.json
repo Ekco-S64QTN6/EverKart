@@ -65,8 +65,9 @@
   },
   {
    "model": "DRU",
-   "count": 2,
-   "height": 20
+   "count": 1,
+   "height": 36,
+   "grounded": true
   }
  ],
  "course": {

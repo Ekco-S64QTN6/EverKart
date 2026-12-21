@@ -558,13 +558,26 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     const hit = cast(collider, new THREE.Vector3(x, from + 25, z), DOWN, from + 25 + 4000);
     return hit ? hit.point.y : null;
   };
-  const near = (c, r, yHint, offRoad = false) => {     // a spot on the ground within r of c, nothing in between
+  // on foot from a to b: no step the height of a wall on the way, up or down (the top of a fort's
+  // wall is not a place to stand: Everfrost's ice giants fought up on the battlements)
+  const onFoot = (a, b) => {
+    const d = b.clone().sub(a).setY(0), n = Math.ceil(d.length() / 2);
+    let y = a.y;
+    for (let k = 1; k <= n; k++) {
+      const q = a.clone().addScaledVector(d, k / n), g = groundAt(q.x, q.z, y - 19);   // (from 6 above)
+      if (g === null || Math.abs(g - y) > 2.5) return false;
+      y = g;
+    }
+    return true;
+  };
+  const near = (c, r, yHint, offRoad = false) => {     // a spot on the ground within r of c, nothing in between, a walk away
     const eye = c.clone().add(new THREE.Vector3(0, 5, 0));
     for (let k = 0; k < 16; k++) {
       const a = rnd() * Math.PI * 2, d = r * Math.sqrt(rnd());
       const x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d;
       const y = groundAt(x, z, (yHint ?? c.y) - 5);       // (from 20 above: a house's next floor is ~23 up)
       if (y === null || Math.abs(y - c.y) >= 25 || (offRoad && onRoadAt(x, z, y)) || wet(x, y, z)) continue;
+      if (!onFoot(c, new THREE.Vector3(x, y, z))) continue;
       const to = new THREE.Vector3(x, y + 5, z).sub(eye), L = to.length();
       if (L > 1 && cast(collider, eye, to.divideScalar(L), L)) continue;
       return new THREE.Vector3(x, y, z);
@@ -1190,8 +1203,16 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
 
   // { kind: 'wade', title, models, count, height, water, depth, swim }: the zone's people of the sea
   // (mermaids) at its surface beside the course, `depth` of them under the water (0.5: waist deep),
-  // watching the race - each turns to the karts going by; `swim` of them move slowly along the shore.
+  // watching the race - each turns to the karts going by; `swim` of them swim: a slow circle out in
+  // the open water, upright, now and then diving out of sight and coming up again (the others wade).
   // `water`: the sea's surface (default: the track's `sea`)
+  // the lowest point of a body in the pose it shows now, from its origin (a clip is not always drawn
+  // from the feet: swimming, a mermaid curls her tail up and sat on the water, tail and all)
+  function lowest(s) {
+    s.mixer.update(0);
+    s.npc.updateMatrixWorld(true);
+    return new THREE.Box3().setFromObject(s.npc, true).min.y - s.npc.position.y;
+  }
   async function placeWaders(v) {
     const looks = (await Promise.all(v.models.map((m) => loadModel(fileOf(m))))).filter(Boolean);
     if (!looks.length) return;
@@ -1224,7 +1245,24 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         }
         if (!at || tooClose(at, H * 0.5) || onRoadAt(at.x, at.z, water, 4)) continue;
         const faceRoad = faceYaw(p.clone().sub(at).setY(0).normalize());
+        // a swimmer: her circle out beyond where she was found, deep water all the way round, off the road
+        const out = at.clone().sub(p).setY(0).normalize(), R = 10 + rnd() * 10;
+        const ring = rnd() < (v.swim ?? 0.3) && at.clone().addScaledVector(out, R + 4);
+        const deep = ring && [...Array(10).keys()].every((j) => {
+          const x = ring.x + Math.cos(j * 0.628) * R, z = ring.z + Math.sin(j * 0.628) * R, bed = groundAt(x, z, water + 20);
+          return bed !== null && bed <= water - H - 0.5 && !onRoadAt(x, z, water, 6);
+        });
+        if (deep) {
+          const m = looks[k % looks.length], s = spawn(m, H * (0.92 + rnd() * 0.16), at, faceRoad, { fixed: true, unarmed: true });
+          const clip = s.swimClip || s.walk;
+          if (clip) { s.idle?.stop(); clip.reset().play(); clip.timeScale = 0.7; clip.time = rnd() * clip.getClip().duration; }
+          s.swimLoop = { c: ring.setY(water - sink - lowest(s)), R, ang: Math.atan2(at.z - ring.z, at.x - ring.x), w: ((3 + rnd() * 2) / R) * (rnd() < 0.5 ? 1 : -1),
+            next: 4 + rnd() * 8, dive: 0, deep: H * 0.95 };
+          first ??= s;
+          break;
+        }
         const s = spawn(looks[k % looks.length], H * (0.92 + rnd() * 0.16), at, faceRoad, { fixed: true, unarmed: true });
+        s.npc.position.y -= lowest(s);                     // `depth` of her under, as she stands
         s.watch = { home: faceRoad };
         if (s.swimClip) s.walk = s.swimClip;               // a mermaid swims upright (L09; her L01 lies flat)
         if (rnd() < (v.swim ?? 0.3) && s.walk) {   // wading along the shore, slowly, and back
@@ -1573,7 +1611,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       s.posed = s.tier === 0 || (s.tier === 1 && (frameNo + s.npc.id) % 2 === 0);
       if (s.posed) { s.mixer.update(s.lag); s.lag = 0; if (s.head) aimHead(s); }
       s.acc = (s.acc || 0) + DT;
-      const mover = s.swim || s.ship || s.circle || s.train || s.patrol || s.roam || s.hover || s.go || s.life?.move;
+      const mover = s.swim || s.swimLoop || s.ship || s.circle || s.train || s.patrol || s.roam || s.hover || s.go || s.life?.move;
       if (s.acc < (s.tier === 2 ? 0.5 : s.tier === 1 && !mover ? 0.1 : 0)) continue;
       dt = s.acc;
       s.acc = 0;
@@ -1595,6 +1633,16 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       if (s.hover) {                                          // a flyer bobs where it floats
         s.bob += dt * 1.7;
         s.npc.position.y = s.gy + s.hover + Math.sin(s.bob) * s.hover * 0.18;
+      }
+      if (s.swimLoop) {                                       // a mermaid swimming her circle, diving now and then
+        const W = s.swimLoop;
+        W.ang += W.w * dt;
+        if ((W.next -= dt) <= 0 && !W.dive) W.dive = 3.5 + rnd() * 2;     // under for a few seconds, then up again
+        let down = 0;
+        if (W.dive) { W.dive = Math.max(0, W.dive - dt); const u = W.dive; down = Math.min(1, Math.min(u, 4 - u) / 0.8); if (!W.dive) W.next = 6 + rnd() * 10; }
+        s.npc.position.set(W.c.x + Math.cos(W.ang) * W.R, W.c.y - THREE.MathUtils.smoothstep(down, 0, 1) * W.deep, W.c.z + Math.sin(W.ang) * W.R);
+        s.npc.rotation.y = faceYaw(new THREE.Vector3(-Math.sin(W.ang), 0, Math.cos(W.ang)).multiplyScalar(Math.sign(W.w)));
+        continue;
       }
       if (s.watch) {                                          // a wader: turns to the nearest kart going by
         let near = null, nd = 90 * 90;

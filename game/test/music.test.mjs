@@ -71,11 +71,9 @@ test('the menus have their own music', async () => {
   assert.equal(sfx.log.at(-1)[1], 'menu_music01.ogg');
 });
 
-test('the last lap is quicker, and the next race is not', async () => {
+test('the last lap plays the song as it is', async () => {
   const sfx = fakeSfx(['a.ogg']), m = new Music(sfx);
   await m.play('kael', 'a.ogg', 'eq');
-  m.hurry(true);
-  assert.ok(m.playing.src.playbackRate.value > 1);
-  m.hurry(false);
+  assert.equal(m.hurry, undefined);
   assert.equal(m.playing.src.playbackRate.value, 1);
 });

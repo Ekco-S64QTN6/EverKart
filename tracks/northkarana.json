@@ -126,7 +126,8 @@
   }
  ],
  "skins": {
-  "QCM": 1
+  "QCM": 1,
+  "GIA": 1
  },
  "vignettes": [
   {
@@ -403,6 +404,36 @@
      "speed": [
       18,
       26
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "loop",
+   "title": "A flock of griffons",
+   "along": 0.62,
+   "intro": true,
+   "rank": 3,
+   "roles": [
+    {
+     "who": [
+      "GRI"
+     ],
+     "height": 9,
+     "count": 5,
+     "does": "fly",
+     "flock": true,
+     "alt": [
+      58,
+      66
+     ],
+     "reach": [
+      75,
+      85
+     ],
+     "speed": [
+      20,
+      22
      ]
     }
    ]

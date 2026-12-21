@@ -30,6 +30,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # EQ material render modes (low bits) -> how we draw them
 MASKED = {0x13, 0x14, 0x17}                 # palette index 0 is a hole (leaves, railings)
+KEYED = 0x13                                # ... and in a texture stored without a palette or holes
+KEY_TOLERANCE = 6                           # (DDS), the colour of its first pixel is (a ship's rigging),
+KEY_MIN = 0.05                              # where it reaches the edge, if that is this much of it
+
+
+def masking(mode):
+    """How a material's texture is encoded: False (opaque), True (masked), "key" (masked, by colour)."""
+    return "key" if mode == KEYED else mode in MASKED
 TRANSLUCENT = {0x05, 0x09, 0x0A, 0x0B}      # water, ice, glass, fire glow
 
 
@@ -76,12 +84,26 @@ def bleed(rgba, passes=8):
 
 
 def encode(im, masked):
-    """Masked materials: PNG with palette index 0 as a hole. Everything else: JPEG."""
+    """Masked materials: PNG with palette index 0 as a hole. Everything else: JPEG.
+
+    A colour-keyed material (masked = "key") whose texture is a DDS with no holes of its own: its
+    background is the hole, as palette index 0 would be: the pixels within KEY_TOLERANCE of its first
+    pixel's colour (the compression moves the colour a little) that reach the picture's edge, if they
+    are KEY_MIN of it or more. (The same colour inside a picture - a dragon's hide, a bone pile - is
+    not a hole.) Without it, Erud's Crossing's boat had solid brown sheets for rigging."""
     buf = io.BytesIO()
     if masked:
         rgba = np.asarray(im.convert("RGBA")).copy()
         if im.mode == "P":
             rgba[..., 3] = np.where(np.asarray(im) == 0, 0, 255)
+        elif masked == "key" and (rgba[..., 3] >= 128).all():
+            from scipy import ndimage
+            rgb = rgba[..., :3].astype(np.int16)
+            lab, _ = ndimage.label(np.abs(rgb - rgb[0, 0]).max(-1) <= KEY_TOLERANCE)
+            edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+            hole = np.isin(lab, edge[edge > 0])
+            if hole.mean() >= KEY_MIN:
+                rgba[..., 3] = np.where(hole, 0, 255)
         rgba = bleed(rgba)
         Image.fromarray(rgba, "RGBA").save(buf, "PNG")
         return buf.getvalue(), "image/png"
@@ -465,11 +487,11 @@ def main(zone, plan_only=False):
         tri = T[sel][:, [0, 2, 1]]                    # flip EQ winding
         used, inv = np.unique(tri.ravel(), return_inverse=True)
         m = {"name": mat["name"], "pbrMetallicRoughness": {
-            "baseColorTexture": {"index": g.texture(mat["texture"], textures[mat["texture"]], mode in MASKED)},
+            "baseColorTexture": {"index": g.texture(mat["texture"], textures[mat["texture"]], masking(mode))},
             "metallicFactor": 0.0, "roughnessFactor": 1.0}, "extras": {"eqRender": mat["render"]}}
         frames = [f for f in (mat.get("frames") or []) if f in textures]
         if len(frames) > 1:                            # animated: fire, lava, water (the game cycles them)
-            m["extras"]["eqFrames"] = [g.texture(f, textures[f], mode in MASKED) for f in frames]
+            m["extras"]["eqFrames"] = [g.texture(f, textures[f], masking(mode)) for f in frames]
             m["extras"]["eqSleep"] = mat.get("sleep") or 150
         if mode in MASKED:
             m.update(alphaMode="MASK", alphaCutoff=0.5, doubleSided=True)

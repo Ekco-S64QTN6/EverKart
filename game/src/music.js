@@ -2,11 +2,9 @@
 // made one of the track's, else EverQuest's own tune for the zone, as it was scored (General MIDI, built
 // from the player's files by tools/export_music.py) - or EverQuest's own everywhere: the player chooses.
 // The menus have their own: his Kelethin remix. One tune at a time, looped (a remix from where its loop
-// starts, after its intro), through the sound effects' audio context (so it pauses with them), and
-// quickened on the last lap.
+// starts, after its intro), through the sound effects' audio context (so it pauses with them). The last
+// lap leaves it alone (it was once quickened, a tape run faster: it changed the song, and was unwanted).
 import { SONGS, remixOf } from './soundtrack/index.js';
-
-const HURRY = 1.07;              // the last lap's pace (and pitch: a tape run faster, as racers do it)
 
 // what to try for a track, the player's choice first: { what, url, start, end } ('neobitz' or 'eq')
 export function musicFiles(track, tune, style) {
@@ -60,7 +58,6 @@ export class Music {
     this.level = v;
     if (this.playing) this.playing.gain.gain.setTargetAtTime(v, this.sfx.ctx.currentTime, 0.05);
   }
-  hurry(on) { if (this.playing) this.playing.src.playbackRate.setTargetAtTime(on ? HURRY : 1, this.sfx.ctx.currentTime, 0.25); }
 
   halt(fade) {
     const p = this.playing;

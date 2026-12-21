@@ -208,7 +208,7 @@ class Race {
       else if (e.what === 'spin') v.seat.rumble(0.8, 300);
       else if (e.what === 'turbo') v.seat.rumble(0.35, 150);
       else if (e.what === 'bump') { sfx.play('bump', { vol: Math.min(1, e.hard / 30) }); v.seat.rumble(Math.min(0.6, e.hard / 60), 120); }
-      else if (e.what === 'lap' && e.lap === this.spec.laps - 1) { v.note = { text: 'Final lap', until: t + 2.2 }; this.env.music.hurry(true); }
+      else if (e.what === 'lap' && e.lap === this.spec.laps - 1) { v.note = { text: 'Final lap', until: t + 2.2 }; }
       else if (e.what === 'lap' && e.lap > 0 && e.lap < this.spec.laps) v.note = { text: fmt(e.time), until: t + 2.2 };
     }
     // the countdown: a click on 3, 2, 1 and the GO chime
@@ -307,7 +307,6 @@ class Race {
     for (const r of this.rolling) r.stop(0.1);
     this.items.dispose();
     this.env.sfx.silence();
-    this.env.music.hurry(false);
     for (const k of this.sim.karts) { this.stage.scene.remove(k.mesh); free(k.mesh); }
     for (const v of this.views) v.dispose();
     this.title.hidden = this.lines.hidden = true;

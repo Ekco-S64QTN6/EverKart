@@ -76,6 +76,7 @@ export async function placeLife(ctx, list) {
   const { scene, track, data, spawn, loadModel, loadHeroes, heightOf, fileOf, scenePlace, near, groundAt, wet, onRoadAt, awayFrom,
     setAct, turnTo, faceYaw, spells, sight, clearRun, placed } = ctx;
   const groups = [];                             // duels, chases, trades, rituals: one controller each
+  const flocks = new Map();                      // a role's flock (fly, flock: true): one circle for all of it
   const sparks = makeSparks(scene);
   // nobody standing within d of q
   const crowded = (q, d) => placed.some((s) => s.npc.position.distanceToSquared(q) < d * d);
@@ -200,7 +201,8 @@ export async function placeLife(ctx, list) {
     const top = Math.max(...members.map((s) => s.height));
     const up = members.every((s) => s.life.move) ? members.reduce((a, s) => a + s.life.alt, 0) / members.length : 0;   // (flyers: where they fly)
     sight({ pos: c.clone().setY(c.y + up), height: Math.max(top, 6), radius: v.radius ?? 10, title: v.title, rank: v.rank ?? 40 + index,
-      flying: members.every((s) => s.life.move) ? () => members.map((s) => s.npc.position) : null }, !!v.intro);
+      flying: members.every((s) => s.life.move) ? () => members.map((s) => s.npc.position) : null,
+      flock: members.every((s) => s.life.move && s.life.role.flock) ? members : null }, !!v.intro);
   }
 
   // the kinds' default roles (an entry can give its own `roles` instead)
@@ -238,12 +240,22 @@ export async function placeLife(ctx, list) {
     }
     if (L.does === 'fly') {                     // circling high over the place
       L.move = true;
-      L.alt = span(L.role.alt, 60);
-      L.R = span(L.role.reach, 50);
-      L.ang = R() * Math.PI * 2;
-      L.w = (span(L.role.speed, 14) / L.R) * (R() < 0.5 ? 1 : -1);
+      if (L.role.flock) {                       // a flock: one circle, one turning speed (it holds its shape), a loose V behind the leader
+        if (!flocks.has(L.role)) flocks.set(L.role, { alt: span(L.role.alt, 60), R: span(L.role.reach, 50), ang: R() * Math.PI * 2, dir: R() < 0.5 ? 1 : -1, speed: span(L.role.speed, 14), n: 0 });
+        const f = flocks.get(L.role), k = f.n++, row = Math.ceil(k / 2), sd = k % 2 ? 1 : -1;
+        L.alt = f.alt + (k ? row * (sd > 0 ? 2.5 : -1.5) + (R() - 0.5) * 2 : 0);
+        L.R = f.R + sd * row * 6 * (k ? 1 : 0);
+        L.ang = f.ang - f.dir * row * (9 / f.R);
+        L.w = (f.speed / f.R) * f.dir;
+        L.flap = 0.9 + R() * 0.25;              // (their wingbeats out of step)
+      } else {
+        L.alt = span(L.role.alt, 60);
+        L.R = span(L.role.reach, 50);
+        L.ang = R() * Math.PI * 2;
+        L.w = (span(L.role.speed, 14) / L.R) * (R() < 0.5 ? 1 : -1);
+      }
       const clip = s.clip(L.role.clip ?? 'L01') || s.walk;
-      if (clip) setAct(s, clip, { fade: 0, speed: 0.8 });
+      if (clip) { setAct(s, clip, { fade: 0, speed: 0.8 * (L.flap ?? 1) }); if (L.flap) clip.time = R() * clip.getClip().duration; }
     }
   }
   function plan(s) {

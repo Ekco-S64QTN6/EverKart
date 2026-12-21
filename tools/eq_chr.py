@@ -322,7 +322,12 @@ class Characters:
         joints = []
 
         body = f"{name}01_DMSPRITEDEF" if self.armor in ROBES else f"{name}_DMSPRITEDEF"     # (a robe is its own body)
-        mesh_names = {body, f"{name}HE00_DMSPRITEDEF",
+        # an NPC's texture set brings its own head when the model has one: the giants' set 3 is the ice
+        # giant, head 3 (head 0 is the cyclops's: Everfrost's ice giants had one eye)
+        if not hasattr(self, "_mesh_names"):
+            self._mesh_names = {m["name"] for m in self.wld.meshes(skinned=True)}
+        head = f"{name}HE{self.variant or 0:02d}_DMSPRITEDEF"
+        mesh_names = {body, head if head in self._mesh_names else f"{name}HE00_DMSPRITEDEF",
                       f"{name}EYE_L_DMSPRITEDEF", f"{name}EYE_R_DMSPRITEDEF"}
         verts, uvs, tris, tri_tex, base = [], [], [], [], 0
         self.last_materials = []          # per triangle: (texture name or None, render mode)

@@ -22,7 +22,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from eqfiles import PUBLIC, eq, need  # noqa: E402
 from eq_chr import Characters, _quat_matrix  # noqa: E402
-from export_gltf import MASKED, Gltf  # noqa: E402
+from export_gltf import MASKED, Gltf, masking  # noqa: E402
 from s3d import open_image, read_archive  # noqa: E402
 from wld import Wld  # noqa: E402
 
@@ -59,7 +59,7 @@ def export(zone, model, chars):
         im = open_image(data)
         tri = tris[sel][:, [0, 2, 1]]
         used, inv = np.unique(tri.ravel(), return_inverse=True)
-        mat = {"name": tex, "pbrMetallicRoughness": {"baseColorTexture": {"index": g.texture(tex, im, mode in MASKED)},
+        mat = {"name": tex, "pbrMetallicRoughness": {"baseColorTexture": {"index": g.texture(tex, im, masking(mode))},
                                                      "metallicFactor": 0.0, "roughnessFactor": 1.0},
                "doubleSided": True}
         if mode in MASKED:
@@ -160,9 +160,19 @@ def sunk(tracks, parents, joints, local, floor):
     return out
 
 
-def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=None):
-    """game/public/npcs/<zone>_<model>.glb: skinned mesh + idle/walk clips."""
+def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=None, grounded=False):
+    """game/public/npcs/<zone>_<model>.glb: skinned mesh + idle/walk clips. grounded: its feet on the
+    ground as it stands, not as it is bound (a track's `"grounded": true`)."""
     chars.anim_source = None
+    # how low its feet are as it stands (its own idle's first frame), for a creature that walks but
+    # whose idle hangs above where it is bound: the Plane of Fear's dracolich floated 18 units up.
+    # (Not for all: a bat's, a drake's, a spectre's idle is in the air on purpose; and one whose idle
+    # dips below its bind pose is raised out of the ground clip by clip, below.)
+    stand = None
+    if grounded and "P01" in set(chars.anims_of(model)):
+        frame, chars.frame = chars.frame, 0
+        stand = float(chars.model(model, "P01", guard=False)[0][:, 2].min())
+        chars.frame = frame
     verts, uv, tris, _ = chars.model(model, None, guard=False)   # rest pose, every face (skinned: see keep_faces)
     joints = chars.last_joints
     sk = chars.last_skeleton
@@ -225,8 +235,11 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
     ibm = np.stack([np.linalg.inv(w).T.reshape(-1) for w in world]).astype(np.float32)   # column-major
 
     g = Gltf()
-    # root: EQ model axes -> game axes (faces -z, y up), feet on y = 0
-    lift = -verts[:, 2].min()
+    # root: EQ model axes -> game axes (faces -z, y up), feet on y = 0 as it stands
+    bound = float(verts[:, 2].min())
+    lift = -(bound if stand is None else stand)
+    if stand is not None:
+        print(f"    {model}: feet on the ground as it stands ({stand - bound:+.1f} from its bind pose)")
     root_m = np.array([[0, -1, 0, 0], [0, 0, 1, lift], [-1, 0, 0, 0], [0, 0, 0, 1]], float)
     g.j["nodes"].append({"name": model, "matrix": root_m.T.reshape(-1).tolist(), "children": [],
                          "extras": {"height": float(verts[:, 2].max() - verts[:, 2].min())}})
@@ -266,7 +279,7 @@ def export_skinned(zone, model, chars, global_chars=None, donor=None, out_name=N
         tri = t[sel]
         used, inv = np.unique(tri.ravel(), return_inverse=True)
         mat = {"name": tex, "doubleSided": True, "pbrMetallicRoughness": {
-            "baseColorTexture": {"index": g.texture(tex, im, mode in MASKED)}, "metallicFactor": 0.0, "roughnessFactor": 1.0}}
+            "baseColorTexture": {"index": g.texture(tex, im, masking(mode))}, "metallicFactor": 0.0, "roughnessFactor": 1.0}}
         if mode in MASKED:
             mat.update(alphaMode="MASK", alphaCutoff=0.5)
         g.j["materials"].append(mat)
@@ -332,7 +345,7 @@ ITEMS = sorted({i for hand in ("one", "two") for kind in WARDROBE[hand].values()
 def export_items(names=ITEMS):
     """game/public/items/<IT>.glb: each item mesh in its own (EQ) space, as EverQuest attaches
     it to a character's R_POINT / L_POINT / SHIELD_POINT bone."""
-    from export_gltf import Gltf, MASKED, TRANSLUCENT
+    from export_gltf import Gltf, MASKED, TRANSLUCENT, masking
     files = read_archive(need("gequip.s3d"))
     wld = Wld(files["gequip.wld"])
     meshes = {m["name"].replace("_DMSPRITEDEF", ""): m for m in wld.meshes()}
@@ -355,7 +368,7 @@ def export_items(names=ITEMS):
             tri = m["tris"][m["tri_material"] == mi][:, [0, 2, 1]]
             used, inv = np.unique(tri.ravel(), return_inverse=True)
             mm = {"name": mat["name"], "doubleSided": True, "pbrMetallicRoughness": {
-                "baseColorTexture": {"index": g.texture(mat["texture"], open_image(files[mat["texture"]]), mode in MASKED)},
+                "baseColorTexture": {"index": g.texture(mat["texture"], open_image(files[mat["texture"]]), masking(mode))},
                 "metallicFactor": 0.0, "roughnessFactor": 1.0}}
             if mode in MASKED:
                 mm.update(alphaMode="MASK", alphaCutoff=0.5)
@@ -424,11 +437,11 @@ def export_props(props):
                 tri = m["tris"][m["tri_material"] == mi][:, [0, 2, 1]]
                 used, inv = np.unique(tri.ravel(), return_inverse=True)
                 mm = {"name": mat["name"], "doubleSided": True, "pbrMetallicRoughness": {
-                    "baseColorTexture": {"index": g.texture(mat["texture"], textures[mat["texture"]], mode in MASKED)},
+                    "baseColorTexture": {"index": g.texture(mat["texture"], textures[mat["texture"]], masking(mode))},
                     "metallicFactor": 0.0, "roughnessFactor": 1.0}, "extras": {"eqRender": mat["render"]}}
                 frames = [f for f in (mat.get("frames") or []) if f in textures]
                 if len(frames) > 1:
-                    mm["extras"]["eqFrames"] = [g.texture(f, textures[f], mode in MASKED) for f in frames]
+                    mm["extras"]["eqFrames"] = [g.texture(f, textures[f], masking(mode)) for f in frames]
                     mm["extras"]["eqSleep"] = mat.get("sleep") or 150
                 if mode in MASKED:
                     mm.update(alphaMode="MASK", alphaCutoff=0.5)
@@ -480,7 +493,7 @@ def home_of(model, zone):
 
 
 def creatures_of(cfg):
-    """The creatures a track's scenes use: [(file, model, where its model is, texture set)]."""
+    """The creatures a track's scenes use: [(file, model, where its model is, texture set, grounded)]."""
     zone = cfg["zone"]
     models = [n["model"] for n in cfg.get("npcs3d", [])] + [s["model"] for s in cfg.get("scenes", [])]
     for v in cfg.get("life", []):
@@ -501,7 +514,8 @@ def creatures_of(cfg):
     # the skin its creatures wear here (`"skins": {"GOB": 2}`: Everfrost's goblins are the blue ones)
     skins = cfg.get("skins", {})
     out += [(f"{zone}_{m}", m, skins.get(m)) for m in dict.fromkeys(m.split(".")[0] for m in models)]
-    return [(file, m, away.get(m, zone), v) for file, m, v in dict.fromkeys(out)]
+    grounded = {spec["model"] for spec in cfg.get("npcs3d", []) if spec.get("grounded")}
+    return [(file, m, away.get(m, zone), v, m in grounded) for file, m, v in dict.fromkeys(out)]
 
 
 def make(job):
@@ -517,10 +531,10 @@ def make(job):
                 export_skinned("pc", model, people, donor=ANIM_FROM[model], out_name=file)
                 people.armor = None
             else:
-                zone, variant = rest
+                zone, variant, grounded = rest
                 chars = characters(home_of(model, zone))
                 chars.variant = variant
-                export_skinned(zone, model, chars, people, out_name=file)
+                export_skinned(zone, model, chars, people, out_name=file, grounded=grounded)
                 chars.variant = None
         return said.getvalue(), None
     except (Exception, SystemExit) as e:

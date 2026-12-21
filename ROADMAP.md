@@ -211,6 +211,42 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   `_chr.s3d`), each checked on the racer sheet.
 
 ### P3 — Every track to the bar (the VP recipe: docs/TRACK_GUIDE.md)
+- [ ] **Play-test 2026-12-20 (after 0.3.0)** (user):
+  - [x] Everfrost: the ice giants have cyclops heads → a creature's texture set now brings its own
+    head (head 0 of EverQuest's giant model is the cyclops's; set 3 is the ice giant). North Karana's
+    hill giant was a cyclops too: now set 1.
+  - [x] Everfrost: a flyover run goes through the zone wall, and shows an ice giant fighting a player
+    high up on the wall → the run's whole curve is checked against walls and the ground; the fort's
+    fight has the courtyard's height, and nobody is placed where they could not walk from their
+    scene's middle (no wall tops, for every scene).
+  - [x] Plane of Fear: the dracolich floats above the ground instead of walking on it; there should be
+    one, and bigger → its bind pose is centred on its middle and it hung 18 units up: `"grounded":
+    true` puts its feet on the ground as it stands; one, at height 36 (it was two at 20, against a
+    42-unit bind height: half size).
+  - [x] Plane of Hate: a bad experience: too many tight turns, too narrow in places → a new line
+    round the great hall: the hairpin round the statue at the north end is gone (tightest turn
+    radius 35, was 17; three turns under 60, was six), the road is up to 50 wide (was 40), corners
+    rounded to the default radius. The zone's streets allow no wider loop anywhere (none 24 wide all
+    the way round): its three gates (the west archway, the south-east doorway, the south gate, each
+    about 20 wide) are each now entered straight, never in a turn. 1,037 a lap, 6 laps (as long a race
+    as Unrest's). The user drives it again.
+  - [x] Lavastorm: the sky is blue at times; it must always be red, as in EverQuest → EverQuest's red
+    sky set, the hour held in the afternoon (at night it still went blue).
+  - [x] Erud's Crossing: a big brown triangle stuck in the boat → the rigging: a colour-keyed texture
+    stored without holes; its background is now keyed out (the exporter, for every model and zone:
+    also fish fins, bears' teeth, a treant's branches, ladder rungs).
+  - [x] Erud's Crossing: some of the mermaids should move → about half swim slow circles out in the
+    water, upright, diving now and then; every mermaid placed chest-deep by the pose she shows (they
+    sat on the water). (The leaping fish and the shark are the standard: clean, natural, something
+    that could happen in that zone.)
+  - [ ] Life beside the track, better but still placeholder-like in places: stiff people, people
+    standing too close to each other; walking, trains and standing groups need review. (The group
+    pulling a creature and fighting it looks good.)
+- [x] **Race intros, every track** (user, 2026-12-20): flyover runs higher up, showing more of the
+  course ahead; a run past a flock of the flying griffins (North Karana / East Commonlands) would be a
+  nice touch → runs 90 up with nothing overhead (55 past a sight), looking down onto the road ahead,
+  under roofs as before; North Karana has a flock of five griffons in a loose V, and the intro flies
+  alongside it. The user looks again.
 - [ ] **Play-test 2026-11-23** (user): never narrower than ~two karts anywhere (Everfrost,
   Nektulos, Oasis named); item boxes sitting under the road or floating above it; Everfrost's
   grid putting racers off the road; skies wrong in some zones; random rain and EverQuest's other
@@ -409,6 +445,33 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   - [ ] The user drives it: width, flow, the sea life, the dusk light.
 
 ### P4 — Racing feel
+- [ ] **Racers that drive differently** (user, 2026-12-20, after the 0.3.0 play-test list): choosing a
+  racer is cosmetic today, and the computer racers drive alike and bunch up. Wanted, built on what is
+  there (no Nintendo content: EverQuest's races, karts and spells only):
+  - four driving archetypes: balanced; heavy (top speed, weight; slow to accelerate and recover, heavy
+    steering); quick (acceleration and recovery; less grip, less top speed); light (steering, grip, tight
+    corners, drift control; lowest top speed and weight). Starting multipliers (to be tuned by tests):
+    top speed 1.00 / 1.06 / 0.97 / 0.92, acceleration 1.00 / 0.88 / 1.18 / 1.10, steering 1.00 / 0.92 /
+    0.96 / 1.14, grip 1.00 / 0.95 / 0.88 / 1.18, weight 1.00 / 1.30 / 0.92 / 0.78;
+  - every one of the 49 racers mapped deliberately (male and female of a race the same; armor changes
+    nothing; NPC racers too), in one place, the same on every machine (online: from the racer's code);
+  - a profile per kart (not the shared tuning), composed with the engine class, the computer's skill and
+    the rubber band without any of them overwriting it; the same for players and computer racers;
+  - weight in collisions (mass-weighted pushes, stable, no invulnerability);
+  - computer personalities (aggressive, defensive, technical, power, opportunist, drifter, careful,
+    tactical): their own lines, braking, passing, drifting, defending, seeded; no synchronized blob;
+    archetype and personality working together;
+  - signature spells: each racer's own preferences and timing in the computer's spell decisions,
+    without breaking the position-based balance or the player's spells;
+  - the racer select screen shows the archetype and bars for speed, acceleration, handling and weight
+    (armor does not change them; keyboard and controller still work);
+  - every mode: single races, the campaign, split screen 2–4, online, computer-only;
+  - tests: physics (acceleration, top speed, steering, grip, collisions, profile kept after hits and
+    restarts, every engine class), roster, AI (distinct behavior, no blob, passing, finishing, rubber
+    band not erasing differences, spell preferences); drive_check / session_check / online_check on tight
+    and fast tracks.
+- [x] **The music on the last lap** (user, 2026-12-20): the effect on the music when "Final lap"
+  appears is unwanted → it was the song sped up 7% (and so pitched up): removed.
 - [x] **Play-test 2026-11-24** (user), fixed at the source, waiting for the next drive:
   - *Controller like other kart racers:* the layout is the classic kart racer's (A drive, B brake,
     RB / RT drift, LB / LT / Y spell, Back rescue, Start pause); X brake was a duplicate of B and
@@ -547,6 +610,23 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
 ---
 
 ## 5. Feedback log (what the user said, and what was done)
+
+### 2026-12-20 — play-test of 0.3.0
+- The release is to be on GitHub → v0.3.0 published (the Setup and its fingerprint).
+- Everfrost: cyclops heads on the ice giants; a flyover run through the zone wall, an ice giant fighting
+  a player high on the wall → P3.
+- Plane of Fear: the dracolich floats, should be one and bigger → P3.
+- Plane of Hate: too many tight turns, too narrow in places → P3.
+- The music does something odd when "Final lap" appears; the user does not like it → P4.
+- Race intros: higher views that preview the course; a run past a flock of griffins → P3.
+- Lavastorm's sky must always be red → P3.
+- Life beside the track: better, still stiff in places, people too close together; walking, trains and
+  standing groups to review; the group pull-and-fight is good → P3.
+- Erud's Crossing: a brown triangle in the boat; some mermaids should move; the leaping fish and the
+  shark are the standard to aim for → P3.
+- After those: racers that drive differently (four archetypes, the whole roster mapped, weight in
+  collisions, computer personalities, signature spells, stats on the racer select screen, every mode,
+  with tests) → P4, "Racers that drive differently".
 
 ### 2026-12-20 — the Setup, updates, the music, the Online screen, the trailer
 - Do players have to install anything, or just download the new build and run it? → answered: one Setup
