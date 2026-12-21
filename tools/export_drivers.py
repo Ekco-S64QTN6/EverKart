@@ -10,7 +10,8 @@ kart with its legs inside, upright, its face the right way up and looking ahead.
 Models: global_chr.s3d (iksar: global4_chr.s3d). Classic races share animation sets the
 way EverQuest does: large races use the ogre female's, short races the dwarves', the
 rest the wood elves'. Armor = the body texture material number (0 cloth, 1 leather,
-2 chain, 3 plate, 4 monk) where the race has it.
+2 chain, 3 plate, 4 monk) where the race has it, and 10-15 a caster's robes ("Caster 1-6") for the
+races EverQuest gave a robe body (human, erudite, high elf, dark elf, gnome, iksar).
 
 Writes game/public/drivers/<CODE>_<armor>.glb, game/public/drivers/index.json, game/public/kart/*.jpg
 """
@@ -41,7 +42,10 @@ ANIM_FROM = {  # EQ's animation sharing
     "OGM": "OGF", "OGF": None, "TRM": "OGF", "TRF": "OGF",
     "IKM": None, "IKF": "IKM",
 }
-ARMOR_NAMES = {0: "Cloth", 1: "Leather", 2: "Chain", 3: "Plate", 4: "Monk"}
+ARMOR_NAMES = {0: "Cloth", 1: "Leather", 2: "Chain", 3: "Plate", 4: "Monk",
+               **{10 + k: f"Caster {k + 1}" for k in range(6)}}
+# a caster's robes (eq_chr.ROBES): the six patterned ones - robe 16 (clk10) is plain white, left out
+CASTER_ROBES = range(10, 16)
 
 
 # NPC models as racers: (code, name, archive, height in EQ units), seated from their own stance.
@@ -69,7 +73,14 @@ def export_one(ch, code, out_file):
 def armors_of(chars, code):
     mats = {int(m.group(1)) for n in chars.files
             for m in [re.match(code.lower() + r"(?:ch|lg)(\d\d)\d\d\.bmp$", n)] if m}
-    return sorted(a for a in mats if a in ARMOR_NAMES) or [0]
+    found = sorted(a for a in mats if a in ARMOR_NAMES) or [0]
+    # the robes: a race with a robe body of its own (<race>01), in each robe whose cloth is there (the
+    # classic clk<nn> textures: global_chr.s3d has all seven, global4_chr.s3d the iksar's one)
+    if not hasattr(chars, "_bodies"):
+        chars._bodies = {m["name"] for m in chars.wld.meshes(skinned=True)}
+    if f"{code}01_DMSPRITEDEF" in chars._bodies:
+        found += [a for a in CASTER_ROBES if f"clk{a - 6:02d}01.bmp" in chars.files]
+    return found
 
 
 def main():

@@ -1,5 +1,10 @@
 # What's new in EverKart
 
+## 0.3.2 — 2026-12-20
+
+**Caster robes.** Humans, Erudites, High Elves, Dark Elves and Gnomes, male and female, can race in six
+of EverQuest's classic caster robes (Caster 1 to 6 at racer select, beside the armors); Iksar in theirs.
+
 ## 0.3.1 — 2026-12-20
 
 **Racers that drive differently.** Every racer now has a kart of their own kind, shown on the racer

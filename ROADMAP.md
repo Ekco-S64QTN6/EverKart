@@ -445,14 +445,15 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   - [ ] The user drives it: width, flow, the sea life, the dusk light.
 
 ### P4 — Racing feel
-- [ ] **Caster robes** (user, 2026-12-20): every playable race that can wear robes, male and female,
+- [x] **Caster robes** (user, 2026-12-20): every playable race that can wear robes, male and female,
   gets "Caster" armors at racer select (Caster 1, 2, 3 ...), the patterned robes only (not the
-  plain-coloured ones), as Humans have Monk. Found: EverQuest's robes (sets 10–16) exist only for its
-  Luclin-era models (`global<race>_chr.s3d`: Human, Erudite, High Elf, Dark Elf, Gnome, Iksar, both
-  sexes; some only in the full install, not yet in `Everquest/`); the racers are the classic models
-  (`global_chr.s3d`), which have no robes, and the exporter does not read the Luclin models yet (a
-  Human came out as 60 triangles). Needs: reading the Luclin models (their meshes, skeleton and robe
-  parts) and seating them as racers, then the robes chosen by pattern.
+  plain-coloured ones), as Humans have Monk; classic models only, never Luclin's → done in 0.3.2:
+  EverQuest's classic robes are a robe body of the race's own (`<race>01`, in `global_chr.s3d`; the
+  iksar's in `global4_chr.s3d`) in one of seven cloths (`clk04`–`clk10`, robes 10–16). Caster 1–6 are
+  robes 10–15 (16 is plain white) for Human, Erudite, High Elf, Dark Elf and Gnome, both sexes; Iksar
+  have one robe (Caster 1). Seated in a kart, a racer's robe is cut at the waist (its skirt lay flat
+  across the kart and out past the front); all 62 checked from the front, side, three-quarter and
+  close up. (A first look wrongly searched only the race-named textures and the Luclin archives.)
 - [x] **Racers that drive differently** → done in 0.3.1 (`game/src/racers.js`, the archetypes at the
   numbers below; `kart.profile` multiplied in by the kart, never into TUNING; bumps by weight keep
   momentum; eight personalities driving the computer racers' lines, braking, passing, drifting,
@@ -644,6 +645,9 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
 - Every playable race that can wear robes, male and female, should have "Caster" options at racer
   select (Caster 1, 2, 3 ...), using the patterned robes, not the plain-coloured ones, as Humans have
   Monk → P4, "Caster robes". Then a release, so Windows players get all the fixes (0.3.1).
+- The robes are classic EverQuest's (in the classic models' own files), never Luclin's models or
+  robes; seated in the kart the top half must look right, the bottom left out if it would show
+  through the kart → done in 0.3.2 (P4, "Caster robes").
 
 ### 2026-12-20 — the Setup, updates, the music, the Online screen, the trailer
 - Do players have to install anything, or just download the new build and run it? → answered: one Setup

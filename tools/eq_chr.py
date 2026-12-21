@@ -316,6 +316,7 @@ class Characters:
             anim, self.frame = "P01", 0
         walk(0, np.eye(4))
         self.frame = frame0
+        stand = [w.copy() for w in world]           # (standing: where a robe's waist is, below)
         if self.seated:
             self._seat(name, bones, world)
         self.last_skeleton = {"tracks": [b[0] for b in bones], "parents": parents, "world": world}
@@ -329,7 +330,7 @@ class Characters:
         head = f"{name}HE{self.variant or 0:02d}_DMSPRITEDEF"
         mesh_names = {body, head if head in self._mesh_names else f"{name}HE00_DMSPRITEDEF",
                       f"{name}EYE_L_DMSPRITEDEF", f"{name}EYE_R_DMSPRITEDEF"}
-        verts, uvs, tris, tri_tex, base = [], [], [], [], 0
+        verts, uvs, tris, tri_tex, base, high = [], [], [], [], 0, []
         self.last_materials = []          # per triangle: (texture name or None, render mode)
         for m in self.wld.meshes(skinned=True):
             if m["name"] not in mesh_names:
@@ -337,12 +338,16 @@ class Characters:
             v = m["verts"].copy()
             i = 0
             jv = np.zeros(len(v), np.int32)
+            hz = np.zeros(len(v))
             for count, bone in m["vertex_pieces"]:
                 w = world[bone] if bone < n_bones else np.eye(4)
+                ws = stand[bone] if bone < n_bones else np.eye(4)
+                hz[i:i + count] = (m["verts"][i:i + count] @ ws[:3, :3].T + ws[:3, 3])[:, 2]
                 v[i:i + count] = v[i:i + count] @ w[:3, :3].T + w[:3, 3]
                 jv[i:i + count] = bone if bone < n_bones else 0
                 i += count
             joints.append(jv)
+            high.append(hz)
             mats = self.wld.material_list(m["material_list"])
             for t, mi in zip(m["tris"], m["tri_material"]):
                 mat = mats[mi] if mi < len(mats) else None
@@ -357,6 +362,12 @@ class Characters:
         verts, uvs, tris = np.concatenate(verts), np.concatenate(uvs), np.array(tris)
         self.last_joints = np.concatenate(joints)
         ok = keep_faces(verts, tris) if guard else np.ones(len(tris), bool)
+        if self.seated and self.armor in ROBES:
+            # a kart driver in a robe: the robe from the waist up. Seated, its skirt has nowhere to go
+            # (it lay flat across the kart, out past the front): the kart hides where it would be
+            hz = np.concatenate(high)
+            waist = hz.min() + 0.5 * (hz.max() - hz.min())
+            ok &= hz[tris].mean(axis=1) >= waist
         tri_tex = [x for x, k in zip(tri_tex, ok) if k]
         self.last_materials = [x for x, k in zip(self.last_materials, ok) if k]
         return verts, uvs, tris[ok], tri_tex
