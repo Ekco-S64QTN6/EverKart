@@ -6,10 +6,11 @@
      (window.__done is set when drawn) -->
 <html><head><meta charset="utf-8"><style>body{margin:0;background:#3c3c3c}</style></head>
 <body><script type="module">
+import { attach } from '../src/equipment.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const q = new URLSearchParams(location.search);
-const { turn } = await (await fetch('../src/wardrobe.json')).json();
+const { turn, yaw } = await (await fetch('../src/wardrobe.json')).json();
 const sets = (q.get('hold') || '').split(';').map((set) => set.split(',').filter(Boolean).map((h) => h.split(':')));
 const models = sets.flatMap(() => (q.get('models') || 'pc_HUM_a3,pc_ELF_a2,pc_DWM_a3,pc_HIF_a13,pc_BAM_a1,pc_ERM_a13,pc_DAF_a11,pc_HOM_a2,pc_OGM_a3,pc_GNF_a12').split(','));
 const clips = (q.get('clips') || 'P01,O01,L01,L02,C01,C02').split(',');
@@ -29,7 +30,7 @@ renderer.clear();
 const loader = new GLTFLoader();
 for (let r = 0; r < models.length; r++) {
   const gltf = await loader.loadAsync(`../${q.get("dir") || "npcs"}/${models[r]}.glb`).catch(() => null);
-  if (!gltf) continue;
+  if (!gltf) { console.warn('no model ' + models[r]); continue; }
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff, 1.2), new THREE.DirectionalLight(0xffffff, 1.5));
   const root = gltf.scene;
@@ -37,13 +38,9 @@ for (let r = 0; r < models.length; r++) {
   root.traverse((o) => { if (o.userData?.height) h = o.userData.height; if (o.isMesh) o.frustumCulled = false; });
   scene.add(root);
   for (const [hand, item] of sets[Math.floor(r / (models.length / sets.length))] || []) {
-    let bone = null;
-    root.traverse((o) => { if (!bone && o.name.endsWith({ R: 'R_POINT_TRACK', L: 'L_POINT_TRACK', S: 'SHIELD_POINT_TRACK' }[hand])) bone = o; });
     const held = await loader.loadAsync(`../items/${item}.glb`).catch(() => null);
-    if (!bone || !held) { console.warn(`${models[r]}: ${!bone ? 'no bone for ' + hand : 'no item ' + item}`); continue; }
+    if (!held || !attach(root, hand, held.scene, turn[item], yaw[item])) { console.warn(`${models[r]}: ${held ? 'no bone for ' + hand : 'no item ' + item}`); continue; }
     held.scene.traverse((o) => { if (o.isMesh && !o.geometry.attributes.normal) o.geometry.computeVertexNormals(); });
-    held.scene.rotation.z = THREE.MathUtils.degToRad(turn[item] ?? 0);
-    bone.add(held.scene);
   }
   const mixer = new THREE.AnimationMixer(root);
   const cam = new THREE.PerspectiveCamera(30, CW / CH, 0.1, 1000);

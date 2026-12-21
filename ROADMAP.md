@@ -60,7 +60,19 @@ These are the user's expectations. Meet them by default — the user should neve
 
 ---
 
-## 3. Current state (2026-12-20)
+## 3. Current state (2026-12-21)
+
+**EverKart 0.4.0**
+
+- Plane of Sky closes the Planes Cup. The glass road climbs about 1,900 units from Fairy Island to Butterfly Island.
+- The higher chase view holds the kart in the middle through turns. The camera can still follow a grade and shorten its arm under an arch.
+- Fixed intermittent missing surfaces during gameplay and capture. The regression check is `game/tools/render_check.mjs`.
+
+- North Karana runs between the spires. Erud’s Crossing has open channels along the inner shore.
+- The 49 racers share 31 setups by race. Launch, grip, drift charging and impact weight vary.
+  The physics change requires protocol 4 for online races.
+- Race mix adds 18 arrangements built locally. Saved soundtrack choices carry over.
+- The cinematic intro, road preview, scene casting, equipment and ambient behavior changed across courses.
 
 **Released: 0.3.2** (2026-12-20, on GitHub with the Windows Setup; the game offers updates itself).
 Since the user's play-test of 0.3.0, none of it driven by the user yet:
@@ -108,9 +120,8 @@ Since the user's play-test of 0.3.0, none of it driven by the user yet:
   a low wall in the zone's stone along both edges, broken only where the track joins or crosses
   itself; forks paved as one junction; the line's bends rounded at every scale (no kinks). The
   zone's ground is shaped to sit just under the road. Off the road you slow to 60%.
-- **The race intro (all tracks):** a flyover — drone runs down the road past the course's
-  sights, in course order (dragons breathe as it passes) — then one crane move over the grid
-  into the chase camera. The course's name in the corner, no captions over scenes; skippable.
+- **The race intro (all tracks)** opens on the course, moves in to two scenes and then
+  tracks from the front of the grid to the player's seat before the countdown.
 - **The front end (2026-11-22):** a title screen, main menu, racer carousel, track cover flow,
   campaign (four cups, standings, podium, trophies), options and loading screens in one designed
   style over a 3D showroom of the real karts and drivers (P2). Every racer re-seated as a kart
@@ -143,6 +154,14 @@ Since the user's play-test of 0.3.0, none of it driven by the user yet:
 
 ## 4. Open work (in order)
 
+- [x] December 21 play-test. Remove sideways steering in the chase view, raise it to show more road, correct the rendering fault, and build Plane of Sky before the next trailer.
+- [ ] Check the new chase view and Plane of Sky by hand on the desktop build. The automated drives and camera checks are recorded below.
+
+### Follow-up for the local build
+
+- [ ] Check pacing on a controller and class balance with human drivers. Review sightlines on
+  the remaining courses, especially dark interiors, and continue the road checks in P3.
+
 ### P1 — Veeshan's Peak to the bar (user play-test → fix → repeat)
 - [x] **Play-test of the 08:30 build** (user, 2026-11-22), fixed at the source, waiting for the
   next drive:
@@ -174,7 +193,7 @@ Since the user's play-test of 0.3.0, none of it driven by the user yet:
   wall to wall, the way in (north ramp) and the way back (north-west door) parting at one nose.
   The way back leaves through a narrow doorway between two posts and a raised platform: a
   single-lane gate (~12 wide). Ask the user whether it is too tight.
-- [ ] **Phara Dar's look** — texture set 6 (black, purple wings) is a guess; confirm.
+- [x] **Phara Dar's look** matches the black body and purple wings in the [P99 portrait](https://www.p99.funcamp.net/Phara_Dar). Keep texture set 6.
 - [x] **Hoshkar's roundabout, done properly** (built 2026-11-22, waiting for the user's drive):
   the whole out-and-back stretch from the second octagon to the island is built once (the way
   out is the way in reversed: one full-width road, drawn once); a stone causeway at the ring's
@@ -283,8 +302,7 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
     scenes (Veeshan's wurm raid was on top of the dragon's hall).
   - *Green strips:* the sides of the hall's green steps, standing up through the lowered road. The road
     bed now brings a step's side down with the step.
-  - [ ] Veeshan: the bard's and the clerics' scenes stand behind one of the zone's big braziers, which
-    hides most of them from the road.
+  - [x] Temple of Veeshan. Moved the bard and clerics out from behind the braziers. Both are visible from the road.
   - [ ] The user looks again.
 - [x] **Route safety** (user, 2026-12-20): a failed stretch used to become a straight line through
   walls or over drops, with one warning in the build's output. Now `tools/export_track.py` stops,
@@ -350,10 +368,9 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   hill meets a ~7-wide gap at the castle gatehouse). Removed from the game, the build and the
   cups; replaced by a Karana track and a Commonlands track (below).
 - [x] **North Karana** (user, 2026-11-23: "ditch Crushbone for Karanas and Commonlands") — in
-  the game (Antonica Cup): 2 laps of ~7,400 from the crossroads by the merchants, down the south
-  road, across the plains past the druid circle, back along the diagonal west road. No narrow
-  stretch, nothing through the road. Gnolls, hill giants, griffons, lions, wolves, centaurs,
-  Qeynos travellers; a gnoll raid and a hill-giant fight beside the road. Its own music.
+  the game (Antonica Cup). Two laps of about 11,000 units each pass the druid circle,
+  run through the wizard spires and return past the outpost. Wizards open a gate beside
+  the road and a druid kites a cyclops.
 - [x] **East Commonlands** (user, 2026-11-23) — in the game (Antonica Cup): 2 laps of ~8,200
   from below the Freeport gate up the winding road, across to the east plain and back past the
   Nektulos turning. Three short stretches ~10 a side; nothing through the road. Deathfist orcs,
@@ -372,10 +389,7 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   model's largest extent); no player race changes. The same rule had cut the snakes (101 of 443
   faces), spiders, beetles, the Temple of Veeshan's dragons and Fear's DRU: all re-exported whole.
   Bats sized to a ~9-unit wingspan (they were EverQuest's full 23 once their wings showed).
-- [ ] **Greater Faydark: the fairies' wings** — EverQuest's fairy model in the user's files
-  (`FAF`, gfaydark_chr.s3d) has no wing geometry and no wing texture at all: it is drawn as
-  EverQuest has it. Ask the user which creature they meant by "faerie drakes" (a winged model
-  from another zone, or wings added to the fairies).
+- [x] **Greater Faydark** now has a flight of winged fay drakes from the Plane of Sky archive. The fairies at ground level still use the original fairy model.
 - [x] **Flyover pop-in** (user, 2026-11-29): nothing beside the track pops in or out of view during
   the flyover or the race (fixed and checked on all 17 tracks: `game/tools/pop_check.mjs`).
 - [x] **Each zone's own life** (user, 2026-11-29; built the same day, waiting for the user's drive):
@@ -459,6 +473,10 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   - [ ] The user drives it: width, flow, the sea life, the dusk light.
 
 ### P4 — Racing feel
+
+- [x] Give both human and CPU racers a way to pass without a spell. A clean draft charges in 0.8 seconds, gives 1.05 seconds of turbo and has a 5.5 second cooldown. The local HUD shows both charge and release. Tight bends reward grip and well-timed drift releases. Hard impacts and braking cut a turbo short.
+- [x] Compare reproducible races on different road types with `node game/tools/balance_check.mjs`. Pass `solo=1` to check each of the 31 distinct setups. `node game/tools/drive_check.mjs cc=150` runs the full field with spells.
+
 - [x] **Caster robes** (user, 2026-12-20): every playable race that can wear robes, male and female,
   gets "Caster" armors at racer select (Caster 1, 2, 3 ...), the patterned robes only (not the
   plain-coloured ones), as Humans have Monk; classic models only, never Luclin's → done in 0.3.2:
@@ -516,7 +534,7 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
   - *Look behind* (user): hold X (Q / C on the keyboard) — the camera cuts to in front of your
     kart looking back down the road, and cuts back when let go. Checked in a race.
   - *Engine classes* (user): 50cc (5% slower than before), 100cc (the game's pace until now),
-    150cc (12% faster) — top speed and acceleration of every kart, the CPU racers' cornering and
+    150cc (36% faster after the December play-test) — top speed and acceleration of every kart, the CPU racers' cornering and
     the spells' speeds with them. Chosen on their own screen straight after Single Race or
     Campaign, before the racer, as kart racers do it; kept for next time; a campaign keeps its
     class for the whole cup, and each cup has a trophy per class (100cc keeps the trophies won
@@ -538,9 +556,7 @@ Built 2026-11-22 (`game/src/frontend/`), waiting for the user's look:
     with the comet, its frost burst where it lands), its gem icon, and EverQuest's ice-crack sound.
     Mostly given to racers in the middle and at the back. Checked in a race: the racer ahead spun
     out as it landed.
-- [ ] Rubber banding tuned by play-test (now: up to +30% top speed far behind you, easing off
-  ahead).
-- [ ] CPU racers on shared two-lane roads and crossings (VP) — keep to their lane.
+- [x] CPU catch-up peaks at 14% on Journeyman. The target returns to neutral within 55 units of a player and fades on the final approach. Keep-right on shared roads now takes priority over passing or blocking.
 - [x] **The controller, as a sixteen-bit kart racer had it** (user, 2026-12-20; built, waiting for the
   user's hands): A drives, B casts, X brakes, Y looks back, LB / RB hop and drift, Start, Back. The
   Triggers layout stays as the other choice. Dead zone, a curve that is gentle in the middle, the D-pad
@@ -639,6 +655,37 @@ How it works, what it costs (nothing) and what cannot be promised: **docs/MULTIP
 ---
 
 ## 5. Feedback log (what the user said, and what was done)
+
+### 2026-12-21 — passing, engine classes and trackside staging
+
+- Play-testing flagged a static pack, a small step up to 150cc and too few ways to pass without a spell. The 150cc engine multiplier rose from 1.12 to 1.36. Launch, speed carried through turns, steering and recovery now reflect each setup. Rivals take different approaches to bends and sometimes run wide. Difficulty still controls their pace and assistance.
+- In 12 seeded one-lap runs on North Karana, Unrest, Erud’s Crossing and Plane of Sky at 150cc, passes across the field rose from 183 to 701. The full-skill reference driver made 83 passes and was passed 37 times, previously 58 and 2. These runs disable items, skip the first five seconds, require a lead of eight units to change hands and ignore passes within two seconds of a reported impact or rescue for either kart. Driving feel still needs human judgment.
+- Sky’s native imp animation stretched its neck and twisted the wings. The same red imp from the Plane of Fear now supplies the model and animations. Removed the windmill court, staged the island patrols in view and separated flyers by phase, altitude and radius. The same spacing, visibility and route checks apply across all 18 courses. `node game/tools/sight_check.mjs` flags hidden and crowded actors for review. A scene shown in the intro or a swimmer between leaps may be absent from a sampled lap.
+
+### 2026-12-21 — camera, flicker, Plane of Sky and a replacement trailer
+
+- The user saw the racer slide sideways after the flyover changes and wanted a higher view of the road. Removed the independent horizontal aim and the second layer of horizontal lag. The chase camera sits 12 units up and 15 behind, with extra height for tall drivers. The intro still ends on the actual chase view.
+- The user saw the Wood Elf kart, robes and dragon scenery flicker in the trailer. Repeated drawing of a frozen scene reproduced missing surfaces with multisampling on ANGLE and NVIDIA. With it disabled, the kart, robe, dragon and Sky checks each returned 120 matching frames.
+- The user asked for a climb through the islands with a translucent racing surface, inhabitants from the [Plane of Sky guide](https://www.p99.funcamp.net/Plane_of_Sky), and the new course featured in a standalone trailer after the game changes. Positions were chosen on the original geometry for visibility from the road. The course visits the eight principal islands and passes Noble Island.
+- The rebuilt desktop app loads Sky and drives from the grid. Split-screen restart and controller checks passed. Two local browsers completed the online race, spell, results, disconnect and rejoin checks.
+- The fresh 3,170-frame trailer opens above the islands and returns for the final climb. Its stereo mix changes from the Veeshan’s Peak arrangement to Sky’s at 32 seconds. The MP4, thumbnail and upload description are in the local `work/YouTube/` folder.
+- All 288 drivers finished across two starts per course, with no rescues. The fixed-step Sky drive reported no camera jumps. The road scan found no protrusions, folds or sudden changes of grade on Sky.
+
+### 2026-12-20 — local gameplay and trailer pass
+
+- The user wanted distinct racers with closer performance, recognizable landmarks, livelier
+  groups, the correct cyclops, water and sea life beside Erud’s Crossing, and new music.
+  The local build includes those changes. North Karana and Erud’s Crossing got route or
+  terrain changes. All courses use the shared camera, NPC and music changes.
+- The user asked for reproducible armor, weapons and fighting styles across jobs and zones.
+  The scene dresser now assigns whole outfits. Checked sockets, animation samples and race
+  screenshots, including the Barbarian shield and wizard staff corrections.
+- The user asked for scenic views followed by a pass over the field and a settled chase lens
+  before countdown. Compared the chase view on North Karana, Plane of Hate and Temple of
+  Veeshan. Added deterministic measurements and grid transition tests.
+- The user requested a fresh uploadable trailer. Recorded new footage with
+  `game/tools/film.mjs` and made a 46-second MP4, thumbnail and video description locally
+  in `work/YouTube/`. The video has not been posted.
 
 ### 2026-12-20 — play-test of 0.3.0
 - The release is to be on GitHub → v0.3.0 published (the Setup and its fingerprint).
@@ -1029,3 +1076,4 @@ Crushbone routes; stable routes; EQ sound effects; menus for 14 tracks; NPCs kep
 | 15 | North Karana (new, 2026-11-23) | lap ~7,400: crossroads → south road → the plains past the druid circle → the diagonal west road | gnolls, hill giants, griffons, lions, wolves, centaurs; a druid kiting a hill giant, a gnoll train, camps on lions; farmers bringing in the hay, the druid circle, griffons overhead, centaurs | `northkarana_1` |
 | 16 | East Commonlands (new, 2026-11-23) | lap ~8,200: below the Freeport gate → the winding road north → the east plain → past the Nektulos turning | Deathfist orcs, Freeport militia, pumas, wolves; a party camping griffons, an orc train to Freeport; the tunnel bazaar's stalls, a caravan for Freeport, the militia mustered, a campfire bard | `freporte_0` |
 | 17 | Erud's Crossing (new 2026-11-24, rebuilt 2026-11-28) | lap ~4,960 on a beach at the water's edge round Kerra Isle: north shore past the sunken ship → west sweep → the village beach by the dock and the stilt hut → east shore | Kerrans; sharks, swordfish, fish, mermaids; the boat to Erudin, Erudites waiting on the dock; Kerran warriors sparring, Erudites fishing off the beach, a Qeynos trader | `erudsxing_0` |
+| 18 | Plane of Sky | Point to point from Fairy Island to Butterfly Island | Thunder spirits, azaracks, harpies, griffins, pegasus herds, spirocs, bees, sphinxes, drakes and the Eye of Veeshan | felwithea_2 |

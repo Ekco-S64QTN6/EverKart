@@ -1,7 +1,7 @@
 // Whole races, all eight karts, as fast as the machine can run them (the race's own steps, nothing
 // drawn): where karts hit walls, where they had to be put back on the track and why, lap times.
 // A spot many karts hit is a place the road, or its edge, is wrong.
-//   node tools/drive_check.mjs [tracks] [seeds=1 (races each, each its own)] [laps=0 (the track's own)] [jobs=4]     (needs the dev server)
+//   node tools/drive_check.mjs [tracks] [seeds=1 (races each, each its own)] [laps=0 (the track's own)] [jobs=4] [cc=150]     (needs the dev server)
 import { HOST, launch } from './browser.mjs';
 import { TRACK_IDS as TRACKS } from './tracks.mjs';
 const arg = (k, d) => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1) ?? d;
@@ -13,6 +13,9 @@ async function drive(track, seed) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   try {
+    const cc = [50,100,150].indexOf(+arg('cc', 100));
+    if (cc < 0) throw new Error('Use cc=50, cc=100 or cc=150');
+    await page.evaluateOnNewDocument(speedClass => localStorage.setItem('ek.settings', JSON.stringify({ speedClass })), cc);
     await page.goto(`${HOST}/?track=${track}&mute&autopilot&nointro&nohud&seed=${seed}&laps=${arg('laps', 0)}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__app?.race, { timeout: 600000, polling: 250 });
     const r = await page.evaluate(() => {

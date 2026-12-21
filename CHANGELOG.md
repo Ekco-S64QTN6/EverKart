@@ -1,5 +1,25 @@
 # What's new in EverKart
 
+## 0.4.0 — 2026-12-21
+
+**Plane of Sky** closes the Planes Cup. Start on Fairy Island and climb a translucent road past the floating islands to the Eye of Veeshan. Watch for the Azaracks, Spirocs and flights of drakes along the way.
+
+### Racing
+
+- **Slipstream** gives every racer a way to pass without spending a spell. Follow a kart closely on the throttle for about 0.8 seconds. Pull alongside when the draft meter fills and the boost kicks in.
+- **150cc** now runs 36% faster than 100cc, up from 12%. The 50cc and 100cc engine settings are unchanged.
+- The 49 racers share 31 driving setups. Launch, cornering grip, impact weight and drift charging differ by race. Steer out during a drift to follow a wider bend.
+- Rivals use different lines and braking points. Catch-up assistance eases off during close racing and on the approach to the finish.
+
+### Courses, camera and music
+
+- Race through the wizard spires in North Karana and past the reopened island channels in Erud’s Crossing.
+- A higher chase camera keeps the kart centered and shows more road. New pre-race shots lead into a pass over the starting grid.
+- Trackside characters have more varied equipment and better-spaced patrols and flight paths. Fixed distorted Sky imps and intermittent flickering on karts, robes and scenery.
+- Choose **Race mix** for 18 new arrangements of zone music. Existing soundtrack preferences carry over.
+
+**Online play** requires everyone to update to 0.4.0 for the new driving physics and courses.
+
 ## 0.3.2 — 2026-12-20
 
 **Caster robes.** Humans, Erudites, High Elves, Dark Elves and Gnomes, male and female, can race in six

@@ -222,6 +222,8 @@ def load_roads(zone):
     ROADS["tracks"], ROADS["cleared"], ROADS["missing"], ROADS["keep"] = [], 0, {}, set()
     for tf in (PUBLIC / "tracks").glob("*.json"):
         t = json.loads(tf.read_text())
+        if t.get("course", {}).get("skyway"):
+            continue
         if t.get("zone") == f"{zone}.glb":
             cfg_file = ROOT / "tracks" / f"{t['name']}.json"
             if cfg_file.exists():                     # architecture the road passes through (door frames)
@@ -281,6 +283,8 @@ def clear_road(zone, placements):
     keep = placements
     for tf in (PUBLIC / "tracks").glob("*.json"):
         t = json.loads(tf.read_text())
+        if t.get("course", {}).get("skyway"):
+            continue
         if t.get("zone") != f"{zone}.glb":
             continue
         path = np.array(t["path"])
@@ -308,13 +312,13 @@ def clear_road(zone, placements):
 def beaches(zone, parts, materials):
     """The sand a track lays round an island (`beach` in its track file - Erud's Crossing: Kerra
     Isle's shore drops straight into the sea, so a road at the water's edge needs a beach to run
-    on). Level sand at `z` along the whole course: from under the island's foot (the island's own
-    ground rises out of it), out past the road and `out` units of sand on the sea side (a little
+    on). Level sand at `z` along the whole course: bounded shoulders on both sides
+    to leave the native water and island intact (a little
     wider and narrower along the shore), down to the waterline over `slope` units, then steeply to
     `depth` under the surface (the sea is opaque: deep water starts just off the beach). Part of the
     zone: drawn, driven on and planned on, in the zone's own sand texture, light and scale.
     -> extra parts (verts, uv, colours, tris, material, solid), as gather()."""
-    from export_track import GroundQuery, course_line
+    from export_track import course_line
     out = []
     for tf in sorted((ROOT / "tracks").glob("*.json")):
         cfg = json.loads(tf.read_text())
@@ -336,15 +340,6 @@ def beaches(zone, parts, materials):
         tile = float(np.median(wl[ul > 1e-3] / ul[ul > 1e-3]))
         lit = np.concatenate([c[np.unique(t)][v[np.unique(t), 2] < z0 + 40] for v, _, c, t in own if len(c) == len(v)])
         light = np.median(lit, axis=0) if len(lit) else np.array([128, 128, 128, 255])
-        # the island's own ground (not the sea, its bed, a dock standing in the water, or the zone's
-        # invisible bounds)
-        skip = set(cfg.get("avoid", []))
-        ok = lambda mat: bool(mat.get("visible") and mat.get("texture")) and str(mat["texture"]) not in skip
-        V, T, base = [], [], 0
-        for v, _, _, t, tm, s in parts:
-            keep = s & np.array([m < len(materials) and ok(materials[m]) for m in tm], bool)
-            V.append(v); T.append(t[keep] + base); base += len(v)
-        ground = GroundQuery(np.concatenate(V).astype(float), np.concatenate(T))
         # across the line, outward = the sea side (the outside of the lap)
         n = len(line)
         tan = np.roll(line, -1, axis=0) - np.roll(line, 1, axis=0)
@@ -352,24 +347,18 @@ def beaches(zone, parts, materials):
         x, y = line[:, 0], line[:, 1]
         ccw = np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y) > 0
         nrm = np.stack([tan[:, 1], -tan[:, 0]], axis=1) * (1 if ccw else -1)
-        # inward until the island's ground stands clear of the sand, and a little under it
-        reach = np.zeros(n)
-        for i in range(n):
-            d = 0.0
-            while d < b.get("inner", 300):
-                px, py = line[i] - nrm[i] * d
-                if any(z0 + 3 <= h <= z0 + 250 for h in ground.heights(px, py)):
-                    break
-                d += 3
-            reach[i] = d + 12
-        reach = np.max([np.roll(reach, k) for k in range(-3, 4)], axis=0)
-        # out: the sand beyond the road (a little wider and narrower along the shore, as a beach is)
+        # Keep the full carriageway dry through the narrowest part of either shoulder.
+        # Both slopes end below the existing water plane, even across an inlet.
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-        A = b["out"] * (1 + 0.12 * np.sin(2 * np.pi * s / 1100 + 0.7) + 0.08 * np.sin(2 * np.pi * s / 430 + 2.1))
+        wave = 0.6 * np.sin(2 * np.pi * s / 1100 + 0.7) + 0.4 * np.sin(2 * np.pi * s / 430 + 2.1)
+        floor = cfg["half_width"] + 2
+        outer = np.maximum(floor, b["out"] * (1 + 0.16 * wave))
+        inner = np.maximum(floor, b["inner"] * (1 - 0.08 * wave))
         S, low = float(b.get("slope", 8)), sea - float(b.get("depth", 8))
-        # columns across (offset, height): the sand from under the island to the line and out to the
-        # sand's edge, the waterline, the bed under the water
-        cols = lambda i: [(-reach[i], z0), (-reach[i] / 2, z0), (0, z0), (A[i], z0), (A[i] + S, sea), (A[i] + S + 8, low)]
+        def cols(i):
+            left, right = -inner[i], outer[i]
+            return [(left - S - 8, low), (left - S, sea), (left, z0), (0, z0),
+                    (right, z0), (right + S, sea), (right + S + 8, low)]
         m = len(cols(0))
         verts = np.array([[*(line[i] + nrm[i] * d), h] for i in range(n) for d, h in cols(i)], np.float32)
         colours = np.tile(light, (len(verts), 1))
@@ -386,7 +375,7 @@ def beaches(zone, parts, materials):
         out.append((verts, uv, np.clip(colours, 0, 255).astype(np.uint8), tris,
                     np.full(len(tris), mi), np.ones(len(tris), bool)))
         print(f"  beach for {cfg['name']}: {len(tris)} triangles at {z0} in {tex}, "
-              f"inland up to {reach.max():.0f}, out {A.min():.0f}..{A.max():.0f}, the water {S:.0f} beyond")
+              f"inland up to {inner.max():.0f}, out {outer.min():.0f}..{outer.max():.0f}, the water {S:.0f} beyond")
     return out
 
 

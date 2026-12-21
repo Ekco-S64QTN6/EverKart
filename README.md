@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.3.2" src="https://img.shields.io/badge/version-0.3.2-f6c453?style=for-the-badge">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-f6c453?style=for-the-badge">
   <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-c2410c?style=for-the-badge">
   <img alt="Platforms: Linux and Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-2b1a10?style=for-the-badge">
   <img alt="EverQuest files: bring your own" src="https://img.shields.io/badge/EverQuest%20files-bring%20your%20own-5a1d0c?style=for-the-badge">
@@ -34,11 +34,10 @@
 
 ## ✨ Features
 
-- **Seventeen tracks through classic Norrath.** Veeshan's Peak, Temple of Veeshan, Kael Drakkel,
+- **Eighteen tracks through classic Norrath.** Veeshan's Peak, Temple of Veeshan, Kael Drakkel,
   Greater Faydark, Butcherblock, North Karana, the Commonlands, the Planes of Fear, Hate,
-  Growth and Mischief, and more. Each is a real
-  kart track laid through the real zone: a smooth road in the zone's own stone, with kerbs and
-  walls along its edges.
+  Growth, Mischief and Sky, and more. In the Plane of Sky, climb a glass road through
+  flocks of drakes and harpies, past the Spirocs and up to the Eye of Veeshan.
 - **EverQuest's skies and weather.** Each zone shows its own sky as EverQuest draws it - its own
   sky and cloud domes drifting overhead, coloured hour by hour as the client colours them, the
   sun and the moon on their own paths - through EverQuest's 72-minute day; rain sweeps the
@@ -64,9 +63,9 @@
   to change.
 - **Race your friends.** Split screen for up to four, and online rooms for up to eight, straight
   from machine to machine: no account, no server, nothing to pay.
-- **EverQuest's sound.** DJ NeoBitz's remixes of EverQuest's tunes in the menus and on the tracks
-  he remixed, each zone's own music as EverQuest scored it everywhere else (or everywhere: Options),
-  and EverQuest's own sound effects. The finish line gets the level-up ding.
+- **EverQuest's sound.** Race mix adds rhythm and instrumental parts to all 18 courses.
+  Choose it, DJ NeoBitz’s remixes or the original scores in Options → Audio → Soundtrack.
+  The menus play DJ NeoBitz and the finish line gets the level-up ding.
 
 > [!IMPORTANT]
 > **EverKart contains no EverQuest files.** You copy your own EverQuest folder into the project
@@ -102,7 +101,7 @@ them the first time: **More info → Run anyway**.
    FluidSynth and a soundfont), offers to install anything missing, builds the game and adds
    **EverKart** to your applications menu (Games).
 
-The first build pulls 17 zones, their creatures, the racers, effects, sounds and music out of your
+The first build pulls 18 zones, their creatures, the racers, effects, sounds and music out of your
 EverQuest files: a few minutes, and about **2.5 GB** of disk space. Full details, options and
 troubleshooting are in **[docs/INSTALL.md](docs/INSTALL.md)**.
 
@@ -130,8 +129,16 @@ pressure-sensitive; the rest stays), and every key and button can be changed the
 In split screen each player has a controller of their own, or half the keyboard: W A S D with Space
 (drift) and E (spell) on the left; the arrows with Right Ctrl and Right Shift on the right.
 
-**Drifting:** hold drift while turning at speed. Steering into the turn charges it faster.
-The sparks go white, then blue (small turbo), then orange (big turbo); let go to boost.
+**Drifting** — Hold drift while turning at speed. Steer into the turn to charge faster
+or steer out to take a wider bend. Release at blue sparks for a short turbo or orange for a longer one.
+
+**Slipstream** — Stay close behind a moving kart on the throttle for about 0.8 seconds.
+When the draft meter fills, pull alongside to pass. The boost fires automatically and leaves
+your spell available. Braking cancels a turbo.
+
+**Engine classes** — 100cc is the standard pace. 50cc runs 5% slower and 150cc runs 36% faster.
+Heavier racers have an advantage on straights. Light racers keep more speed through corners,
+and quick racers recover sooner after impacts.
 
 ## 🏁 Tracks
 
@@ -147,13 +154,14 @@ The sparks go white, then blue (small turbo), then orange (big turbo); let go to
 | Lavastorm Mountains | Between the lava flows | 2 laps |
 | Plane of Fear | Past the temple of Cazic-Thule | 2 laps |
 | Plane of Hate | Innoruuk's great hall and the church square | 6 laps |
+| **Plane of Sky** | From Fairy Island up to Butterfly Island | Point to point, ~18,500 |
 | Plane of Growth | Around Tunare's tree | 2 laps |
 | Plane of Mischief | Bristlebane's garden | 3 laps |
 | Estate of Unrest | Round the haunted mansion | 4 laps |
 | Butcherblock Mountains | From the docks to the gates of Kaladim | 2 laps |
-| North Karana | Across the plains to the druid circle | 2 laps |
+| North Karana | Past the druid circle and through the wizard spires | 2 laps |
 | East Commonlands | The road from the gates of Freeport | 2 laps |
-| Erud's Crossing | Around the Kerran island on the sand | 3 laps |
+| Erud's Crossing | Between the island shallows and the open sea | 3 laps |
 
 Veeshan's Peak is the reference track: the others are being brought up to its standard (see
 the [roadmap](ROADMAP.md)).

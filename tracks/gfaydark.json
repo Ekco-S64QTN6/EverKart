@@ -113,6 +113,12 @@
    ],
    "count": 4,
    "height": 6
+  },
+  {
+   "model": "FDR",
+   "count": 0,
+   "height": 5,
+   "from": "airplane"
   }
  ],
  "laps": 2,
@@ -402,28 +408,29 @@
   },
   {
    "kind": "loop",
-   "title": "Fairies darting between the trees",
+   "title": "Fay drakes among the branches",
    "along": 0.18,
    "roles": [
     {
      "who": [
-      "FAF"
+      "FDR"
      ],
-     "height": 4,
+     "height": 5,
      "count": 4,
      "does": "fly",
      "alt": [
-      5,
-      10
+      15,
+      24
      ],
      "reach": [
-      8,
-      14
+      10,
+      17
      ],
      "speed": [
       12,
       20
-     ]
+     ],
+     "flock": true
     }
    ]
   },

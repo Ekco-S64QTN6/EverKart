@@ -87,8 +87,6 @@ def main():
     out = PUBLIC / "drivers"
     ui = PUBLIC / "ui"
     out.mkdir(parents=True, exist_ok=True)
-    for old in list(out.glob("*.glb")) + list(ui.glob("racer_*.png")):      # (portraits: no longer made)
-        old.unlink()
     archives = {"global": Characters(archive=need("global_chr.s3d")),
                 "global4": Characters(archive=need("global4_chr.s3d")),
                 "global7": Characters(archive=need("global7_chr.s3d"))}
@@ -117,7 +115,15 @@ def main():
         index.append({"code": code, "race": name, "gender": "", "height": height, "npc": True,
                       "armors": [{"id": 0, "name": ""}]})
         print(f"  {name:18s} {code}: {note}")
-    (out / "index.json").write_text(json.dumps(index, indent=1))
+    # export_one replaces a driver only when its new mesh is ready. Keep the
+    # previous set playable if a rebuild is interrupted partway through.
+    pending = out / "index.json.part"
+    pending.write_text(json.dumps(index, indent=1))
+    pending.replace(out / "index.json")
+    live = {f"{r['code']}_{a['id']}.glb" for r in index for a in r["armors"]}
+    for old in [*out.glob("*.glb"), *ui.glob("racer_*.png")]:
+        if old.name not in live:
+            old.unlink()
 
 
 # kart materials and banners, straight from the zones' own textures

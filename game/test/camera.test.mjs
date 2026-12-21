@@ -163,3 +163,69 @@ test('the screen split for one to four players: every view inside it, none over 
     }
   }
 });
+
+test('a grid pass flies from front row to chase view and finishes on exactly the same lens', async () => {
+  const { Intro } = await import('../src/intro.js');
+  const grid = Array.from({ length: 8 }, (_, i) => kart({
+    seen: new THREE.Vector3(i % 2 ? 6 : -6, 0, -8 * i), forward: () => new THREE.Vector3(0, 0, -1),
+  }));
+  const c = make();
+  c.update(grid[0], 0, { hold: true });
+  const stage = { track: { n: 0, step: 4 }, cast: open, npcs: { shots: [] }, fill: {} };
+  const intro = new Intro(stage);
+  let z = -Infinity, prior;
+  for (let i = 0; i <= 240; i++) {
+    intro.shoot(intro.fly + intro.facts.GRID_T * i / 240, c.camera, c, grid, { boxes: [] });
+    const d = c.camera.getWorldDirection(new THREE.Vector3());
+    if (!i) assert.ok(c.camera.position.z < -40);
+    if (prior) assert.ok(d.angleTo(prior) < 0.014);
+    assert.ok(c.camera.position.z >= z && d.z < -0.55);
+    z = c.camera.position.z;
+    prior = d;
+  }
+  assert.ok(c.camera.position.distanceTo(c.pos) < 1e-6);
+  assert.ok(Math.abs(c.camera.fov - c.fov) < 1e-6);
+  c.apply();
+  assert.ok(c.camera.getWorldDirection(new THREE.Vector3()).angleTo(prior) < 1e-6);
+});
+
+test('kart stays centred on S bends and grades through drift, boost, landing and rear cuts', () => {
+  const path = Array.from({ length: 220 }, (_, i) => new THREE.Vector3(28 * Math.sin(i / 16), 13 * Math.sin(i / 20), -2 * i));
+  const c = make(), k = kart();
+  c.track = { path, step: 2, idx: (i) => i };
+  let high = 0, low = 0, prev = 0;
+  for (let i = 0; i < 185; i++) {
+    const jump = Math.max(0, 1 - ((i - 58) / 8) ** 2);
+    k.seen.copy(path[i]).y += jump * 4;
+    k.seenYaw = Math.atan2(path[i + 1].x - path[i].x, 2);
+    k.progress = i;
+    k.drifting = i < 38;
+    k.turbo = i >= 38 && i < 82 ? 1 : 0;
+    c.update(k, 1 / 40);
+    c.camera.updateMatrixWorld();
+    const projected = k.seen.clone().project(c.camera);
+    assert.ok(Math.abs(projected.x) < 1e-6, `off centre at ${i}`);
+    high = Math.max(high, c.pitch);
+    low = Math.min(low, c.pitch);
+    assert.ok(Math.abs(prev - c.pitch) < 0.05 && Math.abs(c.pitch) <= 0.08);
+    prev = c.pitch;
+  }
+  assert.ok(high > 0.01 && low < -0.01);
+  for (const rear of [true, false]) {
+    c.update(k, 1 / 40, { rear });
+    assert.equal(c.pitch, 0);
+  }
+});
+
+test('the higher chase lens leaves the road ahead clear in either viewport', () => {
+  for (const scale of [1, 0.72]) {
+    const c = make(), k = kart();
+    c.fovScale = scale;
+    c.update(k, 0);
+    c.camera.updateMatrixWorld();
+    const horizon = new THREE.Vector3(0, 0, -10000).project(c.camera);
+    const wheels = k.seen.clone().project(c.camera);
+    assert.ok(horizon.y > 0.4 && horizon.y < 1.05);
+    assert.ok(wheels.y < -0.45 && wheels.y > -0.85);
+  }
+});

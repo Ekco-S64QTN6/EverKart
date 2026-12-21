@@ -1,0 +1,1582 @@
+{
+ "name": "airplane",
+ "zone": "airplane",
+ "title": "Plane of Sky",
+ "sub": "Climb the islands to the Eye of Veeshan",
+ "open": true,
+ "line": "spline",
+ "waypoints": [
+  [
+   1575,
+   536
+  ],
+  [
+   1438,
+   619
+  ],
+  [
+   1275,
+   620
+  ],
+  [
+   1193,
+   460
+  ],
+  [
+   1240,
+   170
+  ],
+  [
+   1215,
+   -180
+  ],
+  [
+   932,
+   -360
+  ],
+  [
+   510,
+   -455
+  ],
+  [
+   112,
+   -315
+  ],
+  [
+   -135,
+   -451
+  ],
+  [
+   -327,
+   -523
+  ],
+  [
+   -466,
+   -633
+  ],
+  [
+   -610,
+   -615
+  ],
+  [
+   -685,
+   -465
+  ],
+  [
+   -545,
+   -312
+  ],
+  [
+   -349,
+   -267
+  ],
+  [
+   -248,
+   -82
+  ],
+  [
+   -164,
+   238
+  ],
+  [
+   172,
+   536
+  ],
+  [
+   237,
+   879
+  ],
+  [
+   375,
+   965
+  ],
+  [
+   578,
+   998
+  ],
+  [
+   788,
+   785
+  ],
+  [
+   865,
+   475
+  ],
+  [
+   888,
+   244
+  ],
+  [
+   996,
+   58
+  ],
+  [
+   1120,
+   -161
+  ],
+  [
+   1085,
+   -416
+  ],
+  [
+   973,
+   -658
+  ],
+  [
+   789,
+   -888
+  ],
+  [
+   526,
+   -990
+  ],
+  [
+   252,
+   -986
+  ],
+  [
+   15,
+   -753
+  ],
+  [
+   -91,
+   -352
+  ],
+  [
+   -12,
+   72
+  ],
+  [
+   269,
+   369
+  ],
+  [
+   488,
+   622
+  ],
+  [
+   511,
+   914
+  ],
+  [
+   382,
+   1041
+  ],
+  [
+   116,
+   1026
+  ],
+  [
+   -132,
+   852
+  ],
+  [
+   -402,
+   838
+  ],
+  [
+   -580,
+   1088
+  ],
+  [
+   -825,
+   1250
+  ],
+  [
+   -1101,
+   1184
+  ],
+  [
+   -1348,
+   938
+  ],
+  [
+   -1500,
+   594
+  ],
+  [
+   -1435,
+   310
+  ],
+  [
+   -1080,
+   -52
+  ],
+  [
+   -830,
+   -25
+  ],
+  [
+   -660,
+   170
+  ],
+  [
+   -636,
+   374
+  ],
+  [
+   -839,
+   498
+  ],
+  [
+   -1116,
+   450
+  ],
+  [
+   -1283,
+   260
+  ],
+  [
+   -1295,
+   15
+  ],
+  [
+   -1498,
+   -326
+  ],
+  [
+   -1508,
+   -662
+  ],
+  [
+   -1336,
+   -1000
+  ],
+  [
+   -1095,
+   -1207
+  ],
+  [
+   -755,
+   -1155
+  ],
+  [
+   -531,
+   -1255
+  ],
+  [
+   -437,
+   -1430
+  ],
+  [
+   -315,
+   -1615
+  ],
+  [
+   30,
+   -1700
+  ]
+ ],
+ "wp_z": [
+  -642,
+  -640,
+  -631,
+  -606,
+  -558,
+  -490,
+  -435,
+  -398,
+  -388,
+  -336,
+  -317,
+  -307,
+  -290,
+  -259,
+  -214,
+  -165,
+  -115,
+  -57,
+  -17,
+  15,
+  31,
+  35,
+  46,
+  59,
+  80,
+  109,
+  148,
+  174,
+  193,
+  214,
+  229,
+  237,
+  262,
+  293,
+  325,
+  363,
+  407,
+  442,
+  463,
+  479,
+  488,
+  504,
+  529,
+  575,
+  626,
+  674,
+  747,
+  811,
+  864,
+  889,
+  912,
+  954,
+  989,
+  1023,
+  1051,
+  1063,
+  1087,
+  1117,
+  1133,
+  1147,
+  1175,
+  1214,
+  1249,
+  1264,
+  1269
+ ],
+ "start_index": 19,
+ "runout": 26,
+ "laps": 1,
+ "half_width": 25,
+ "course": {
+  "skyway": true
+ },
+ "music_zone": "felwithea",
+ "music3d": "felwithea_2.ogg",
+ "people": [
+  "pc_HUM_a3",
+  "pc_BAM_a3",
+  "pc_DWF_a3",
+  "pc_DWM_a3",
+  "pc_HIF_a12",
+  "pc_DAF_a14",
+  "pc_ERF_a10",
+  "pc_ELM_a2",
+  "pc_HUF_a3",
+  "pc_OGM_a3"
+ ],
+ "npcs3d": [
+  {
+   "model": "IMP",
+   "count": 0,
+   "height": 14,
+   "from": "fearplane"
+  }
+ ],
+ "scenes": [
+  {
+   "name": "Thunder Spirit Princess",
+   "model": "FAF",
+   "height": 18,
+   "at": [
+    1323,
+    545.8,
+    -667.1
+   ],
+   "face": "racers"
+  },
+  {
+   "name": "Protector of Sky",
+   "model": "IMP",
+   "height": 37,
+   "at": [
+    -349.7,
+    -628.3,
+    -337.2
+   ],
+   "face": "racers",
+   "gate": true
+  },
+  {
+   "name": "Gorgalosk",
+   "model": "GRG",
+   "height": 42,
+   "at": [
+    239.5,
+    539.4,
+    -118
+   ],
+   "face": "racers",
+   "hover": 90,
+   "gate": true
+  },
+  {
+   "name": "Noble Dojorn",
+   "model": "EFR",
+   "height": 31,
+   "at": [
+    425.2,
+    1033.5,
+    -8.3
+   ],
+   "face": "racers",
+   "gate": true
+  },
+  {
+   "name": "Keeper of Souls",
+   "model": "PEG",
+   "height": 35,
+   "at": [
+    936.1,
+    -836.9,
+    187.2
+   ],
+   "face": "racers",
+   "gate": true
+  },
+  {
+   "name": "The Spiroc Lord",
+   "model": "AVI",
+   "height": 37,
+   "at": [
+    -710.4,
+    1020.3,
+    469.9
+   ],
+   "face": "racers",
+   "gate": true
+  },
+  {
+   "name": "Bazzt Zzzt",
+   "model": "BIX",
+   "height": 30,
+   "at": [
+    -1167.1,
+    138.2,
+    817.5
+   ],
+   "face": "racers",
+   "hover": 22,
+   "gate": true
+  },
+  {
+   "name": "Sister of the Spire",
+   "model": "DJI",
+   "height": 41,
+   "at": [
+    -1282.8,
+    -1175.9,
+    1040
+   ],
+   "face": "racers",
+   "hover": 99,
+   "gate": true
+  },
+  {
+   "name": "Hand of Veeshan",
+   "model": "EFR",
+   "height": 26,
+   "at": [
+    -322.2,
+    -1506.9,
+    1244.4
+   ],
+   "face": "racers",
+   "hover": 41
+  },
+  {
+   "name": "Eye of Veeshan",
+   "model": "FDR",
+   "height": 33,
+   "at": [
+    -385.5,
+    -1391.1,
+    1235
+   ],
+   "face": "racers",
+   "hover": 14,
+   "gate": true
+  }
+ ],
+ "vignettes": [
+  {
+   "kind": "named",
+   "name": "Thunder Spirit Princess",
+   "title": "Thunder Spirit Princess",
+   "rank": 6
+  },
+  {
+   "kind": "named",
+   "name": "Protector of Sky",
+   "title": "Protector of Sky",
+   "rank": 5
+  },
+  {
+   "kind": "named",
+   "name": "Gorgalosk",
+   "title": "Gorgalosk",
+   "rank": 4
+  },
+  {
+   "kind": "named",
+   "name": "Noble Dojorn",
+   "title": "Noble Dojorn",
+   "rank": 8
+  },
+  {
+   "kind": "named",
+   "name": "Keeper of Souls",
+   "title": "Keeper of Souls",
+   "rank": 2
+  },
+  {
+   "kind": "named",
+   "name": "The Spiroc Lord",
+   "title": "The Spiroc Lord",
+   "rank": 7
+  },
+  {
+   "kind": "named",
+   "name": "Bazzt Zzzt",
+   "title": "Bazzt Zzzt",
+   "rank": 9
+  },
+  {
+   "kind": "named",
+   "name": "Sister of the Spire",
+   "title": "Sister of the Spire",
+   "rank": 3
+  },
+  {
+   "kind": "named",
+   "name": "Hand of Veeshan",
+   "title": "Hand of Veeshan",
+   "rank": 10
+  },
+  {
+   "kind": "named",
+   "name": "Eye of Veeshan",
+   "title": "Eye of Veeshan",
+   "rank": 1
+  }
+ ],
+ "life": [
+  {
+   "title": "The Key Master's queue",
+   "kind": "work",
+   "at": [
+    1292.8,
+    553.3,
+    -666.3
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_DWM_a3"
+     ],
+     "count": 1,
+     "does": "watch",
+     "height": 6,
+     "place": "center"
+    },
+    {
+     "who": [
+      "pc_HUM_a3",
+      "pc_BAM_a3",
+      "pc_DWF_a3",
+      "pc_DWM_a3",
+      "pc_HIF_a12",
+      "pc_DAF_a14",
+      "pc_ERF_a10",
+      "pc_ELM_a2",
+      "pc_HUF_a3",
+      "pc_OGM_a3"
+     ],
+     "count": 6,
+     "does": "shop",
+     "height": 6,
+     "place": "ring",
+     "ring": 8
+    }
+   ]
+  },
+  {
+   "title": "A blessing before the crossing",
+   "kind": "ritual",
+   "at": [
+    1249,
+    528,
+    -673
+   ],
+   "roles": [
+    {
+     "who": [
+      "pc_ERF_a10",
+      "pc_DAF_a14",
+      "pc_HIF_a12"
+     ],
+     "count": 4,
+     "does": "chant",
+     "height": 6,
+     "ring": 9
+    },
+    {
+     "who": [
+      "pc_OGM_a3"
+     ],
+     "count": 1,
+     "does": "pray",
+     "height": 6,
+     "place": "center"
+    }
+   ]
+  },
+  {
+   "title": "Thunder spirit court",
+   "kind": "watch",
+   "at": [
+    1323,
+    546,
+    -667
+   ],
+   "roles": [
+    {
+     "who": [
+      "FAF"
+     ],
+     "count": 7,
+     "does": "watch",
+     "height": 10,
+     "place": "ring",
+     "ring": 23
+    }
+   ]
+  },
+  {
+   "title": "Thunder spirits",
+   "kind": "loop",
+   "at": [
+    1285,
+    608,
+    -652
+   ],
+   "roles": [
+    {
+     "who": [
+      "FAF"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 11,
+     "alt": [
+      36,
+      46
+     ],
+     "reach": [
+      48,
+      58
+     ],
+     "speed": [
+      13,
+      19
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Winds of the first ascent",
+   "kind": "loop",
+   "at": [
+    1230,
+    165,
+    -554
+   ],
+   "roles": [
+    {
+     "who": [
+      "DRI"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 11,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      68,
+      84
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "Azaracks on patrol",
+   "kind": "loop",
+   "at": [
+    510,
+    -455,
+    -385
+   ],
+   "roles": [
+    {
+     "who": [
+      "IMP"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 15,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      62,
+      78
+     ],
+     "speed": [
+      17,
+      23
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "The broken mirror",
+   "kind": "story",
+   "at": [
+    -192.2,
+    -520.2,
+    -333.9
+   ],
+   "roles": [
+    {
+     "who": [
+      "IMP"
+     ],
+     "count": 3,
+     "does": "guard",
+     "height": 12,
+     "place": "line",
+     "gap": 8
+    },
+    {
+     "who": [
+      "IMP"
+     ],
+     "count": 2,
+     "does": "pace",
+     "height": 14,
+     "reach": 6,
+     "place": "line",
+     "at": [
+      0,
+      14
+     ],
+     "gap": 15
+    }
+   ]
+  },
+  {
+   "title": "Above the Protector",
+   "kind": "loop",
+   "at": [
+    -389,
+    -538,
+    -324
+   ],
+   "roles": [
+    {
+     "who": [
+      "IMP"
+     ],
+     "count": 4,
+     "does": "fly",
+     "height": 14,
+     "alt": [
+      40,
+      52
+     ],
+     "reach": [
+      64,
+      80
+     ],
+     "speed": [
+      19,
+      25
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Avenging gazers",
+   "kind": "loop",
+   "at": [
+    -249,
+    -94,
+    -112
+   ],
+   "roles": [
+    {
+     "who": [
+      "BEH"
+     ],
+     "count": 4,
+     "does": "fly",
+     "height": 13,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      42,
+      58
+     ],
+     "speed": [
+      12,
+      18
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Heart harpies",
+   "kind": "loop",
+   "at": [
+    58,
+    417,
+    -28
+   ],
+   "roles": [
+    {
+     "who": [
+      "HAR"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 16,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      78,
+      94
+     ],
+     "speed": [
+      24,
+      30
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "The watchful guard",
+   "kind": "loop",
+   "at": [
+    849,
+    461,
+    56
+   ],
+   "roles": [
+    {
+     "who": [
+      "GRG",
+      "HAR"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 18,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      75,
+      91
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "A storm of swords",
+   "kind": "loop",
+   "at": [
+    365,
+    956,
+    39
+   ],
+   "roles": [
+    {
+     "who": [
+      "DER"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 12,
+     "alt": [
+      21,
+      33
+     ],
+     "reach": [
+      46,
+      62
+     ],
+     "speed": [
+      26,
+      32
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Soul carriers",
+   "kind": "loop",
+   "at": [
+    1103,
+    -266,
+    162
+   ],
+   "roles": [
+    {
+     "who": [
+      "GRI"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 18,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      80,
+      96
+     ],
+     "speed": [
+      29,
+      35
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "The soul harvest",
+   "kind": "story",
+   "at": [
+    889,
+    -871,
+    192
+   ],
+   "roles": [
+    {
+     "who": [
+      "PEG"
+     ],
+     "count": 3,
+     "does": "graze",
+     "height": 14
+    },
+    {
+     "who": [
+      "GRI"
+     ],
+     "count": 3,
+     "does": "wander",
+     "height": 16
+    }
+   ]
+  },
+  {
+   "title": "The white herd",
+   "kind": "loop",
+   "at": [
+    781,
+    -902,
+    215
+   ],
+   "roles": [
+    {
+     "who": [
+      "PEG"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 17,
+     "alt": [
+      32,
+      44
+     ],
+     "reach": [
+      88,
+      104
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Essence carriers",
+   "kind": "loop",
+   "at": [
+    10,
+    -773,
+    263
+   ],
+   "roles": [
+    {
+     "who": [
+      "GRI"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 16,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      83,
+      99
+     ],
+     "speed": [
+      26,
+      32
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "Wings over the chains",
+   "kind": "loop",
+   "at": [
+    -21,
+    73,
+    331
+   ],
+   "roles": [
+    {
+     "who": [
+      "HAR"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 15,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      65,
+      81
+     ],
+     "speed": [
+      19,
+      25
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Passing the mill",
+   "kind": "loop",
+   "at": [
+    461,
+    800,
+    432
+   ],
+   "roles": [
+    {
+     "who": [
+      "PEG"
+     ],
+     "count": 4,
+     "does": "fly",
+     "height": 16,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      87,
+      103
+     ],
+     "speed": [
+      29,
+      35
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "Gleaming wings",
+   "kind": "loop",
+   "at": [
+    151,
+    1027,
+    485
+   ],
+   "roles": [
+    {
+     "who": [
+      "DRI"
+     ],
+     "count": 6,
+     "does": "fly",
+     "height": 14,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      61,
+      77
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "The challengers",
+   "kind": "duel",
+   "at": [
+    -466,
+    1009,
+    460
+   ],
+   "roles": [
+    {
+     "who": [
+      "AVI"
+     ],
+     "count": 4,
+     "does": "spar",
+     "height": 13
+    }
+   ]
+  },
+  {
+   "title": "The Spiroc vanguard",
+   "kind": "watch",
+   "at": [
+    -497,
+    1108,
+    473
+   ],
+   "roles": [
+    {
+     "who": [
+      "AVI"
+     ],
+     "count": 4,
+     "does": "guard",
+     "height": 15,
+     "place": "line",
+     "gap": 7
+    },
+    {
+     "who": [
+      "AVI"
+     ],
+     "count": 1,
+     "does": "pace",
+     "height": 17,
+     "reach": 22,
+     "at": [
+      0,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Wind from the hive",
+   "kind": "loop",
+   "at": [
+    -1134,
+    1160,
+    628
+   ],
+   "roles": [
+    {
+     "who": [
+      "WAS"
+     ],
+     "count": 7,
+     "does": "fly",
+     "height": 12,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      53,
+      69
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "Scouts on the updraft",
+   "kind": "loop",
+   "at": [
+    -1479,
+    547,
+    761
+   ],
+   "roles": [
+    {
+     "who": [
+      "WAS"
+     ],
+     "count": 8,
+     "does": "fly",
+     "height": 11,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      57,
+      73
+     ],
+     "speed": [
+      27,
+      33
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "The hive guard",
+   "kind": "watch",
+   "at": [
+    -1129,
+    102,
+    793
+   ],
+   "roles": [
+    {
+     "who": [
+      "BIX"
+     ],
+     "count": 5,
+     "does": "guard",
+     "height": 13,
+     "place": "line",
+     "gap": 5
+    },
+    {
+     "who": [
+      "BIX"
+     ],
+     "count": 1,
+     "does": "pace",
+     "height": 12
+    }
+   ]
+  },
+  {
+   "title": "Swarm of Bazzt Zzzt",
+   "kind": "loop",
+   "at": [
+    -1161,
+    -11,
+    855
+   ],
+   "roles": [
+    {
+     "who": [
+      "WAS",
+      "BIX"
+     ],
+     "count": 8,
+     "does": "fly",
+     "height": 13,
+     "alt": [
+      39,
+      51
+     ],
+     "reach": [
+      76,
+      92
+     ],
+     "speed": [
+      30,
+      36
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Bixie outriders",
+   "kind": "loop",
+   "at": [
+    -665,
+    251,
+    925
+   ],
+   "roles": [
+    {
+     "who": [
+      "BIX"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 14,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      53,
+      69
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Windriders",
+   "kind": "loop",
+   "at": [
+    -1078,
+    448,
+    1023
+   ],
+   "roles": [
+    {
+     "who": [
+      "DRK"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 21,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      86,
+      102
+     ],
+     "speed": [
+      30,
+      36
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "Greater sphinxes",
+   "kind": "loop",
+   "at": [
+    -1417,
+    -200,
+    1078
+   ],
+   "roles": [
+    {
+     "who": [
+      "SPH"
+     ],
+     "count": 3,
+     "does": "fly",
+     "height": 21,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      81,
+      97
+     ],
+     "speed": [
+      22,
+      28
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Guardians of the spire",
+   "kind": "watch",
+   "at": [
+    -1282,
+    -858,
+    1068
+   ],
+   "roles": [
+    {
+     "who": [
+      "SPH"
+     ],
+     "count": 2,
+     "does": "guard",
+     "height": 22,
+     "place": "line",
+     "gap": 6
+    }
+   ]
+  },
+  {
+   "title": "Fatestealers",
+   "kind": "loop",
+   "at": [
+    -1500,
+    -697,
+    1121
+   ],
+   "roles": [
+    {
+     "who": [
+      "DRK"
+     ],
+     "count": 6,
+     "does": "fly",
+     "height": 20,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      94,
+      110
+     ],
+     "speed": [
+      32,
+      38
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Heartsbane drakes",
+   "kind": "loop",
+   "at": [
+    -853,
+    -1161,
+    1175
+   ],
+   "roles": [
+    {
+     "who": [
+      "DRK"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 18,
+     "alt": [
+      46,
+      58
+     ],
+     "reach": [
+      76,
+      92
+     ],
+     "speed": [
+      26,
+      32
+     ],
+     "flock": true
+    }
+   ]
+  },
+  {
+   "title": "Butterfly Island",
+   "kind": "loop",
+   "at": [
+    -439,
+    -1394,
+    1247
+   ],
+   "roles": [
+    {
+     "who": [
+      "FDR"
+     ],
+     "count": 9,
+     "does": "fly",
+     "height": 12,
+     "alt": [
+      30,
+      42
+     ],
+     "reach": [
+      66,
+      82
+     ],
+     "speed": [
+      16,
+      22
+     ],
+     "flock": false
+    }
+   ]
+  },
+  {
+   "title": "Keepers of the last key",
+   "kind": "loop",
+   "at": [
+    -155,
+    -1669,
+    1270
+   ],
+   "roles": [
+    {
+     "who": [
+      "DRI"
+     ],
+     "count": 5,
+     "does": "fly",
+     "height": 14,
+     "alt": [
+      35,
+      47
+     ],
+     "reach": [
+      58,
+      74
+     ],
+     "speed": [
+      18,
+      24
+     ],
+     "flock": true
+    }
+   ]
+  }
+ ]
+}

@@ -10,8 +10,8 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 export const TUNING = {
   accel: 72, maxSpeed: 80, reverseMax: 24, brake: 120, coast: 16,
   turnRate: 2.2, steerResponse: 10, grip: 9, driftGrip: 2.4,
-  driftTurnOut: 1.15, driftTurnIn: 2.8, hop: 16, turboScale: 1.28,
-  turbo1: [0.9, 0.7], turbo2: [2.0, 1.3],          // [charge needed, boost seconds]
+  driftTurnOut: 0.28, driftTurnIn: 2.8, hop: 16, turboScale: 1.28,
+  turbo1: [0.7, 0.75], turbo2: [1.55, 1.4],          // [charge needed, boost seconds]
   gravity: 150, stepUp: 7, snapDown: 9, radius: 3.2, height: 7.5,  // walls checked above step height
   speedClass: 1,                                    // the race's engine class (settings.js SPEED_CLASSES)
 };
@@ -33,6 +33,7 @@ export class Kart {
     this.driftDir = 0;
     this.charge = 0;
     this.turbo = 0;
+    this.draft = this.draftCool = 0;
     this.groundNormal = UP.clone();
     this.mesh = makeKartMesh(color);
     this.quat = new THREE.Quaternion();
@@ -87,15 +88,19 @@ export class Kart {
     let rate;
     if (this.drifting) {
       const inward = this.steerS * this.driftDir;                     // -1 steer out .. 1 steer in
-      rate = this.driftDir * THREE.MathUtils.lerp(T.driftTurnOut, T.driftTurnIn, (inward + 1) / 2) * (1 + (P.steer - 1) * 0.5);
-      this.charge += dt * (0.7 + 0.7 * Math.max(0, inward));
+      // Neutral holds a sweeper. Counter-steer opens it up, steering in tightens it.
+      const arc = inward < 0 ? THREE.MathUtils.lerp(0.91, T.driftTurnOut, -inward) : THREE.MathUtils.lerp(0.91, T.driftTurnIn, inward);
+      rate = this.driftDir * arc * (1 + (P.steer - 1) * 0.5);
+      this.charge += dt * P.charge * (0.94 + 0.52 * inward);
     } else {
       // turning needs a little speed - or the gas pressed, so you can always steer away from a wall
       const low = THREE.MathUtils.clamp(Math.max(Math.abs(along), Math.abs(throttle) * 14) / 22, 0, 1);
       const high = 1 - 0.25 * THREE.MathUtils.clamp((Math.abs(along) - 45) / 35, 0, 1);
       rate = this.steerS * T.turnRate * P.steer * low * high * (along < -1 || (Math.abs(along) <= 1 && throttle < 0) ? -1 : 1);
     }
-    this.yaw += rate * dt;
+    // Retain steering authority at 150cc without changing low-speed manoeuvres.
+    const response = 1 + Math.max(0, T.speedClass - 1) * 0.6 * THREE.MathUtils.smoothstep(along, 55, 100);
+    this.yaw += rate * dt * response;
 
     // engine, brakes, turbo - along the new heading; sideways slide decays with grip
     const f = this.forward();
@@ -103,14 +108,18 @@ export class Kart {
     const lat = this.vel.clone().addScaledVector(f, -along);
     // off the track the ground slows you (a boost carries you over it)
     const rough = this.offRoad && !(this.turbo > 0 || this.boost > 0) ? 0.6 : 1;
-    const max = T.maxSpeed * T.speedClass * P.top * this.maxSpeedScale * (this.effectScale ?? 1) * (this.turbo > 0 ? T.turboScale : 1) * rough;
-    if (this.turbo > 0) { this.turbo -= dt; along = Math.max(along, max * 0.97); }
+    if (throttle < 0 || this.spin > 0) this.turbo = 0;
+    // Turning hard scrubs speed. Grip matters especially on a long, tight line.
+    const scrub = this.drifting ? 0 : THREE.MathUtils.smoothstep(Math.abs(rate), 0.4, 1.65) * (0.105 / P.grip ** 3);
+    const turbo = this.turbo > 0 && !(this.boost > 0) ? T.turboScale : 1;
+    const max = T.maxSpeed * T.speedClass * P.top * this.maxSpeedScale * (this.effectScale ?? 1) * turbo * rough * (1 - scrub);
+    if (this.turbo > 0) { this.turbo = Math.max(0, this.turbo - dt); along = Math.max(along, max * 0.97); }
     if (throttle > 0) along += T.accel * T.speedClass * P.accel * (this.accelScale ?? 1) * throttle * dt * Math.max(0, 1 - Math.max(0, along) / max) ** 0.6;
-    else if (throttle < 0) along -= (along > 0 ? T.brake : T.accel * 0.6) * -throttle * dt;
+    else if (throttle < 0) along -= (along > 0 ? T.brake * T.speedClass : T.accel * 0.6) * -throttle * dt;
     else along -= Math.sign(along) * Math.min(Math.abs(along), T.coast * dt);
     if (along > max) along -= (along - max) * Math.min(1, 2 * dt);
     along = Math.max(along, -T.reverseMax);
-    lat.multiplyScalar(Math.exp(-(this.drifting ? T.driftGrip : T.grip) * P.grip * dt));
+    lat.multiplyScalar(Math.exp(-(this.drifting ? T.driftGrip : T.grip) * response * P.grip * dt));
     this.vel.copy(f).multiplyScalar(along).add(lat);
 
     // horizontal move: slide along walls with a small bounce
@@ -203,6 +212,8 @@ export class Kart {
     this.vy = 0;
     this.drifting = false;
     this.turbo = 0;
+    this.draft = this.draftCool = 0;
+    this.charge = this.steerS = 0;
     this.pose();
     this.mark();                        // (it is there at once, not drawn on its way)
     this.draw(1);

@@ -3,7 +3,7 @@
 // itself there (dispose): starting again is a new Race on the same stage, in an instant.
 import { profileOf } from './racers.js';
 import * as THREE from 'three';
-import { Kart, seatDriver, animateKart } from './kart.js';
+import { Kart, TUNING, seatDriver, animateKart } from './kart.js';
 import { Driver } from './race.js';
 import { RaceSim, STEP, gridSlots, placeOnGrid } from './sim.js';
 import { ItemSystem } from './items.js';
@@ -208,6 +208,7 @@ class Race {
       if (!v) continue;
       if (e.what === 'finish') sfx.play('ding', { vol: 0.9 });      // EQ's level-up ding
       else if (e.what === 'spin') v.seat.rumble(0.8, 300);
+      else if (e.what === 'draft') sfx.play('whoosh', { vol: 0.45 });
       else if (e.what === 'turbo') v.seat.rumble(0.35, 150);
       else if (e.what === 'bump') { sfx.play('bump', { vol: Math.min(1, e.hard / 30) }); v.seat.rumble(Math.min(0.6, e.hard / 60), 120); }
       else if (e.what === 'lap' && e.lap === this.spec.laps - 1) { v.note = { text: 'Final lap', until: t + 2.2 }; }
@@ -234,7 +235,7 @@ class Race {
       v.hud.update(t, order.indexOf(kart) + 1, karts);
       v.hud.message(this.message(v, t, order));
       const sp = Math.abs(kart.speed), quiet = this.views.length > 1 ? 0.6 : 1;   // each kart's rumble follows its speed
-      this.rolling[i].rate(0.55 + Math.min(1.3, sp / 80) * 0.75);
+      this.rolling[i].rate(0.55 + Math.min(1.42, sp / (80 + 0.45 * (this.spec.cls.speed - 1) * 80)) * 0.75);
       this.rolling[i].volume(quiet * (!whole && !kart.finished ? 0.08 + 0.32 * Math.min(1, sp / 70) : 0.05));
     });
     this.map?.(karts, ...this.views.map((v) => v.kart));
@@ -267,7 +268,7 @@ class Race {
     const side = new THREE.Vector3(Math.cos(k.seenYaw), 0, Math.sin(k.seenYaw)), fwd = new THREE.Vector3(Math.sin(k.seenYaw), 0, -Math.cos(k.seenYaw));
     const rear = (s) => k.seen.clone().addScaledVector(fwd, -3.3).addScaledVector(side, 2.3 * s).add(new THREE.Vector3(0, 0.7, 0));
     if (k.drifting && k.charge > 0.25) {
-      const c = k.charge >= 2 ? [1, 0.55, 0.15] : k.charge >= 0.9 ? [0.35, 0.65, 1] : [1, 0.95, 0.8];
+      const c = k.charge >= TUNING.turbo2[0] ? [1, 0.55, 0.15] : k.charge >= TUNING.turbo1[0] ? [0.35, 0.65, 1] : [1, 0.95, 0.8];
       LOOKS.driftSpark(fx, rear(1), c);
       LOOKS.driftSpark(fx, rear(-1), c);
     }

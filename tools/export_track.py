@@ -54,7 +54,7 @@ def course_line(cfg, step=6.0):
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fine, axis=0), axis=1))]
     n = max(4, int(round(d[-1] / step)))
     at = np.linspace(0, d[-1], n, endpoint=not closed)
-    return np.stack([np.interp(at, d, fine[:, 0]), np.interp(at, d, fine[:, 1])], axis=1)
+    return np.stack([np.interp(at, d, axis) for axis in fine.T], axis=1)
 
 
 def shift(p, k, closed=True):
@@ -464,6 +464,16 @@ def main(name):
     cfg = json.loads((ROOT / "tracks" / f"{name}.json").read_text())
     zone = cfg["zone"]
     closed = not cfg.get("open")                      # an open course runs start to finish once
+    if cfg.get("course", {}).get("skyway"):
+        # A freestanding road has no floor to pathfind on. Fit and resample all
+        # three axes together, including the length of the climb in the spacing.
+        if not closed and cfg.get("line") == "spline" and len(cfg.get("wp_z", [])) == len(cfg["waypoints"]):
+            wp = np.column_stack((cfg["waypoints"], cfg["wp_z"]))
+            x, y, z = course_line({**cfg, "waypoints": wp}).T
+            game = np.column_stack((x, z, -y))
+            room = np.full(len(game), cfg["half_width"] + 3.0)
+            return write_course(cfg, game, cfg["start_index"], room, room, room)
+        raise RouteError(["A skyway needs an open spline with a height for each waypoint"])
     # plan on the zone as it was before any road was cleared: a route planned on its own clearing
     # moves each time it is built
     col = np.load(WORK / "zones" / zone / "planner.npz")
@@ -852,6 +862,14 @@ def main(name):
     if broken:
         raise RouteError(broken)
 
+    write_course(cfg, game, start, room, room_r, room_l, shared, later, ring_out, deck, bridges_out, navgrid)
+
+
+def write_course(cfg, game, start, room, room_r, room_l, shared=None, later=None, ring_out=None,
+                 deck=None, bridges_out=None, navgrid=None):
+    name, zone = cfg["name"], cfg["zone"]
+    closed = not cfg.get("open")
+    z = game[:, 1]
     # start grid: two staggered columns along the route behind the line
     fwd = game[start + 1] - game[start]
     fwd[1] = 0
@@ -872,7 +890,7 @@ def main(name):
     heading = round(float(np.arctan2(fwd[0], -fwd[2])), 9)
     # course dressing textures (road surface, kerbs, rails, posts) from the zone's own files
     course = dict(cfg.get("course", {}))
-    if course:
+    if course and not course.get("skyway"):
         import io
         from export_gltf import encode
         from PIL import Image

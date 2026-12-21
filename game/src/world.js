@@ -11,6 +11,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 // which sky set of sky.wld it shows (0 = none: the horizon is the fog colour), its fog
 // colour and the distances the fog runs between.
 export const ZONE_HEADER = {
+  'airplane.glb': { sky: 4, fog: [193, 206, 254], fogClip: [440, 3350], clip: [600, 4100] },   // room to see the next tier
   'templeveeshan.glb': { sky: 0, fog: [60, 10, 10], fogClip: [30, 300], clip: [100, 1200] },
   'kael.glb': { sky: 0, fog: [10, 10, 50], fogClip: [20, 500], clip: [300, 600] },
   'gfaydark.glb': { sky: 0, fog: [230, 255, 200], fogClip: [10, 500], clip: [250, 750] },
@@ -35,6 +36,7 @@ export const ZONE_HEADER = {
 // and 1 are the default sky), and the hour a race starts at. Nektulos is played at night,
 // where it stays. Plane of Mischief is a forest under a canopy: its fog colour, dimmed.
 export const ZONE_LOOK = {
+  'airplane.glb': { ambient: 0.80, gain: 1.6, open: true, hour: 13.5, lockHour: true },
   'templeveeshan.glb': { ambient: 0.32, gain: 1.6 },
   'kael.glb': { ambient: 0.40, gain: 1.8 },
   'gfaydark.glb': { ambient: 0.45, gain: 1.4, open: true, hour: 12 },
@@ -115,7 +117,6 @@ export async function loadZone(file, params) {
       transparent: src.transparent,
       opacity: src.opacity,
       alphaTest: src.alphaTest,
-      alphaToCoverage: src.alphaTest > 0,        // leaves and railings: smooth cut-out edges (with MSAA)
       side: src.side,
       depthWrite: !src.transparent,
     });

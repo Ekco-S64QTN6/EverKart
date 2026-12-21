@@ -1,5 +1,6 @@
 // A player's HUD, laid over their view: lap and time, spell, place, map, the messages. Split screen
 // draws one per view, smaller.
+import { DRAFT } from './draft.js';
 import { SPELLS } from './items.js';
 import { makeMinimap } from './course.js';
 
@@ -8,7 +9,7 @@ export const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n %
 
 const HTML = `<div class="racebox panel"><div class="lap"></div><div class="time"></div><div class="best"></div></div>
   <div class="item panel"><span class="hint">no spell</span></div>
-  <div class="pos"></div><div class="msg"></div><div class="title panel"></div><div class="feed"></div>`;
+  <div class="draft" hidden></div><div class="pos"></div><div class="msg"></div><div class="title panel"></div><div class="feed"></div>`;
 
 export class Hud {
   // kart: whose; track, laps, title: the race's
@@ -20,7 +21,7 @@ export class Hud {
     this.root.className = 'hud';
     this.root.innerHTML = HTML;
     this.root.hidden = hidden;
-    this.el = Object.fromEntries(['lap', 'time', 'best', 'item', 'pos', 'msg', 'title', 'feed'].map((c) => [c, this.root.querySelector(`.${c}`)]));
+    this.el = Object.fromEntries(['lap', 'time', 'best', 'item', 'pos', 'draft', 'msg', 'title', 'feed'].map((c) => [c, this.root.querySelector(`.${c}`)]));
     this.el.title.textContent = track.data.title;
     this.drawMap = minimap ? makeMinimap(track, this.root) : null;
     this.shown = {};
@@ -56,6 +57,12 @@ export class Hud {
   update(t, place, karts) {
     const k = this.kart;
     const ord = ordinal(place);
+    const flying = k.turbo > 0 && k.draftCool > DRAFT.cooldown - DRAFT.duration;
+    this.el.draft.hidden = k.finished || !(flying || k.draft > 0);
+    if (!this.el.draft.hidden) {
+      this.text('draft', flying ? 'Slipstream!' : 'Drafting');
+      this.el.draft.style.setProperty('--charge', (flying ? 100 : k.draft * 100) + '%');
+    }
     this.text('pos', `${place}<small>${ord.slice(String(place).length)}</small>`, true);
     this.text('item', k.item ? `<img src="icons/${SPELLS[k.item].icon}.png" alt=""><span>${SPELLS[k.item].name}</span>` : '<span class="hint">no spell</span>', true);
     this.text('lap', this.track.open ? `${this.done(k)}% of the way` : `Lap ${Math.min(this.laps, Math.max(1, k.lap + 1))} / ${this.laps}`);

@@ -23,7 +23,8 @@ const log = (line) => window.everkart?.log?.(line);   // a line in the desktop a
 addEventListener('error', (e) => console.error('[error]', e.message, e.filename ? `${e.filename}:${e.lineno}` : '', e.error?.stack || ''));
 addEventListener('unhandledrejection', (e) => console.error('[unhandled]', e.reason?.stack || e.reason));
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+// MSAA intermittently loses whole draws on ANGLE/NVIDIA even in a frozen scene (render_check.mjs).
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 const pixelRatio = () => Math.min(devicePixelRatio, 2) * settings().renderScale;   // the options' render resolution
 let fitted = '';
 const size = () => {

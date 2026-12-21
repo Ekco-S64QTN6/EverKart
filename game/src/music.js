@@ -1,15 +1,12 @@
-// The music: DJ NeoBitz's remixes of EverQuest's tunes (soundtrack/, they ship with the game) where he
-// made one of the track's, else EverQuest's own tune for the zone, as it was scored (General MIDI, built
-// from the player's files by tools/export_music.py) - or EverQuest's own everywhere: the player chooses.
-// The menus have their own: his Kelethin remix. One tune at a time, looped (a remix from where its loop
-// starts, after its intro), through the sound effects' audio context (so it pauses with them). The last
-// lap leaves it alone (it was once quickened, a tape run faster: it changed the song, and was unwanted).
+// Three soundtracks. The race mix and the original score are built from the player's
+// files. Keep the menu remix, and fall back to it for the menu between tracks.
 import { SONGS, remixOf } from './soundtrack/index.js';
 
-// what to try for a track, the player's choice first: { what, url, start, end } ('neobitz' or 'eq')
+// what to try for a track, the player's choice first: { what, url, start, end } ('race', 'neobitz' or 'eq')
 export function musicFiles(track, tune, style) {
   const remix = remixOf(track), own = tune ? { what: tune, url: `music/${tune}` } : null;
   const mix = remix && { what: remix.title, url: remix.url, start: remix.start, end: remix.end };
+  if (style === 'race' && tune) return [{ what: `race_${tune}`, url: `music/race_${tune}` }, mix, own].filter(Boolean);
   return (style === 'eq' ? [own, mix] : [mix, own]).filter(Boolean);
 }
 
@@ -48,7 +45,8 @@ export class Music {
     src.buffer = buffer;
     src.loop = true;
     if (got.end) { src.loopStart = got.start; src.loopEnd = got.end; }
-    gain.gain.value = this.level;
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(this.level, ctx.currentTime, 0.1);
     src.connect(gain).connect(ctx.destination);
     src.start();
     this.playing = { what: got.what, src, gain };

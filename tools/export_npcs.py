@@ -472,8 +472,14 @@ def people_of(cfg):
         m = re.fullmatch(r"pc_([A-Z]{3})_a(\d+)", f)
         if not m:
             raise SystemExit(f"{cfg['name']}: {f} is not pc_<race>_a<armor>")
-        out.append((f, m[1], int(m[2])))
-    return out
+        # Also supply the alternatives the scene dresser may pick. Keep monks in
+        # their own body and never substitute a metal torso for a robe.
+        armor = int(m[2])
+        sets = WARDROBE["armor"]
+        options = sets["robe"] if armor >= 10 else [] if armor == 4 else sets["town"] + sets["raid"]
+        for a in [armor, *options]:
+            out.append((f"pc_{m[1]}_a{a}", m[1], a))
+    return list(dict.fromkeys(out))
 
 
 @functools.lru_cache(maxsize=3)
@@ -559,7 +565,7 @@ def main_skinned(names):
         raise SystemExit("these models were not exported:\n  " + "\n  ".join(wrong))
     # in no scene any more, worn by nobody any more
     made = {j[1] for j in jobs}
-    worn = set(WARDROBE["visitors"]) | {f for t in (ROOT / "tracks").glob("*.json") for f, _, _ in people_of({"name": t.stem, **json.loads(t.read_text())})}
+    worn = {f for f, _, _ in heroes} | {f for t in (ROOT / "tracks").glob("*.json") for f, _, _ in people_of({"name": t.stem, **json.loads(t.read_text())})}
     for old in (PUBLIC / "npcs").glob("*.glb"):
         if old.stem not in worn if old.stem.startswith("pc_") else any(old.stem.startswith(cfg["zone"] + "_") for cfg in tracks) and old.stem not in made:
             old.unlink()

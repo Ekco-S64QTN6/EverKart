@@ -7,6 +7,9 @@
 //   - crowds cheering and waving the karts by; raids, kiters, the zone's named NPCs
 //   - dragons that breathe fire at passing karts
 // Scenery only - karts pass through.
+import { LENS } from './camera.js';
+import { attach } from './equipment.js';
+import { laneAt, trainAt } from './procession.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -186,7 +189,7 @@ const turnTo = (s, want, dt, rate = 6) => {                 // turn towards a he
 // backwards from its end (getting up: the sit-down clip in reverse). Returns the clip's length.
 function setAct(s, a, { fade = 0.3, once = false, hold = false, speed = 1, back = false } = {}) {
   if (!a) return 0;
-  if (a === s.cur && !once && !back) { a.timeScale = speed; return a.getClip().duration / speed; }
+  if (a === s.cur && !s.oneShot && !once && !back) { a.timeScale = speed; return a.getClip().duration / speed; }
   a.reset();
   a.setLoop(once || back ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
   a.clampWhenFinished = true;                       // (a clip that ran out would leave the bare bind pose)
@@ -242,17 +245,20 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   await Promise.all(loadouts.items().map(async (name) => { items[name] = await loadItem(name); }));
 
   function spawn(model, height, pos, yaw, opts = {}) {
+    let gear = null;
+    if (wearer(model.file)) {
+      const choices = model.choices ?? [model];
+      const outfit = loadouts.dress(choices.map((m) => m.file), pos, opts);
+      model = choices.find((m) => m.file === outfit.file);
+      gear = outfit.gear;
+    }
     const npc = cloneSkinned(model.root);
-    const gear = !opts.unarmed && model.file.startsWith('pc_') && loadouts.choose(model.file, pos, opts.gear);
     if (gear) {                                        // weapons in hand, shield on the arm
-      const bone = (tail) => { let b = null; npc.traverse((o) => { if (!b && o.name.endsWith(tail)) b = o; }); return b; };
-      const hold = (item, tail) => {
-        const b = item && items[item] && bone(tail), o = b && items[item].clone();
-        if (o) { o.rotation.z = THREE.MathUtils.degToRad(WARDROBE.turn[item] ?? 0); b.add(o); }
-      };
-      hold(gear.main, 'R_POINT_TRACK');
-      hold(gear.off, 'L_POINT_TRACK');
-      hold(gear.shield, 'SHIELD_POINT_TRACK');
+      for (const [hand, name] of [['R', gear.main], ['L', gear.off], ['S', gear.shield]]) {
+        if (name && (!items[name] || !attach(npc, hand, items[name].clone(), WARDROBE.turn[name], WARDROBE.yaw[name]))) {
+          console.warn(`${model.file}: missing ${hand} attachment or item ${name}`);
+        }
+      }
     }
     npc.scale.setScalar(height / model.height);
     npc.position.copy(pos);
@@ -262,13 +268,20 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     const clip = (name) => model.clips.find((c) => c.name === name);
     const act = (name) => (clip(name) ? mixer.clipAction(clip(name)) : null);
     const style = opts.style || gear?.style || (model.file.startsWith('pc_') ? 'melee' : 'monster');
-    let attack = STYLE_CLIPS[style].map(act).filter(Boolean);
-    if (!attack.length) attack = STYLE_CLIPS.monster.map(act).filter(Boolean);
-    if (style === 'monster' && attack.length > 2) attack = attack.slice(0, 2);
+    let codes = STYLE_CLIPS[style];
+    if (gear) {
+      const primary = gear.main in WARDROBE.one.pierce ? 'C02' : 'C05';
+      if (style === 'melee') codes = gear.shield ? [primary, 'C07'] : [primary];
+      if (style === 'dual') codes = [primary, 'C06'];
+      if (style === 'two') codes = [gear.main in WARDROBE.two.blunt ? 'C04' : 'C03'];
+      if (style === 'staff') codes = ['C04'];
+    }
+    const attack = codes.map(act).filter(Boolean);
+    if (style === 'monster' && attack.length > 2) attack.length = 2;
     // a player character's own: sitting to rest, kneeling, cheering, waving (a monster's P02 / S01
     // are other things)
     const pc = model.file.startsWith('pc_');
-    const s = { file: model.file, height, radius: height * 0.45, npc, mixer, idle: act('P01') || act('O01') || act('P03'), fidget: act('O01'),
+    const s = { equipment: gear, file: model.file, height, radius: height * 0.45, npc, mixer, idle: act('P01') || act('O01') || act('P03'), fidget: act('O01'),
       walk: act('L01') || act('L02'), run: act('L02') || act('L01'), swimClip: act('L09'), attack, breathClip: act('T06'), style,
       die: act('D05'), sit: pc ? act('P02') : null, kneel: pc ? act('P05') : null, cheer: pc ? act('S01') : null,
       mourn: pc ? act('S02') : null, wave: pc ? act('S03') : null, cast: ['T05', 'T04', 'T06'].map(act).find(Boolean) || null,
@@ -325,7 +338,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   const overWall = (i, sg, d, y, H) => {
     const wall = track.wallTop?.(i, sg);
     if (!wall || wall[0] >= d) return 1;
-    const eye = track.path[i].y + 6, low = eye - ((eye - wall[1]) * d) / wall[0];   // the lowest seen at d: from the camera over the wall's top
+    const eye = track.path[i].y + LENS.up, low = eye - ((eye - wall[1]) * d) / wall[0];   // the lowest seen at d: from the camera over the wall's top
     return THREE.MathUtils.clamp((y + H - low) / H, 0, 1);
   };
 
@@ -334,7 +347,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   // { spot, room, out (unit vector away from the road), tan }
   // `clear`: how much of it must show over the wall; `even`: the ground round it level enough to set
   // a scene on; `water`: at the water's edge, `out` towards the water; `view`: in view this long (s)
-  const EYE = new THREE.Vector3(0, 6, 0);
+  const EYE = new THREE.Vector3(0, LENS.up, 0);
   const LOW = 4;                                         // what must show over the wall: someone sitting, a goblin, a crocodile
   function beside(i, dist, radius, height, only = 0, { clear = 0, even = false, water = false, view = 0 } = {}) {
     const p = track.path[i];
@@ -353,7 +366,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       const room = hit ? hit.distance : 400;
       let out = roadEdge(i, sg) + 4 + dist;                         // past the road's edge, its kerb and wall
       const wall = clear ? track.wallTop?.(i, sg) : null;             // ... far enough off to be seen over it, on level ground
-      if (wall) out = Math.max(out, Math.min(90, (wall[0] * (6 - LOW * (1 - clear))) / Math.max(0.5, p.y + 6 - wall[1])));
+      if (wall) out = Math.max(out, Math.min(90, (wall[0] * (LENS.up - LOW * (1 - clear))) / Math.max(0.5, p.y + LENS.up - wall[1])));
       if (water) {                                       // on to the last dry ground before the water
         out = null;
         for (let d = roadEdge(i, sg) + 8, dry = null; d < Math.min(room, 160); d += 2) {
@@ -369,7 +382,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       if (fy === null || Math.abs(fy - p.y) > 40 || wet(spot.x, fy, spot.z)) continue;
       const at = new THREE.Vector3(spot.x, fy, spot.z);
       if (clear && overWall(i, sg, out, fy, LOW) < clear - 0.05) continue;
-      const from = track.path[track.idx(i - 10)].clone().add(EYE), look = at.clone().add(EYE).sub(from), L = look.length();
+      const from = track.path[track.idx(i - 10)].clone().add(EYE), look = at.clone().addScaledVector(UP, height * 0.65).sub(from), L = look.length();
       if (cast(collider, from, look.divideScalar(L), L - radius)) continue;
       if (clear >= 0.45 && hidden(at, i)) continue;
       if (cast(collider, at.clone().add(new THREE.Vector3(0, 1, 0)), UP, height * 1.05)) continue;
@@ -383,7 +396,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         }
         if (!flat && !water) continue;
       }
-      const inView = view ? viewTime(at, i, radius) : 0;
+      const inView = view ? viewTime(at, i, height) : 0;
       if (inView < view) continue;
       const open = room > out + radius + 30;                        // room to spare: either side will do
       if (!best || (open && best.open ? rnd() < 0.5 : room > best.room)) best = { spot: at, room, out: dir, tan, open };
@@ -402,8 +415,8 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   }
   // how long (seconds, at racing speed) a racer coming up the road has a spot beside path point i in view:
   // ahead of the kart, inside the fog, nothing in the way
-  function viewTime(at, i, radius) {
-    const reach = Math.min(scene.fog.far * 0.75, 420), q = at.clone().add(EYE), to = new THREE.Vector3(), eye = new THREE.Vector3();
+  function viewTime(at, i, height) {
+    const reach = Math.min(scene.fog.far * 0.75, 420), q = at.clone().addScaledVector(UP, height * 0.65), to = new THREE.Vector3(), eye = new THREE.Vector3();
     let t = 0, back = 0;
     for (let j = 4; back < reach && j < track.n && (!track.open || i - j >= 0); j += 4) {
       const p = track.path[track.idx(i - j)], step = p.distanceTo(track.path[track.idx(i - j + 4)]);
@@ -411,10 +424,34 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       const L = to.copy(q).sub(eye.copy(p).add(EYE)).length();
       if (L > reach) break;
       to.divideScalar(L);
-      if (to.dot(track.tangent(track.idx(i - j))) > 0.6 && !cast(collider, eye, to, L - radius - 1)) t += step / 75;
+      if (to.dot(track.tangent(track.idx(i - j))) > 0.6 && !cast(collider, eye, to, L - 0.5)) t += step / 90;
     }
     return t;
   }
+  // Check the actual actor, not just the centre of its scene. One-time tests
+  // during placement, not occlusion rays for every actor on every frame.
+  function roadside(at, height, i) {
+    if (i === undefined) {
+      i = 0;
+      for (let j = 1; j < track.n; j++) if (at.distanceToSquared(track.path[j]) < at.distanceToSquared(track.path[i])) i = j;
+    }
+    return viewTime(at, i, height) >= 0.4;
+  }
+
+  function flightClear(c, radius, alt, height) {
+    const point = i => new THREE.Vector3(c.x + radius * Math.cos(i * Math.PI / 12), c.y + alt + 0.4 * height,
+      c.z + radius * Math.sin(i * Math.PI / 12));
+    let from = point(0);
+    for (let i = 1; i <= 24; i++) {
+      const to = point(i), dir = to.clone().sub(from);
+      if (cast(collider, from, dir.normalize(), from.distanceTo(to)) ||
+          cast(collider, from, DOWN, Math.min(alt, height * 0.45 + 2)) ||
+          cast(collider, from, UP, height * 0.6)) return false;
+      from = to;
+    }
+    return true;
+  }
+
   // the place for a scene beside the road, part way round the lap (`along`, 0 .. 1), `dist` beyond the
   // road's edge and `radius` across: the nearest spot to there that a racer sees well - most of it
   // over the wall, on level ground, in view a good while - then with less asked of it (narrow halls,
@@ -459,7 +496,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   }
 
   // --- 1. creatures along the road
-  const specs = data.npcs || [];
+  const specs = (data.npcs || []).filter(s => s.count > 0);
   const total = specs.reduce((s, e) => s + e.count, 0);
   let slot = 0;
   for (const spec of specs) {
@@ -475,11 +512,11 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         const i = (base + tryI * 7) % track.n;
         const hover = spec.hover || 0;                 // a flyer (fae drake, bat) floats this far up, bobbing
         const b = beside(i, 3.5 + radius + rnd() * 5, radius, spec.height + hover, only);
-        if (!b) continue;
+        if (!b || !roadside(b.spot, spec.height + hover, i)) continue;
         const s = spawn(looks[c % looks.length], spec.height, b.spot.clone().add(new THREE.Vector3(0, hover, 0)), faceYaw(b.out.clone().negate()) + (rnd() - 0.5) * 0.5,
           { model: spec.model, index: i, breath: spec.breath, cool: 2 + rnd() * 3, hover, gy: b.spot.y, bob: rnd() * 6.3 });
         if (spec.feature && !feature) feature = { pos: b.spot.clone(), height: spec.height, lookH: spec.height * 0.7, actor: s };
-        if (s.walk && (spec.height <= 10 || spec.wander)) {      // patrol along the road edge
+        if (s.walk && !hover && (spec.height <= 10 || spec.wander)) {      // patrol along the road edge
           const reach = spec.wander ? 45 : 15 + rnd() * 45;   // each its own beat, some a long walk
           const beat = beatAlong(b.spot, b.tan, reach, s.radius);
           if (beat) {
@@ -529,7 +566,10 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       look = track.path[track.idx(j - 25)].clone();
     }
     if (look) { const d = look.sub(p).setY(0); if (d.lengthSq() > 1e-6) yaw = faceYaw(d.normalize()); }
+    const gy = p.y;
+    p.y += sc.hover ?? 0;
     const s = spawn(model, sc.height, p, yaw, { model: sc.model, fixed: true, name: sc.name,
+      hover: sc.hover, gy, bob: 0,
       breath: sc.breath, cool: 3 + rnd() * 3 });
     if (sc.name) named.push({ name: sc.name, actor: s, pos: p.clone(), height: sc.height });
     if (sc.feature) (featPts.push(p.clone()), featH = sc.height * (sc.featureScale || 3), featLook = sc.height * 0.6);
@@ -589,7 +629,14 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   // ['fight', foe] (till ['stop']), ['hit', foe] one blow, ['cast', target, spell], ['kneel', seconds]
   // (looting a corpse), ['cheer'], ['wait', seconds], ['rise'] (rezzed: up off the ground), ['call', fn]
   const people = (list) => rnd.shuffle(list?.length ? list : data.people || WARDROBE.visitors);
-  const loadHeroes = async (list) => (await Promise.all(people(list).map((h) => loadModel(fileOf(h))))).filter(Boolean);
+  const loadHeroes = async (list, role) => (await Promise.all(people(list).map(async (h) => {
+    const file = fileOf(h);
+    if (!wearer(file)) return loadModel(file);
+    const choices = (await Promise.all(loadouts.outfits(file, role).map(loadModel))).filter(Boolean);
+    if (!choices.length) return loadModel(file);
+    return { file: choices[0].file, choices };
+  }))).filter(Boolean);
+  const magic = (s) => ['int', 'shm', 'dru', 'clr'].includes(s.equipment?.cls);
   const heightOf = (m, dflt = 6) => (m.file.startsWith('pc_') ? RACE_H[m.file.slice(3, 6)] ?? 6 : dflt) * (0.94 + rnd() * 0.12);
   // away from the road: from the nearest stretch to the spot
   const awayFrom = (p) => {
@@ -652,7 +699,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       case 'kneel': if (s.kneel) { s.busy = setAct(s, s.kneel, { once: true, hold: true }) + j[1]; s.jobs.unshift(['unkneel']); } break;
       case 'unkneel': s.busy = setAct(s, s.kneel, { back: true, speed: 1.3 }); break;
       case 'cheer': s.busy = setAct(s, s.cheer, { once: true }); break;
-      case 'wait': s.busy = j[1]; break;
+      case 'wait': if (s.oneShot) setAct(s, s.idle); s.busy = j[1]; break;
       case 'rise': s.busy = setAct(s, s.die, { back: true, speed: 0.9 }); s.dead = false; break;
       case 'call': j[1](); break;
       // ['act', code, seconds, opts]: one of its EverQuest clips (once by default; { loop: true } loops it,
@@ -685,7 +732,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     if (s.busy > 0) { s.busy -= dt; return; }
     if (s.fighting && s.attack.length && (s.swing -= dt) <= 0) {      // alternate its attacks
       s.swing = 1.5 + rnd() * 2;
-      setAct(s, s.attack[s.attack.indexOf(s.cur) === 0 && s.attack.length > 1 ? 1 : 0], { fade: 0.2 });
+      setAct(s, s.attack[(s.attack.indexOf(s.cur) + 1) % s.attack.length], { fade: 0.2 });
     }
     while (!(s.busy > 0) && !s.go && s.jobs.length) runJob(s, s.jobs.shift());
     if (!(s.busy > 0) && !s.go && !s.jobs.length && s.oneShot && !s.fighting) setAct(s, s.idle);
@@ -707,14 +754,14 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     // the seats: a ring round the camp (a raid: rings)
     const seats = [];
     for (let k = 0; seats.length < n && k < 10; k++) {
-      const r = n <= 6 ? 1.2 + n * 0.55 : 4 + Math.floor(k / 2) * 4.5;
+      const r = n <= 6 ? 1.6 + n * 0.68 : 5 + Math.floor(k / 2) * 5;
       const m = n <= 6 ? n : Math.max(4, Math.floor((2 * Math.PI * r) / 3.6));
       const a0 = rnd() * Math.PI * 2;
       for (let j = 0; j < m && seats.length < n; j++) {
         const a = a0 + (j / m) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
         const q = c.clone().add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r));
         q.y = groundAt(q.x, q.z, c.y + 15);
-        if (q.y === null || Math.abs(q.y - c.y) > 6 || onRoadAt(q.x, q.z, q.y, 2) || wet(q.x, q.y, q.z) || seats.some((o) => o.distanceTo(q) < 2.6)) continue;
+        if (q.y === null || Math.abs(q.y - c.y) > 6 || onRoadAt(q.x, q.z, q.y, 2) || wet(q.x, q.y, q.z) || seats.some((o) => o.distanceTo(q) < 3.7)) continue;
         seats.push(q);
       }
     }
@@ -754,10 +801,10 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       C.heroes.push(s);
     });
     C.puller = C.heroes.find((s) => s.style !== 'caster') || C.heroes[0];
-    C.casters = C.heroes.filter((s) => s.style === 'caster');
+    C.casters = C.heroes.filter(magic);
     const spot = (s, k) => {                               // where each one fights: the melee round the monster, the casters where they are
       if (s === C.puller) return tankAt;
-      if (s.style === 'caster') return s.seat;
+      if (s.style === 'caster' || s.style === 'bow') return s.seat;
       const a = Math.atan2(-dir.z, -dir.x) + (k % 2 ? 1 : -1) * (0.7 + 0.5 * Math.floor(k / 2));
       const q = foeAt.clone().add(new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(gap));
       q.y = groundAt(q.x, q.z, foeAt.y + 10) ?? foeAt.y;
@@ -855,11 +902,13 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       // (it pops again where it spawns only out of sight: nothing appears in front of the camera)
       if (F && C.t <= 0 && (!F.dead || F.deadT > 12.5) && C.heroes.every((s) => s.dead || free(s)) && !seen(C.home ?? C.foeAt, F.height)) campPull(C);
     } else if (C.phase === 'fight') {
-      if ((C.spellT -= dt) <= 0) {                         // the casters' spells: nukes at the monster, heals on the tank
+      if (C.casters.length && (C.spellT -= dt) <= 0) {                         // the casters' spells: nukes at the monster, heals on the tank
         C.spellT = 1.5 + rnd() * 2.5;
-        const s = C.casters.length ? C.casters[Math.floor(rnd() * C.casters.length)] : C.heroes[Math.floor(rnd() * C.heroes.length)];
+        const s = rnd.pick(C.casters);
         if (s.fighting) {
-          const heal = C.casters.length && rnd() < 0.3;
+          const heal = s.equipment.cls === 'clr' || (s.equipment.cls !== 'int' && rnd() < 0.3);
+          if (s.cast) setAct(s, s.cast, { once: true });
+          s.swing = 1.4;
           spells.push({ kind: heal ? 'heal' : ['fireball', 'lightning', 'snare'][Math.floor(rnd() * 3)], from: s, to: heal ? C.puller : F });
         }
       }
@@ -874,11 +923,11 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
 
   // onlookers: they turn to watch the karts go by and cheer or wave them past
   function placeFans(list, at, n, spread, facing) {
-    return list.length ? Array.from({ length: n }, () => {
+    return list.length ? Array.from({ length: n }, (_, i) => {
       for (let k = 0; k < 12; k++) {
         const q = near(at, spread, undefined, true);
-        if (!q || tooClose(q, 1)) continue;
-        const m = list[Math.floor(rnd() * list.length)];
+        if (!q || tooClose(q, 1) || !roadside(q, 6)) continue;
+        const m = list[i % list.length];
         const s = spawn(m, heightOf(m), q, facing(q) + (rnd() - 0.5) * 0.6, { crowd: true, unarmed: true });
         s.radius = s.height * 0.2;
         s.fan = { cool: rnd() * 3, home: s.npc.rotation.y };
@@ -895,7 +944,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     if (s.busy > 0 && (s.busy -= dt) <= 0) setAct(s, s.idle, { fade: 0.4 });
     if (near) {
       turnTo(s, faceYaw(near.pos.clone().sub(s.npc.position).setY(0).normalize()), dt, 3);
-      if (F.cool <= 0 && nd < 45 * 45 && !(s.busy > 0)) {
+      if (F.cool <= 0 && nd < (F.reach ?? 55) ** 2 && Math.abs(near.speed) > 4 && !(s.busy > 0)) {
         s.busy = setAct(s, rnd() < 0.55 ? s.cheer : s.wave, { once: true, fade: 0.2 });
         F.cool = 2.5 + rnd() * 4;
       }
@@ -956,27 +1005,25 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       const dir = v.dir ?? (g % 2 ? -1 : 1);
       const G = { lane, dir, u: (lane.len * (g + 0.5)) / n, speed: (v.sow ?? 0.5) > rnd() ? 27 : 19, members: [], sowT: rnd() * 4, state: 'run' };
       G.sow = G.speed > 20;
-      const crew = [...Array.from({ length: size }, () => heroes[Math.floor(rnd() * heroes.length)]),
+      G.walk = !chasers.length && !G.sow && (g === 0 || rnd() < 0.55);
+      if (G.walk) G.speed = 5.5 + rnd() * 1.5;
+      const crew = [...Array.from({ length: size }, (_, i) => heroes[(g * size + i) % heroes.length]),
         ...(chasers.length ? Array.from({ length: v.chasers || 4 }, () => chasers[Math.floor(rnd() * chasers.length)]) : [])];
       crew.forEach((m, k) => {
         const foe = k >= size;
-        const s = spawn(m, foe ? (v.chaseHeight || 7) * (0.9 + rnd() * 0.2) : heightOf(m), lane.pts[0].clone(), 0, { fixed: true, trip: G });   // (EverQuest's players run with weapons in hand)
+        const s = spawn(m, foe ? (v.chaseHeight || 7) * (0.9 + rnd() * 0.2) : heightOf(m), laneAt(lane, G.u).p, 0, { fixed: true, trip: G });   // (EverQuest's players run with weapons in hand)
         const back = foe ? size * 5.5 + 6 + (k - size) * ((v.chaseHeight || 7) * 0.8 + 3) : k * 5.5;
-        const clip = s.run || s.walk, pace = clip === s.run ? s.runSpeed : s.walkSpeed, ts = THREE.MathUtils.clamp(G.speed / pace, 0.5, 2.5);
-        G.members.push({ s, back, side: (k % 2 ? 1 : -1) * (k ? 1.2 : 0), foe, clip, ts });
+        const clip = G.walk ? s.walk || s.run : s.run || s.walk, pace = clip === s.run ? s.runSpeed : s.walkSpeed, ts = THREE.MathUtils.clamp(G.speed / pace, 0.5, 2.5);
+        const side = (k % 2 ? 1 : -1) * (k ? 1.1 + rnd() * 0.7 : 0);
+        G.members.push({ s, back, side, foe, clip, ts, phase: rnd() * Math.PI * 2 });
         setAct(s, clip, { fade: 0, speed: ts });
+        if (clip) clip.time = rnd() * clip.getClip().duration;
       });
       G.tail = Math.max(...G.members.map((m) => m.back));
       G.u = THREE.MathUtils.clamp(G.u, G.dir > 0 ? G.tail : 0, G.dir > 0 ? lane.len : lane.len - G.tail);   // everyone on the lane
       trips.push(G);
     }
     return lane.pts[Math.floor(lane.pts.length / 2)];
-  }
-  function laneAt(L, d) {
-    let k = 1;
-    while (k < L.cum.length - 1 && L.cum[k] < d) k++;
-    const u = THREE.MathUtils.clamp((d - L.cum[k - 1]) / ((L.cum[k] - L.cum[k - 1]) || 1), 0, 1);
-    return { p: L.pts[k - 1].clone().lerp(L.pts[k], u), fwd: L.pts[k].clone().sub(L.pts[k - 1]).setY(0).normalize() };
   }
   // any of a stretch of a lane (from a to b along it) in view?
   const laneSeen = (L, a, b) => {
@@ -1003,24 +1050,44 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         return;
       }
     }
+    G.time = (G.time ?? 0) + dt;
     const train = G.members.some((m) => m.foe);
     for (const m of G.members) {
-      let d = G.u - G.dir * m.back;
+      // The leader sets the pace. The rest gain and lose a stride instead of moving in lockstep.
+      const sway = Math.sin(G.time * 1.5 + m.phase);
+      const room = Math.min(G.u - lo, hi - G.u, 4) / 4;
+      let d = G.u - G.dir * m.back + (m.back ? room * sway * 1.25 : 0);
       if (G.state === 'end') {                             // closing up behind the leader, then standing
-        const want = G.u - G.dir * m.back * 0.35;
+        const want = G.u - G.dir * m.back * (train ? 0.5 : 0.72);
         m.endD ??= d;
         m.endD += Math.sign(want - m.endD) * Math.min(Math.abs(want - m.endD), G.speed * dt);
         d = m.endD;
         if (Math.abs(want - m.endD) < 0.01 && !m.stop) {
           m.stop = true;
-          if (train) setAct(m.s, m.s.attack[0] || m.s.idle, { fade: 0.25 });
-          else setAct(m.s, m.s.idle, { fade: 0.3 });
+          setAct(m.s, m.s.idle, { fade: 0.3 });
+          m.next = rnd() * 0.7;
         }
       }
       const { p, fwd } = laneAt(L, d), f = fwd.multiplyScalar(G.dir);
       m.s.npc.position.copy(p).add(new THREE.Vector3(-f.z, 0, f.x).multiplyScalar(m.side));
-      if (m.stop && train && !m.foe) turnTo(m.s, faceYaw(f.clone().negate()), dt, 4);   // facing the train
-      else if (!m.stop) m.s.npc.rotation.y = faceYaw(f);
+      if (m.stop) {
+        // Once caught, heroes turn to the nearest pursuer. Travellers regroup and talk.
+        const target = train ? (m.foe ? G.members.findLast((q) => !q.foe) : G.members.find((q) => q.foe))
+          : G.members[m.back ? 0 : 1];
+        if (target) {
+          const dir = target.s.npc.position.clone().sub(m.s.npc.position).setY(0);
+          turnTo(m.s, faceYaw(dir), dt, 5);
+          if ((m.next -= dt) <= 0) {
+            const close = dir.length() < m.s.height * 1.6;
+            const cast = train && !close && !m.foe && magic(m.s) && m.s.cast;
+            if (cast) spells.push({ kind: 'snare', from: m.s, to: target.s });
+            const action = train ? cast || (close && m.s.attack[0]) : m.s.wave || m.s.fidget;
+            m.next = (train ? 1.6 : 3) + rnd() * 2;
+            m.busy = action ? setAct(m.s, action, { once: true }) : 0;
+          }
+          if (m.busy > 0 && (m.busy -= dt) <= 0) setAct(m.s, m.s.idle);
+        }
+      } else turnTo(m.s, faceYaw(f), dt, 10);
     }
     if (G.sow && (G.sowT -= dt) <= 0) {                    // Spirit of the Wolf: the leader re-casts it on the run
       G.sowT = 10 + rnd() * 6;
@@ -1100,7 +1167,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       while (R2 > 8 && ringOnRoad(R2)) R2 *= 0.8;
       if (ringOnRoad(R2)) continue;
       const w = 18 / Math.max(10, R2);                  // the runner covers ~18 units a second
-      const runner = spawn(hm, heightOf(hm), c.clone(), 0, { fixed: true });
+      const runner = spawn(hm, heightOf(hm), c.clone(), 0, { fixed: true, role: 'kite' });
       const giant = spawn(fm, fh, c.clone(), 0, { fixed: true });
       runner.circle = { c, R: R2, ang: 0, w };
       giant.circle = { c, R: R2, ang: -Math.min(1.2, (fh * 0.9 + 8) / R2), w };   // a stride or two behind
@@ -1113,7 +1180,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     } else if (v.kind === 'raid') {
       // a raid: a ring of player characters round a big monster, the melee close in, the casters
       // further back casting; the monster turns on them and breathes on them now and then
-      const heroes = await loadHeroes(v.heroes);
+      const heroes = await loadHeroes(v.heroes, 'raid');
       const robed = (m) => wearer(m.file)?.armor >= 10, casters = heroes.filter(robed), melee = heroes.filter((m) => !robed(m));
       const fm = (v.foeVariant !== undefined && await loadModel(`${zone}_${v.foe}_v${v.foeVariant}`)) || await loadModel(fileOf(v.foe));
       if (!heroes.length || !fm) continue;
@@ -1124,20 +1191,21 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       if (v.foeName) named.push({ name: v.foeName, actor: boss, pos: c.clone(), height: fh });
       const count = v.count || 18, arc = v.arc ?? Math.PI * 1.6, a0 = rnd() * Math.PI * 2;
       boss.raid = [];
+      let backRow = 0, frontRow = 0;
       for (let k = 0; k < count; k++) {
-        const caster = k % 3 === 2;                     // a third of the raid casts from further back
+        const caster = casters.length > 0 && (!melee.length || k % 3 === 2);                     // a third of the raid casts from further back
         const ang = a0 + (k / Math.max(1, count - 1) - 0.5) * arc + (rnd() - 0.5) * 0.12;
         const r = R * (caster ? 1.35 : 1) + (rnd() - 0.5) * 4;
         const x = c.x + Math.cos(ang) * r, z = c.z + Math.sin(ang) * r;
         const y = groundAt(x, z, c.y + 20);
         if (y === null || Math.abs(y - c.y) > 20 || onRoadAt(x, z, y)) continue;
         const at = new THREE.Vector3(x, y, z);
-        const pool = caster && casters.length ? casters : melee.length ? melee : heroes, m = pool[k % pool.length];
+        const m = caster ? casters[backRow++ % casters.length] : melee[frontRow++ % melee.length];
         const h = spawn(m, heightOf(m), at, faceYaw(c.clone().sub(at).setY(0).normalize()),
-          { fighter: true, caster });
+          { fighter: true, caster, role: 'raid' });
         if (h.attack.length) { h.idle?.stop(); h.swing = rnd() * 2; h.attack[0].play(); h.attack[0].time = rnd(); }
         boss.raid.push(h);
-        fights.push({ hero: h, foe: boss, cast: (caster ? 1 : 4) + rnd() * 4 });
+        if (caster) fights.push({ hero: h, foe: boss, cast: 1 + rnd() * 4 });
       }
       if (boss.attack.length) { boss.idle?.stop(); boss.swing = 0; boss.attack[0].play(); }
     } else if (v.kind === 'train' && v.route?.length > 1) {
@@ -1160,7 +1228,11 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         if (clip) { f.idle?.stop(); clip.timeScale = THREE.MathUtils.clamp(20 / (clip === f.run ? f.runSpeed : f.walkSpeed), 0.5, 2.5); clip.play(); }
         pack.push({ s: f, gap: (fh * 0.9 + 5) * (k + 1.3), side: (rnd() - 0.5) * fh * 0.6 });
       }
-      runner.train = { route, cum, len: cum.at(-1), pos: 0, dir: 1, speed: 20, trail: [], pack };
+      const len = cum.at(-1);
+      const scale = Math.min(1, len * 0.84 / pack.at(-1).gap);
+      for (const m of pack) { m.gap *= scale; m.side = THREE.MathUtils.clamp(m.side, -0.6, 0.6); }
+      runner.train = { pts: route, cum, len, pos: Math.max(len / 2, pack.at(-1).gap), speed: 20,
+        pack: [{ s: runner, gap: 0, side: 0 }, ...pack] };
     } else if (v.kind === 'train') {
       // (no planned route: the old ring) a monk "training" a pack round in a loop
       const hm = await loadModel(fileOf(v.hero)), fm = await loadModel(fileOf(v.foe));
@@ -1192,7 +1264,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       height = v.height || 12;
       for (let k = 0; k < (v.count || 3); k++) {
         const at = near(c, R, undefined, true);
-        if (!at) continue;
+        if (!at || placed.some(o => o.npc.position.distanceTo(at) < o.radius + height * 0.5)) continue;
         const s2 = spawn(m, height * (0.9 + rnd() * 0.2), at, rnd() * Math.PI * 2, { fixed: true });
         s2.roam = { c, R, target: null, wait: rnd() * 3 };
       }
@@ -1213,6 +1285,8 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     s.npc.updateMatrixWorld(true);
     return new THREE.Box3().setFromObject(s.npc, true).min.y - s.npc.position.y;
   }
+  // A causeway can have water on both sides. Keep each school in its own bay.
+  function waterSides(v) { return v.side === 'left' ? [-1] : v.side === 'right' ? [1] : [1, -1]; }
   async function placeWaders(v) {
     const looks = (await Promise.all(v.models.map((m) => loadModel(fileOf(m))))).filter(Boolean);
     if (!looks.length) return;
@@ -1225,17 +1299,17 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         const i = (base + tryI * 5) % track.n, p = track.path[i], tan = track.tangent(i), side = new THREE.Vector3(-tan.z, 0, tan.x);
         let at = null;
         // the sea side, out past the road's edge to where the water is deep enough and where a
-        // racer sees them from the chase camera (6.6 above the road) over the low wall at the road's
+        // racer sees them from the chase camera over the low wall at the road's
         // edge (2.6 high), chest and head - nearer in, the wall hides them
-        for (const sg of [1, -1]) {
-          const edge = roadEdge(i, sg) + 1, eye = p.y + 6.6, shoulders = water - sink + H * 0.6;
+        for (const sg of waterSides(v)) {
+          const edge = roadEdge(i, sg) + 1, eye = p.y + LENS.up, shoulders = water - sink + H * 0.6;
           // the wall stands on the road's own surface at its edge (higher than the middle on a camber);
           // a side with no wall (an open beach) hides only what is below the road's edge
           const ex = p.x + side.x * edge * sg, ez = p.z + side.z * edge * sg;
           const walled = ((sg > 0 ? track.railR : track.railL)?.[i] ?? 0) < Infinity;
           const wallTop = Math.max(p.y, groundAt(ex, ez, p.y + 15) ?? p.y) + (walled ? 3 : 0.5);
           if (wallTop >= eye - 0.5) continue;                                 // the wall is at eye height: nothing beyond shows
-          for (let d = edge + 12; d < edge + 320 && !at; d += 4) {
+          for (let d = edge + 12; d < edge + (v.side ? 75 : 320) && !at; d += 4) {
             if (eye - ((eye - wallTop) * d) / edge > shoulders) continue;     // still behind the wall
             const x = p.x + side.x * d * sg, z = p.z + side.z * d * sg;
             const bed = groundAt(x, z, water + 20);
@@ -1243,7 +1317,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
           }
           if (at) break;
         }
-        if (!at || tooClose(at, H * 0.5) || onRoadAt(at.x, at.z, water, 4)) continue;
+        if (!at || tooClose(at, H * 0.5) || onRoadAt(at.x, at.z, water, 4) || !roadside(at, H, i)) continue;
         const faceRoad = faceYaw(p.clone().sub(at).setY(0).normalize());
         // a swimmer: her circle out beyond where she was found, deep water all the way round, off the road
         const out = at.clone().sub(p).setY(0).normalize(), R = 10 + rnd() * 10;
@@ -1267,7 +1341,11 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         if (s.swimClip) s.walk = s.swimClip;               // a mermaid swims upright (L09; her L01 lies flat)
         if (rnd() < (v.swim ?? 0.3) && s.walk) {   // wading along the shore, slowly, and back
           const reach = 12 + rnd() * 25;
-          s.wade = { a: at.clone().addScaledVector(tan, -reach), b: at.clone().addScaledVector(tan, reach), toB: rnd() < 0.5, speed: 1.6 + rnd() };
+          const safe = [-1, -0.5, 0.5, 1].every((u) => {
+            const q = at.clone().addScaledVector(tan, u * reach);
+            return (groundAt(q.x, q.z, water + 5) ?? Infinity) < water - sink && !onRoadAt(q.x, q.z, water, 4);
+          });
+          if (safe) s.wade = { a: at.clone().addScaledVector(tan, -reach), b: at.clone().addScaledVector(tan, reach), toB: rnd() < 0.5, speed: 1.6 + rnd() };
           s.walk.timeScale = 0.55;
         }
         first ??= s;
@@ -1298,7 +1376,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         const i = track.idx(base + tryI * (v.span ? (tryI % 2 ? 4 : -4) : 9)), p = track.path[i], tan = track.tangent(i), side = new THREE.Vector3(-tan.z, 0, tan.x);
         const R = v.how === 'fin' ? 8 + rnd() * 10 : 6 + rnd() * 8;    // its circle / where it leaps
         let c = null;
-        for (const sg of [1, -1]) {
+        for (const sg of waterSides(v)) {
           const d = roadEdge(i, sg) + o0 + rnd() * (o1 - o0);
           const x = p.x + side.x * d * sg, z = p.z + side.z * d * sg;
           // deep water all round it (a shark's belly, a diving fish, a crocodile to the tip of its tail),
@@ -1309,7 +1387,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
           });
           if (ok) { c = new THREE.Vector3(x, water, z); break; }
         }
-        if (!c || tooClose(c, R)) continue;
+        if (!c || tooClose(c, R) || !roadside(c, v.how === 'fin' ? H * 0.5 : H * 1.6, i)) continue;
         if (v.how === 'fin') {
           const s = spawn(m, H * (0.9 + rnd() * 0.2), c.clone(), 0, { fixed: true, unarmed: true });
           const dir = rnd() < 0.5 ? 1 : -1;
@@ -1320,7 +1398,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
           if (s.swimClip) { s.idle?.stop(); s.swimClip.play(); }
           first ??= s;
         } else {
-          const school = { c, R, wait: 1 + rnd() * 5, len: H * (v.length || 2.6), going: 0, members: group };
+          const school = { c, R, tangent: tan.clone().setY(0).normalize(), cool: 0, wait: 1 + rnd() * 5, len: H * (v.length || 2.6), going: 0, members: group };
           for (let k = 0; k < group; k++) {
             const s = spawn(m, H * (0.9 + rnd() * 0.2), c.clone().setY(water - H * 4), 0, { fixed: true, unarmed: true });
             s.radius = R;
@@ -1352,7 +1430,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     }
   };
   // one step of a creature of the sea (placeSwimmers)
-  function swimStep(s, dt) {
+  function swimStep(s, dt, karts) {
     const W = s.swim;
     if (W.how === 'fin') {                                // round its circle, banking into it, the fin cutting the water
       W.ang += W.w * dt;
@@ -1363,12 +1441,22 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       return;
     }
     const S = W.school;                                   // a leap: the school's next one, member after member
-    if (W.k === 0 && S.going === 0 && (S.wait -= dt) <= 0) {
-      const a = rnd() * Math.PI * 2;
-      S.dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-      S.from = S.c.clone().add(new THREE.Vector3((rnd() - 0.5) * S.R, 0, (rnd() - 0.5) * S.R));
-      S.dist = S.len * (2.5 + rnd() * 2);
-      S.h = S.len * (0.45 + rnd() * 0.4);
+    if (W.k === 0 && !S.going) {
+      S.cool -= dt;
+      S.wait -= dt;
+      // A passing pack startles the school while it is still ahead of the chase camera.
+      if (S.cool <= 0 && karts.some((k) => {
+        const ahead = S.c.clone().sub(k.pos);
+        return ahead.lengthSq() < 165 ** 2 && ahead.dot(k.forward()) > 65;
+      })) S.wait = 0;
+    }
+    if (W.k === 0 && !S.going && S.wait <= 0) {
+      S.cool = 6;
+      // Swim along the bank. The old random heading could send a swordfish onto the sand.
+      S.dir = S.tangent.clone().multiplyScalar(rnd() < 0.5 ? -1 : 1);
+      S.dist = Math.min(S.len * (2.5 + rnd() * 2), 2 * S.R);
+      S.from = S.c.clone().addScaledVector(S.dir, -S.dist / 2);
+      S.h = S.len * (0.6 + rnd() * 0.4);
       S.dur = Math.sqrt((8 * (S.h + S.len * 0.3)) / 45);  // a fall under (game) gravity of 45
       S.going = S.members;
       for (const o of placed) if (o.swim?.school === S) o.swim.t = -o.swim.k * 0.22 - 0.001;
@@ -1423,7 +1511,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
     ship.npc.rotation.order = 'YXZ';
     ship.ship = { at, len, u: 0, y, speed: v.speed || 30, t: rnd() * 10 };
     // the passengers, along both rails
-    const crew = (await Promise.all(rnd.shuffle(v.crew || ['pc_HUM_a0']).map((f) => loadModel(f)))).filter(Boolean);
+    const crew = await loadHeroes(v.crew || ['pc_HUM_a0']);
     const [deckY, x0, x1, half] = v.deck;
     const n = v.crewCount || 8;
     for (let k = 0; k < n && crew.length; k++) {
@@ -1433,7 +1521,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       c.npc.position.set(sideSg * half, deckY, -along);
       c.npc.rotation.y = faceYaw(new THREE.Vector3(sideSg, 0, 0));   // out over the rail
       c.npc.scale.multiplyScalar(1 / scale);
-      c.aboard = true;
+      c.aboard = ship;
     }
   }
 
@@ -1447,7 +1535,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   // onlookers who react to the karts, conflicts, and the scenes that tell a story
   const life = await placeLife({ rnd, scene, track, data, spawn, loadModel, loadHeroes, heightOf, fileOf, scenePlace, near, groundAt,
     wet, onRoadAt, awayFrom, setAct, turnTo, faceYaw, spells, clearRun, placed,
-    sight: (o, intro) => { sights.push(o); if (intro) shots.push(o); } }, lifeFor(data.life || []));
+    flightClear, roadside, sight: (o, intro) => { sights.push(o); if (intro) shots.push(o); } }, lifeFor(data.life || []));
 
   // --- 4. the crowd: the zone's adventurers (its `people`) packed two deep along both sides of the
   // start straight, and small knots of them stopped by the road round the lap to watch - all of
@@ -1455,32 +1543,33 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
   {
     // (a third of them visitors of every race: a crowd of only gnomes and dwarves hides behind the wall)
     const crowd = await loadHeroes(), visitors = await loadHeroes(WARDROBE.visitors);
-    const fans = [];
+    let local = 0, guest = 0;
     const line = (i, sg, depth) => {                    // one onlooker just past the road's wall
       const p = track.path[i], tan = track.tangent(i), side = new THREE.Vector3(-tan.z, 0, tan.x).multiplyScalar(sg);
-      const pool = rnd() < 0.65 ? crowd : visitors, m = pool[Math.floor(rnd() * pool.length)], h = heightOf(m);
+      const m = visitors.length && rnd() >= 0.65 ? visitors[guest++ % visitors.length] : crowd[local++ % crowd.length], h = heightOf(m);
       const d = roadEdge(i, sg) + 4 + depth + rnd() * 1.2;
-      const at = p.clone().addScaledVector(side, d).addScaledVector(tan, (rnd() - 0.5) * 2);
+      const at = p.clone().addScaledVector(side, d).addScaledVector(tan, (depth > 4 ? 2.5 : 0) + rnd() - 0.5);
       const y = groundAt(at.x, at.z, p.y + 15);
-      if (y === null || Math.abs(y - p.y) > 12 || onRoadAt(at.x, at.z, y, 0.5) || fans.some((f) => f.distanceTo(at.setY(y)) < 2.4)) return;
-      if (cast(collider, p.clone().add(new THREE.Vector3(0, 4, 0)), side, d - 1)) return;   // a wall, a cliff: not there
+      if (y === null || Math.abs(y - p.y) > 8 || wet(at.x, y, at.z) || onRoadAt(at.x, at.z, y, 0.5)) return;
       at.y = y;
+      if (placed.some(s => s.npc.position.distanceTo(at) < h * 0.33 + Math.max(s.radius, s.height * 0.31))) return;
+      if (!roadside(at, h, i)) return;
+      if (cast(collider, p.clone().add(new THREE.Vector3(0, 4, 0)), side, d - 1)) return;   // a wall, a cliff: not there
       const s = spawn(m, h, at, faceYaw(side.clone().negate()) + (rnd() - 0.5) * 0.6, { crowd: true, unarmed: true });
       s.radius = h * 0.2;
-      s.fan = { cool: rnd() * 2, home: s.npc.rotation.y };
-      fans.push(at);
+      s.fan = { cool: rnd() * 2, home: s.npc.rotation.y, reach: 50 + rnd() * 32 };
     };
     if (crowd.length) {
       for (let step = -18; step <= 22; step += 3) {
         if (track.open && (step < 0 || step >= track.n)) continue;
-        for (const sg of [1, -1]) for (const depth of [1.5, 4.5]) line(track.idx(step), sg, depth);
+        for (const sg of [1, -1]) for (const depth of [1.5, 6]) line(track.idx(step), sg, depth);
       }
       // knots of onlookers round the lap, on alternate sides (three: each zone's own onlookers, its
       // `life`, line the rest of the lap)
       const knots = 3;
       for (let k = 0; k < knots; k++) {
         const i0 = Math.floor(((k + 0.6) / (knots + 0.4)) * track.n), sg = k % 2 ? 1 : -1, n = 3 + Math.floor(rnd() * 3);
-        for (let j = 0; j < n * 2; j++) line(track.idx(i0 + Math.floor(j / 2) * 2), sg, 1.5 + (j % 2) * 3);
+        for (let j = 0; j < n * 2; j++) line(track.idx(i0 + Math.floor(j / 2) * 2), sg, 1.5 + (j % 2) * 4.5);
       }
     }
   }
@@ -1593,8 +1682,13 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       // out of the camera's view or far off (a speck at most) it is not drawn, and its animation
       // waits - caught up when it is in view again (skinned meshes are never culled by three.js:
       // their bounds do not follow the animation)
-      if (cameras.length && !s.aboard) {
-        sphere.center.copy(s.npc.position).y += s.height * 0.5;
+      const wasShown = s.shown;
+      if (cameras.length) {
+        // Passengers are in ship-local coordinates. Test them in world space
+        // and put their rigs to sleep when the vessel is out of frame.
+        if (s.aboard) s.npc.getWorldPosition(sphere.center);
+        else sphere.center.copy(s.npc.position);
+        sphere.center.y += s.height * 0.5;
         sphere.radius = Math.max(s.height * 3, 8);
         // (drawn out to the fog's far edge, like the zone: a fixed 1100 popped dragons in and out
         // in the zones that see further)
@@ -1602,17 +1696,21 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         if (show !== s.shown) { s.shown = show; for (const m of s.meshes) m.visible = show; }
       }
       // the update budget, by tier: 0 - in view and near (or reacting to a kart): its animation and
-      // its behaviour every frame; 1 - in view but far: its animation every other frame, its
+      // its behaviour every frame; 1 - in view but far: its animation every two to five frames, its
       // behaviour (reactions, its errands) ten times a second, only movement every frame; 2 - out of
       // view: its animation waits (caught up the moment it is seen) and its behaviour runs twice a
       // second on the time gone by - where it walks is worked out from the time, never simulated
-      s.tier = !s.shown ? 2 : s.reacting || eyeDist2(s.npc.position) < ACTIVE_R * ACTIVE_R ? 0 : 1;
+      const distance2 = s.shown ? eyeDist2(s.aboard ? sphere.center : s.npc.position) : Infinity;
+      s.tier = !s.shown ? 2 : s.reacting || distance2 < ACTIVE_R * ACTIVE_R ? 0 : 1;
       s.lag = (s.lag || 0) + DT;
-      s.posed = s.tier === 0 || (s.tier === 1 && (frameNo + s.npc.id) % 2 === 0);
+      // A distant silhouette still moves smoothly along its route. Sample
+      // the skeleton less often once it's under about ten pixels at 1080p.
+      const stride = distance2 > (s.height * 60) ** 2 ? 5 : 2;
+      s.posed = s.tier === 0 || (s.tier === 1 && (!wasShown || (frameNo + s.npc.id) % stride === 0));
       if (s.posed) { s.mixer.update(s.lag); s.lag = 0; if (s.head) aimHead(s); }
       s.acc = (s.acc || 0) + DT;
       const mover = s.swim || s.swimLoop || s.ship || s.circle || s.train || s.patrol || s.roam || s.hover || s.go || s.life?.move;
-      if (s.acc < (s.tier === 2 ? 0.5 : s.tier === 1 && !mover ? 0.1 : 0)) continue;
+      if (!s.train && !s.swim && s.acc < (s.tier === 2 ? 0.5 : s.tier === 1 && !mover ? 0.1 : 0)) continue;
       dt = s.acc;
       s.acc = 0;
       if (s.aboard) continue;                                // a ship's passenger: rides along, idles
@@ -1620,7 +1718,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       if (s.fan) { fanStep(s, dt, karts); continue; }        // an onlooker
       if (s.life && life.step(s, dt, karts)) continue;       // the zone's life (life.js): moving on its own
       if (s.jobs) { memberStep(s, dt); continue; }           // a camp's adventurer, the monster they camp, the zone's life
-      if (s.swim) { swimStep(s, dt); continue; }             // a creature of the sea
+      if (s.swim) { swimStep(s, dt, karts); continue; }             // a creature of the sea
       if (s.ship) {                                          // round its loop, rolling a little on the swell
         const S = s.ship;
         S.t += dt;
@@ -1632,7 +1730,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       }
       if (s.hover) {                                          // a flyer bobs where it floats
         s.bob += dt * 1.7;
-        s.npc.position.y = s.gy + s.hover + Math.sin(s.bob) * s.hover * 0.18;
+        s.npc.position.y = s.gy + s.hover + Math.sin(s.bob) * Math.min(3, s.hover * 0.18);
       }
       if (s.swimLoop) {                                       // a mermaid swimming her circle, diving now and then
         const W = s.swimLoop;
@@ -1723,28 +1821,11 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       }
       if (s.train) {                                         // a training run: down the hall and back
         const T = s.train;
-        T.pos += T.dir * T.speed * dt;
-        if (T.pos >= T.len || T.pos <= 0) { T.pos = THREE.MathUtils.clamp(T.pos, 0, T.len); T.dir = -T.dir; }
-        const at = (d) => {                                  // a point at distance d along the route
-          let k = 1;
-          while (k < T.cum.length - 1 && T.cum[k] < d) k++;
-          const u = (d - T.cum[k - 1]) / ((T.cum[k] - T.cum[k - 1]) || 1);
-          return T.route[k - 1].clone().lerp(T.route[k], THREE.MathUtils.clamp(u, 0, 1));
-        };
-        const p = at(T.pos), ahead = at(THREE.MathUtils.clamp(T.pos + T.dir * 2, 0, T.len));
-        s.npc.position.copy(p);
-        const fwd = ahead.clone().sub(p).setY(0);
-        if (fwd.lengthSq() > 1e-4) s.npc.rotation.y = faceYaw(fwd.normalize());
-        T.trail.push({ p: p.clone(), yaw: s.npc.rotation.y, d: (T.trail.at(-1)?.d ?? 0) + (T.trail.length ? p.distanceTo(T.trail.at(-1).p) : 0) });
-        if (T.trail.length > 600) T.trail.shift();
-        for (const m of T.pack) {                            // each one where the monk was, a stride or two back
-          const want = T.trail.at(-1).d - m.gap;
-          let k = T.trail.length - 1;
-          while (k > 0 && T.trail[k].d > want) k--;
-          const q = T.trail[k];
-          const side = new THREE.Vector3(Math.cos(q.yaw), 0, -Math.sin(q.yaw)).multiplyScalar(m.side);
-          m.s.npc.position.copy(q.p).add(side);
-          m.s.npc.rotation.y = q.yaw;
+        T.pos = (T.pos + T.speed * dt) % (T.len * 2);
+        for (const m of T.pack) {
+          const { p, fwd } = trainAt(T, T.pos - m.gap, m.side);
+          m.s.npc.position.copy(p);
+          turnTo(m.s, faceYaw(fwd), dt, 12);
         }
         continue;
       }
@@ -1770,11 +1851,11 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
           if (W.wait <= 0) {
             const to = near(W.c, W.R, undefined, true);    // somewhere off the road
             const L = to && leg(s.npc.position, to);       // the walk there: no drop, wall or road on the way
-            const ok = L && L.hs.every((h, k) => !k || Math.abs(h - L.hs[k - 1]) < 4) && clearRun(s.npc.position, to, s.npc.position.y, 1)
+            const ok = L && !placed.some(o => o !== s && o.npc.position.distanceTo(to) < o.radius + s.radius) && L.hs.every((h, k) => !k || Math.abs(h - L.hs[k - 1]) < 4) && clearRun(s.npc.position, to, s.npc.position.y, 1)
               && !onRoadAt(to.x, to.z, s.npc.position.y, s.height * 0.45);   // (nor a wing over the kerb)
             if (!ok) { W.wait = 1 + rnd() * 2; continue; }
             W.leg = L;
-            if (s.walk) { s.walk.reset(); s.walk.timeScale = 0.7; s.walk.play(); s.idle?.stop(); }
+            setAct(s, s.walk, { speed: 0.7 });
           }
           continue;
         }
@@ -1782,30 +1863,40 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
         L.u += s.walkSpeed * 0.7 * dt;                       // in step with the walk cycle
         if (L.u >= L.L) {
           W.wait = 2 + rnd() * 4;
-          if (s.walk) { s.walk.stop(); s.idle?.reset().play(); }
+          setAct(s, s.idle);
           continue;
         }
         legAt(L, L.u, s.npc.position);
-        s.npc.rotation.y = faceYaw(L.dir);
+        turnTo(s, faceYaw(L.dir), dt, 7);
         continue;
       }
       if (s.patrol) {                                       // up and down its beat (measured when placed)
         const P = s.patrol;
+        if (P.pause > 0) {
+          P.pause -= dt;
+          const face = laneAt(P, P.u).fwd.multiplyScalar(P.dir);
+          turnTo(s, faceYaw(face), dt, 3);
+          if (P.pause <= 0) setAct(s, s.walk, { speed: THREE.MathUtils.clamp(P.speed / s.walkSpeed, 0.4, 2.5) });
+          continue;
+        }
         P.u += P.dir * P.speed * dt;
-        if (P.u >= P.len || P.u <= 0) { P.u = THREE.MathUtils.clamp(P.u, 0, P.len); P.dir = -P.dir; }
+        if (P.u >= P.len || P.u <= 0) {
+          P.u = THREE.MathUtils.clamp(P.u, 0, P.len);
+          P.dir = -P.dir;
+          P.pause = 1.1 + rnd() * 2.5;
+          setAct(s, s.idle);
+        }
         const { p, fwd } = laneAt(P, P.u);
         if (s.hover) { s.gy = p.y; s.npc.position.set(p.x, s.npc.position.y, p.z); }
         else s.npc.position.copy(p);
-        turnTo(s, faceYaw(fwd.multiplyScalar(P.dir)), dt, 8);
+        if (!P.pause) turnTo(s, faceYaw(fwd.multiplyScalar(P.dir)), dt, 8);
         continue;
       }
-      s.next -= dt;                                          // now and then play the fidget once
-      if (s.next <= 0 && s.fidget && s.idle && s.fidget !== s.idle) {
-        s.next = s.crowd ? 2 + rnd() * 4 : 6 + rnd() * 8;
-        s.fidget.reset().setLoop(THREE.LoopOnce, 1).fadeIn(0.3).play();
-        s.idle.crossFadeTo(s.fidget, 0.3, false);
-        const f = s.fidget, idle = s.idle;
-        setTimeout(() => f.crossFadeTo(idle.reset().play(), 0.4, false), f.getClip().duration * 1000);
+      // Use game time. A wall-clock callback can fire in pause or overwrite a snarl.
+      if (s.fidgetT > 0 && (s.fidgetT -= dt) <= 0 && s.cur === s.fidget) setAct(s, s.idle);
+      if ((s.next -= dt) <= 0 && s.fidget && s.idle && s.fidget !== s.idle && s.cur === s.idle && s.idle.isRunning()) {
+        s.next = 6 + rnd() * 8;
+        s.fidgetT = setAct(s, s.fidget, { once: true });
       }
     }
     dt = DT;
@@ -1822,7 +1913,7 @@ export async function placeNpcs(scene, track, { collider, liquid }, zoneFile, rn
       for (const f of fights) {                              // heroes cast real EQ spells at their foes
         if ((f.cast -= dt) > 0) continue;
         f.cast = 4 + rnd() * 7;
-        if (!karts.some((k) => k.pos.distanceTo(f.hero.npc.position) < 260)) continue;
+        if (eyeDist2(f.hero.npc.position) > 260 ** 2 && !karts.some((k) => k.pos.distanceTo(f.hero.npc.position) < 260)) continue;
         const kind = ['fireball', 'lightning', 'snare', 'wolf'][Math.floor(rnd() * 4)];
         const mid = (s) => pointAnchor(() => s.npc.position.clone().add(new THREE.Vector3(0, s.height * 0.55, 0)));
         eqfx.play(kind, 0, mid(f.hero), 0.9);

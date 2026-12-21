@@ -54,7 +54,7 @@ class Stage {
     scene.add(this.hemi, this.ambient, this.fill);
     this.course = buildCourse(scene, track, zone.collider, cast, zone.visual);
     // the road is the zone's own ground, shaped to the road bed (the karts drive on it)
-    if (!params.has('nocarve')) carveZone(zone.visual, zone.collider, this.course.userData.roadQuery, this.cast);
+    if (!data.course?.skyway && !params.has('nocarve')) carveZone(zone.visual, zone.collider, this.course.userData.roadQuery, this.cast);
     addToCollider(zone.collider, this.course.userData.roadGeometry);   // the karts drive on the road
     this.npcs = await placeNpcs(scene, track, zone, data.zone, makeRng(rnd.int(2 ** 32)));   // on the ground as cut for the road
     // the hour of the day dims the zone, the course, the fog and the light on the karts together

@@ -58,7 +58,7 @@ Route keys (all optional except the first three):
 |---|---|
 | `zone`, `waypoints`, `half_width` | the zone, EQ (x, y) waypoints, road half width (22–25) |
 | `line: "spline"` | the waypoints *are* the racing line: a smooth curve through every one of them, not routed (open ground with nothing to route round - a beach round an island). Design it as a curve, not as a route: see **An island course** below. `auto_start: false` keeps the start at the first waypoint (otherwise the exporter picks the widest straight) |
-| `beach`, `sea` | `sea`: the sea's surface height (a kart in the sea is fished out and put back on the road; sea creatures swim at it). `beach: {z, out, slope, depth, texture?}`: a sand beach the track lays along its line round an island, part of the zone (drawn, driven on, planned on): level at `z` from under the island's foot out to `out` past the line on the sea side, down to the waterline over `slope`, then `depth` under it; in the zone's own sand (default: the `course.road` texture), its scale and light. Needs `line: "spline"` |
+| `beach`, `sea` | `sea`: the sea's surface height (a kart in the sea is fished out and put back on the road; sea creatures swim at it). `beach: {z, inner, out, slope, depth, texture?}`: a sand beach the track lays along its line round an island, part of the zone (drawn, driven on, planned on): level at `z` from `inner` units toward the island to `out` units toward the sea, down to the waterline over `slope`, then `depth` under it; in the zone's own sand (default: the `course.road` texture), its scale and light. Needs `line: "spline"` |
 | `open: true` | point to point (start → finish once), with `start_index` (grid length, ~22) and `runout` |
 | `laps` | laps of a closed course |
 | `wp_z` | per waypoint floor height (null = nearest) — multi-level zones |
@@ -110,9 +110,10 @@ the island on one side and the open sea on the other, the way kart racers build 
   bends (no radius under ~180 at 80 units/s: a kart turns at ~50), no kinks; the line through
   the waypoints every ~120 units. Check the beach's sea edge stays clear of the zone's own
   geometry in the water (Erud's sunken ship).
-- One wall, on the island side (no shortcut over the island); the sea side open
-  (`course.barriers: {"right": false}` for an anticlockwise lap), `out` ~45 so the water is
-  right beside the road; `sea` set so a kart that drives in is fished out.
+- Bound the sand on both sides of the line. Extending it to high ground fills the bays.
+  Erud's Crossing uses `inner` 31 and `out` 40. The road stays dry and each bank slopes
+  under the zone's water. Both sides are open. Set `sea` for recovery in deep water.
+  Check the racing surface across its full width before placing swimmers in either channel.
 - The sea's own creatures in the water (`swim`, `wade` vignettes - sharks, swordfish, fish,
   mermaids), the island's people on the land side only (`npcs3d` `side`). The sea is opaque:
   only what breaks its surface shows.
@@ -390,7 +391,7 @@ the wall) or `at` (EQ x, y[, z]) - the zone's own objects set there as `props`, 
 | `roles` | `[{who, count, does, place, react, ...}]` - `who`: `pc_*` people or the zone's models (`height` for those); `place`: `ring` (round the place, `ring` its radius), `line` (along the road, `gap`), `rank` (rows facing the road, `per` a row), `prop` (beside prop `prop`, `reach` off it), `center`, or `at: [along, out]` |
 | `does` | loopers: `pace` (a beat along the road, `reach`), `ring`, `stops` (from spot to spot, `at`: the clips done at each), `graze` / `wander` (beasts: a few steps, head down), `fly` (circling overhead: `alt`, `reach`, `speed`); workers: `hammer` (sparks off the anvil: `anvil` its height), `chop`, `mine`, `dig`, `haul` (between its spot and `to` / `target`), `craft` / `fletch` / `cook` / `pray` (kneeling at it), `fish`, `shoot` (archery at `to`), `play` (a bard: `instrument` T02 lute / T03 flute), `chant` / `cast` (`fx` spells); people: `idle`, `guard`, `watch`, `cheer`, `sit`, `mourn`, `fear` (feared: dashes, crouches, looks round), `swap` (to someone else's spot - Mischief; `sits`), `spar` (in pairs, `duel`), `chase` (`chase`), `trade` / `shop` (`trade`) |
 | `react` | how it takes a kart coming by (a cheap check of the karts nearby: distance, and whether one is coming its way): `watch` (its head turns to follow the kart, its body when it passes behind), `cheer`, `wave`, `fist` (a fist shaken at one that cuts close - EverQuest's rude, S04), `flinch`, `cower`, `snarl`, `flee`, `none`; then it goes back to what it was doing |
-| `intro`, `rank` | a sight for the race intro's flyover (the five lowest `rank`s, vignettes included) |
+| `intro`, `rank` | a sight for the race intro's flyover (lower ranks get priority, vignettes included) |
 | `fx` | a ritual's surge (every few seconds, all at once): an EverQuest spell effect (`fear`, `snare`, `root`, `buff`, `lightning` ...) |
 
 Spacings (`ring`, `gap`, a `rank`'s rows, sparring pairs, "nobody standing here") are a person's (6 tall)
@@ -439,27 +440,34 @@ counts, so lap two never repeats lap one frame for frame. Check: `node game/tool
   index 0 is in a paletted texture). Erud's Crossing's boat had solid brown sheets for rigging.
 - Check: `node game/tools/npc_shot.mjs <track> <name> out.png`, `game/tools/npcview.html`.
 
-### B5. The race intro (built from the track, nothing to set)
-As kart racers do it, two parts, the camera always moving (`game/src/intro.js`):
-1. **The flyover** — a drone's runs past the course's sights (its named NPCs, vignettes and `life`,
-   lowest `rank` first), cut together in course order, ~3.6 s each. A sight beside the road is passed
-   flying down the road, a little to the far side of it so it stays in frame, under any roof; a
-   sight off the road (a dock, a village, a fort, a temple) gets a run of its own towards it. Each run
-   is tried at several places and takes the one that sees its sight best: nothing in front of it,
-   never so near that it fills the frame, never from inside a wall (the whole smooth line of a run of
-   its own is checked, not just its points: between them it bends, and Everfrost's went through the
-   zone wall). Sights near each other share a run. A course with few sights gets runs down its open
-   stretches. With nothing overhead the runs fly high (90 up, 55 past a sight: the roads are 30–50
-   wide, and at 18 they showed little of the course), looking about 30° down onto the road ahead;
-   under a roof, under it. A `life` flock (`"does": "fly", "flock": true`: one circle, a loose V)
-   with `intro: true` gets a run alongside it, level with it, over the trees.
-   The course's name sits in the lower corner (no captions over scenes).
-2. **The crane move** — one continuous move from high in front of the field, down over the
-   racers, past yours, into the chase camera exactly (no cut), then the 3-2-1.
-Enter / Space / Esc or A / Start skips it. `intro: false` on a scene keeps it out of the flyover.
+### B5. The race intro
+
+The intro plans its moves when the grid loads. Use `rank` to put the two most distinctive
+scenes first. `intro: false` excludes a scene. Keep the subjects at least 70 units apart.
+A full sequence takes 14.4 seconds.
+
+1. The opening shot looks down a clear stretch of road or uses a landmark view from
+   `VISTAS` in `game/src/intro.js`. Supply the endpoints and target in game coordinates.
+2. Two moving shots frame the action. The camera aims at the scene as a whole so a turn
+   or attack by one actor cannot whip it around. The lens path and sightlines must be clear.
+   Check low barriers in screenshots too. The collision mesh can miss foreground trim.
+3. The last 4.8 seconds take the camera from above the front row back through the field
+   into the first player's chase view. The flight shortens under low ceilings. The chase
+   camera then holds for half a second before the countdown.
+
+Enter / Space / Esc or A / Start skips the intro in a local race.
 
 ### B6. Check
+
+`loadHeroes` loads the armor variants for each job from `wardrobe.json`. The same table
+guides the exporter. At placement `Loadouts.dress` compares complete outfits within 130
+units, including bare hands and tools. Keep a scene seed when comparing two changes.
+`npcview.html` and the game share the same attachment code.
+
 ```bash
+node game/tools/gear_check.mjs <outdir>
+node game/tools/audit.mjs <outdir> --intro <track>
+node game/tools/ride_check.mjs <track> 60 '&fixed&racer=ELM_1'
 node game/tools/intro_shots.mjs <track> <outdir>   # 3 shots down each flyover run, 5 down the crane move
 node game/tools/npc_check.mjs <track>              # what was placed, what was skipped and why
 node game/tools/scene_shots.mjs <track> <outdir>   # every scene from the road, close up
@@ -483,3 +491,23 @@ node game/tools/scene_shots.mjs <track> <outdir> <scene #> 40 4   # one scene ov
       off-track scenes visible from the road and behaving like EQ gameplay.
 - [ ] The desktop app rebuilt (`cd game && npm run dist`).
 - [ ] **The user has driven it and is happy.** Their feedback goes into ROADMAP.md.
+
+### Suspended courses and camera checks
+
+Use an open spline with `course.skyway` and one height in `wp_z` for each XY waypoint. The exporter resamples all three coordinates together. Preserve the ground, buildings and chains under and over the route. Use the visible deck itself for collision. Check the full width and camera clearance, including the grid and the run beyond the finish. On an open course the road check must stop at the last segment.
+
+Use explicit three-dimensional centres for flights over empty air. For a scene made entirely of flying roles the height is the reference for the flight's altitude. Grounded roles still need terrain. A gate on a named scene marks the approach. Check the actor from the road with `npc_check.mjs`, then inspect the whole route with `audit.mjs`. A vista aimed inside a building will fail the intro clearance check.
+
+Keep horizontal steering on the chase arm. Measure the player's horizontal screen position through bends, drift, boost and rear view. Check narrow ceilings before increasing height. When whole materials disappear between frames, freeze the simulation and run `node game/tools/render_check.mjs` against the dev server. Test the actual drawing buffer before changing mesh sorting or the video encoder.
+
+### Checking the view from the road
+
+Run `node game/tools/sight_check.mjs` with the dev server up. Supply track names for a smaller pass.
+It samples a moving camera and the actors at race speed. Check the reported groups from the road
+with `scene_shots.mjs` and review the intro before removing a group. Some landmarks have a shot
+of their own and some swimmers spend most of a lap underwater.
+
+Use a three-coordinate `at` for an exact airborne centre. The role’s `alt` is added to that
+elevation. A patrol spaces actors around a circle. A flock uses a staggered V scaled by body size.
+Both share a turning speed. A blocked orbit is raised in steps and skipped if none clears.
+If a group disappears, move its centre into a clear sightline and check again.

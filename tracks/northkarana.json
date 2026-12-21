@@ -2,7 +2,7 @@
  "name": "northkarana",
  "zone": "northkarana",
  "title": "North Karana",
- "sub": "Across the plains to the druid circle",
+ "sub": "Past the druid ring and through the wizard spires",
  "half_width": 22,
  "laps": 2,
  "music_zone": "northkarana",
@@ -20,24 +20,48 @@
    -1600
   ],
   [
-   -2550,
-   -1250
+   -2470,
+   -1390
   ],
   [
-   -2700,
-   -300
+   -2790,
+   -1240
   ],
   [
-   -2300,
-   350
+   -3400,
+   -700
   ],
   [
-   -1600,
-   -250
+   -3686,
+   920
   ],
   [
-   -900,
-   -500
+   -3686,
+   1210
+  ],
+  [
+   -3686,
+   1480
+  ],
+  [
+   -3090,
+   1670
+  ],
+  [
+   -1750,
+   420
+  ],
+  [
+   -1330,
+   75
+  ],
+  [
+   -1130,
+   -85
+  ],
+  [
+   -760,
+   -290
   ]
  ],
  "course": {
@@ -55,7 +79,8 @@
   {
    "model": "GIA",
    "count": 3,
-   "height": 14
+   "height": 14,
+   "wander": true
   },
   {
    "model": "GRI",
@@ -127,12 +152,12 @@
  ],
  "skins": {
   "QCM": 1,
-  "GIA": 1
+  "GIA": 0
  },
  "vignettes": [
   {
    "kind": "kite",
-   "title": "A druid kiting a hill giant",
+   "title": "A druid kiting a cyclops",
    "along": 0.6,
    "hero": "pc_ELM_a1",
    "foe": "GIA",
@@ -224,6 +249,33 @@
  ],
  "life": [
   {
+   "kind": "ritual",
+   "title": "Wizards opening a portal at the spires",
+   "at": [
+    -3645,
+    1210,
+    -9
+   ],
+   "intro": true,
+   "rank": -1,
+   "fx": "gate",
+   "radius": 10,
+   "roles": [
+    {
+     "who": [
+      "pc_ERM_a10",
+      "pc_HIF_a13",
+      "pc_GNM_a14",
+      "pc_DAF_a11"
+     ],
+     "count": 4,
+     "does": "chant",
+     "place": "ring",
+     "ring": 7
+    }
+   ]
+  },
+  {
    "kind": "work",
    "title": "A farmer at the grindstone, a ranger at the butts",
    "along": 0.25,
@@ -273,9 +325,8 @@
   {
    "kind": "ritual",
    "title": "The druid circle",
-   "along": 0.52,
    "intro": true,
-   "rank": 1.5,
+   "rank": 1,
    "fx": "root",
    "radius": 12,
    "roles": [
@@ -299,6 +350,11 @@
      "does": "chant",
      "place": "center"
     }
+   ],
+   "at": [
+    -2748,
+    -1471,
+    -10
    ]
   },
   {
@@ -384,7 +440,6 @@
   {
    "kind": "loop",
    "title": "Griffons circling overhead",
-   "along": 0.38,
    "roles": [
     {
      "who": [
@@ -406,6 +461,11 @@
       26
      ]
     }
+   ],
+   "at": [
+    -3507,
+    682,
+    0
    ]
   },
   {
@@ -442,12 +502,16 @@
    "kind": "story",
    "scene": "muster",
    "title": "Qeynos guards at the outpost",
-   "along": 0.95,
    "who": [
     "QCM"
    ],
    "height": 6,
-   "count": 6
+   "count": 6,
+   "at": [
+    -1271,
+    102,
+    65
+   ]
   },
   {
    "kind": "watch",

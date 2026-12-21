@@ -201,7 +201,6 @@
   {
    "kind": "ritual",
    "title": "Clerics buffing the main tank",
-   "along": 0.45,
    "fx": "buff",
    "roles": [
     {
@@ -223,6 +222,11 @@
      "does": "guard",
      "place": "center"
     }
+   ],
+   "at": [
+    -810,
+    295.9,
+    -40
    ]
   },
   {
@@ -262,7 +266,6 @@
   {
    "kind": "work",
    "title": "A bard playing for the raid",
-   "along": 0.62,
    "roles": [
     {
      "who": [
@@ -289,6 +292,11 @@
      "place": "ring",
      "ring": 3.5
     }
+   ],
+   "at": [
+    -659.5,
+    278.5,
+    -40
    ]
   },
   {

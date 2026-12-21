@@ -17,7 +17,7 @@ TRACKS = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "tracks").gl
 KEYS = set("""name title sub zone waypoints half_width gentle laps line auto_start sea beach open start_index runout wp_z step_up avoid
     plan_over plan_over_box bridges roundabout keep_objects object_reach min_floor_z z_hint level_room steep_walls
     smooth_open min_radius drop_dead_ends course music3d music_zone npcs3d skins scenes people vignettes life""".split())
-COURSE = set("""road kerb barrier road_bright road_tile kerb_tile barriers max_width min_width
+COURSE = set("""skyway road kerb barrier road_bright road_tile kerb_tile barriers max_width min_width
     open_width ramp smooth bank height width barrier_tile""".split())
 PLACED = set("kind title along at side intro rank radius".split())
 VIGNETTE = {
@@ -56,7 +56,7 @@ class Files(unittest.TestCase):
                 check(name, d)
 
     def test_every_track_is_here(self):
-        self.assertEqual(len(TRACKS), 17)
+        self.assertEqual(len(TRACKS), 18)
 
     def test_only_known_settings(self):
         def check(name, d):
@@ -81,6 +81,23 @@ class Files(unittest.TestCase):
             for b in d.get("bridges", []):
                 self.assertFalse({"from", "to", "z"} - set(b))
         self.each(check)
+
+    def test_skyway(self):
+        import numpy as np
+        from export_track import course_line
+
+        cfg = TRACKS["airplane"]
+        self.assertTrue(cfg["course"]["skyway"] and cfg["open"])
+        self.assertTrue(cfg["start_index"] >= 17 and cfg["runout"] >= 16)
+        waypoints = np.column_stack((cfg["waypoints"], cfg["wp_z"]))
+        path = course_line({**cfg, "waypoints": waypoints})
+        self.assertGreater(path[-1, 2] - path[0, 2], 1800)
+        d = np.diff(path, axis=0)
+        self.assertLess(abs(d[:, 2] / np.linalg.norm(d[:, :2], axis=1)).max(), 0.3)
+        forward = d[:, :2] / np.linalg.norm(d[:, :2], axis=1)[:, None]
+        self.assertLess(np.linalg.norm(np.diff(forward, axis=0), axis=1).max() * cfg["half_width"], 3)
+        for sc in cfg["scenes"]:
+            self.assertLess(np.linalg.norm(path - sc["at"], axis=1).min(), 200, sc["name"])
 
     def test_scenes(self):
         def check(_, d):

@@ -180,7 +180,7 @@
    "title": "Crocodiles in the lake",
    "model": "ALL",
    "how": "fin",
-   "count": 6,
+   "count": 4,
    "height": 2.2,
    "length": 13,
    "depth": 0.45,
@@ -188,8 +188,8 @@
    "along": 0.23,
    "span": 0.1,
    "out": [
-    50,
-    120
+    39,
+    72
    ],
    "speed": 5
   },

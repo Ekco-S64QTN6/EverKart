@@ -27,7 +27,7 @@ import { MAX_PLAYERS, PROTOCOL, shortPrints } from '../net/protocol.js';
 export const CUPS = [
   { id: 'antonica', name: 'Antonica Cup', sub: 'Plains, forest and desert of the old continent, and the crossing to Odus', tracks: ['northkarana', 'ecommons', 'nektulos', 'oasis', 'erudsxing'] },
   { id: 'faydwer', name: 'Faydwer Cup', sub: 'Elves, orcs and the restless dead', tracks: ['gfaydark', 'butcher', 'unrest'] },
-  { id: 'planes', name: 'Planes Cup', sub: 'Through the realms of the gods', tracks: ['fearplane', 'hateplane', 'growthplane', 'mischiefplane'] },
+  { id: 'planes', name: 'Planes Cup', sub: 'Through the realms of the gods', tracks: ['fearplane', 'hateplane', 'growthplane', 'mischiefplane', 'airplane'] },
   { id: 'dragons', name: 'Dragon Cup', sub: 'Vox’s and Nagafen’s lands, Velious and the dragons’ peak', tracks: ['everfrost', 'lavastorm', 'kael', 'veeshan', 'vpeak'] },
 ];
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
@@ -361,7 +361,7 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
     racerEl.querySelector('.who').textContent = `${genderOf(r)} · ${r.npc ? 'EverQuest NPC' : 'Player race'}`;
     // how their kart drives: the archetype and its bars (by racer: the armor changes none of it)
     const P = profileOf(r.code), bars = statBars(P);
-    racerEl.querySelector('.kind').innerHTML = `<b>${esc(P.name)}</b> <span>${esc(P.about)}</span>`;
+    racerEl.querySelector('.kind').innerHTML = `<b>${esc(P.name)}</b> <span>${esc(P.about)} · Drift ${Math.round(P.charge * 100)}%</span>`;
     racerEl.querySelector('.stats').innerHTML = [['Speed', bars.speed], ['Acceleration', bars.accel], ['Handling', bars.handling], ['Weight', bars.weight]]
       .map(([label, v]) => `<div class="stat"><span>${label}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`).join('');
     const arm = racerEl.querySelector('.armor');
@@ -612,8 +612,8 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
     ],
     Audio: [
       { k: 'musicVolume', name: 'Music', vals: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], show: pct },
-      { k: 'musicStyle', name: 'Soundtrack', vals: ['neobitz', 'eq'], show: (v) => (v === 'eq' ? 'EverQuest’s own' : 'DJ NeoBitz'),
-        note: 'DJ NeoBitz’s remixes of the zones’ tunes (EverQuest’s own where he has none), or EverQuest’s own everywhere', apply: () => hear() },
+      { k: 'musicStyle', name: 'Soundtrack', vals: ['race', 'neobitz', 'eq'], show: (v) => ({ race: 'Race mix', neobitz: 'DJ NeoBitz', eq: 'EverQuest’s own' })[v],
+        note: 'Race mix adds bass, drums and new instrumental parts to each zone’s theme. Switch to hear a preview.', apply: () => hear() },
       { k: 'sfxVolume', name: 'Sound effects', vals: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], show: pct, apply: () => sound('tick', 0.6) },
     ],
     Racing: [
@@ -935,6 +935,8 @@ export function startFrontend({ renderer, onRace, music = null, online = null, s
 
   // --- loading, then the race -------------------------------------------------------------------------
   const TIPS = [
+    'Follow close behind a kart to fill the draft meter. Pull alongside as the boost kicks in.',
+    'Steer out while drifting to hold a wider curve.',
     'Hold drift through a long bend: blue sparks are a small turbo, orange a big one.',
     'Steering into a drift charges it faster.',
     'A spell gem gives you an EverQuest spell: Spirit of Wolf, Flame Bolt, Snare, Gate and more.',

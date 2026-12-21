@@ -23,7 +23,8 @@ for (const t of tracks.length ? tracks : all) {
     const spots = [];
     for (let i = 0; i < n; i++) {
       const a = (i - 1 + n) % n, b = (i + 1) % n;
-      for (const j of [2, mid, C - 3]) {
+      // A point-to-point race has no segment joining its finish to its grid.
+      if (!window.__ek.track.open || (i > 0 && i < n - 1)) for (const j of [2, mid, C - 3]) {
         const s1 = (H[i][j] - H[a][j]) / step(a), s2 = (H[b][j] - H[i][j]) / step(i);
         const k = Math.abs(s2 - s1);
         if (k > 0.06) kinks++;

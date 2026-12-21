@@ -29,14 +29,15 @@ export const TRACKS = [
   { id: 'lavastorm', name: 'Lavastorm Mountains', sub: 'Between the lava flows' },
   { id: 'fearplane', name: 'Plane of Fear', sub: 'Past the temple of Cazic-Thule' },
   { id: 'hateplane', name: 'Plane of Hate', sub: 'Innoruuk’s great hall and the church square' },
+  { id: 'airplane', name: 'Plane of Sky', sub: 'Climb the islands to the Eye of Veeshan' },
   { id: 'growthplane', name: 'Plane of Growth', sub: 'Around Tunare’s tree' },
   { id: 'mischiefplane', name: 'Plane of Mischief', sub: 'Bristlebane’s garden' },
   { id: 'unrest', name: 'Estate of Unrest', sub: 'Round the haunted mansion' },
   { id: 'vpeak', name: 'Veeshan’s Peak', sub: 'Through the dragons’ halls' },
   { id: 'butcher', name: 'Butcherblock Mountains', sub: 'From the docks to the gates of Kaladim' },
-  { id: 'northkarana', name: 'North Karana', sub: 'Across the plains to the druid circle' },
+  { id: 'northkarana', name: 'North Karana', sub: 'Past the druid ring and through the wizard spires' },
   { id: 'ecommons', name: 'East Commonlands', sub: 'The road from the gates of Freeport' },
-  { id: 'erudsxing', name: "Erud's Crossing", sub: 'Round the Kerran isle, on the sand' },
+  { id: 'erudsxing', name: "Erud's Crossing", sub: 'Between the island shallows and the open sea' },
 ];
 
 // The results over the finished race: rows = [{ name, race, you, time }], choices = [[label, what it does]]

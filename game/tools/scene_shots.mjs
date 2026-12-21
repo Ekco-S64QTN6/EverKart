@@ -12,7 +12,7 @@ const browser = await launch({ width: 960, height: 540 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('[error]', e.message));
 page.on('console', (m) => { if (/vignette|error/i.test(m.text())) console.log('[page]', m.text().slice(0, 200)); });
-await page.goto(`${HOST}/?track=${track}&mute&nointro&nohud`, { waitUntil: 'load' });
+await page.goto(`${HOST}/?track=${track}&seed=${process.env.SEED ?? 42}&mute&nointro&nohud`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ek?.state, { timeout: 600000, polling: 500 });
 const sights = await page.evaluate(() => window.__ek.npcs.sights.map((s) => ({ title: s.title, pos: s.pos.toArray(), r: s.radius || 10, h: s.height || 6 })));
 const look = (k) => page.evaluate((k) => {

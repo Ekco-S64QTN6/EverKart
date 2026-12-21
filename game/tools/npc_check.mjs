@@ -3,6 +3,7 @@
 // NPCs by what they do, the named ones, and every scene that found no place (and why)
 //   node tools/npc_check.mjs <track> [seed]     (needs the dev server; another seed is another race: where
 //   scenes stand changes a little with it)
+import { LENS } from '../src/camera.js';
 import { HOST, launch } from './browser.mjs';
 const browser = await launch({ width: 640, height: 360 });
 const page = await browser.newPage();
@@ -10,10 +11,10 @@ page.on('pageerror', (e) => console.log('[error]', e.message));
 page.on('console', (m) => { if (/error|warn|npc|vignette|life "/i.test(m.text())) console.log('[page]', m.text().slice(0, 300)); });
 await page.goto(`${HOST}/?track=${process.argv[2]}&mute&nointro${process.argv[3] ? `&seed=${process.argv[3]}` : ''}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__ek?.state, { timeout: 600000, polling: 500 });
-const r = await page.evaluate(() => {
+const r = await page.evaluate((up) => {
   const { THREE, npcs, track, zone, cast, scene } = window.__ek, out = [];
   const PACE = 75, far = Math.min(scene.fog.far * 0.75, 600), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const eyes = track.path.map((_, j) => ({ p: track.path[track.idx(j - 3)].clone().add(V(0, 6, 0)), f: track.path[track.idx(j + 3)].clone().sub(track.path[track.idx(j - 3)]).setY(0).normalize() }));
+  const eyes = track.path.map((_, j) => ({ p: track.path[track.idx(j - 3)].clone().add(V(0, up, 0)), f: track.path[track.idx(j + 3)].clone().sub(track.path[track.idx(j - 3)]).setY(0).normalize() }));
   for (const s of npcs.sights) {
     const aims = [0.45, 0.85].map((u) => s.pos.clone().add(V(0, Math.min(s.height, 60) * u, 0)));
     let t = 0, near = 1e9, at = 0;
@@ -54,7 +55,7 @@ const r = await page.evaluate(() => {
   const kind = (s) => (s.raidBoss ? 'boss' : s.trip ? 'traveller' : s.fan ? 'fan' : s.life ? `life:${s.life.does}` : s.jobs ? 'camp' : s.fighter ? 'fighter' : s.circle ? 'circle' : s.roam ? 'roam' : s.patrol ? 'patrol' : s.crowd ? 'crowd' : s.swim ? 'swimmer' : 'other');
   return { scenes: out, across, byKind: npcs.placed.reduce((a, s) => { const k = kind(s); a[k] = (a[k] || 0) + 1; return a; }, {}),
     intro: npcs.shots.map((s) => s.title), named: npcs.placed.filter((s) => s.name).map((s) => `${s.name} ${s.npc.position.toArray().map(Math.round)}`) };
-});
+}, LENS.up);
 console.log(`${process.argv[2]}: ${Object.entries(r.byKind).map(([k, n]) => `${n} ${k}`).join(', ')}`);
 for (const s of r.scenes) console.log(`  ${s.seen < 1 ? '!' : ' '} ${s.seen.toFixed(1).padStart(5)} s in view  ${String(Math.round(s.near)).padStart(4)} from the road at ${s.at.toFixed(3)}  ${s.title}  [${s.pos}]`);
 if (r.named.length) console.log(`  named: ${r.named.join('; ')}`);

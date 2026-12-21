@@ -77,3 +77,11 @@ test('the last lap plays the song as it is', async () => {
   assert.equal(m.hurry, undefined);
   assert.equal(m.playing.src.playbackRate.value, 1);
 });
+
+test('race arrangements loop and a missing mix falls back to an available score', async () => {
+  for (const files of [['race_a.ogg', 'a.ogg'], ['a.ogg']]) {
+    const sfx = fakeSfx(files);
+    await new Music(sfx).play('kael', 'a.ogg', 'race');
+    assert.deepEqual(sfx.log.at(-1), ['start', files[0], true, 0]);
+  }
+});

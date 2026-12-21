@@ -87,3 +87,19 @@ test('a zone level comes from what its people wear', () => {
   for (const t of ['oasis', 'ecommons', 'lavastorm', 'unrest']) assert.equal(level[t], 1, t);
   for (const t of ['vpeak', 'veeshan', 'kael', 'fearplane', 'hateplane', 'growthplane', 'mischiefplane']) assert.equal(level[t], 2, t);
 });
+
+test('dress nearby guards and workers as a group, counting even bare hands and tools', () => {
+  const L = kit(0), at = { x: 1, z: 1 };
+  const assign = (role, opts = {}) => L.dress(L.outfits('pc_HUM_a3', role), at, { role, ...opts });
+  const workers = [assign('mine', { gear: 'pick' }), assign('mine', { gear: 'pick' })];
+  assert.deepEqual(workers.map((s) => s.file), ['pc_HUM_a0', 'pc_HUM_a1']);
+  const merchants = [assign('trade', { unarmed: true }), assign('trade', { unarmed: true })];
+  assert.notEqual(merchants[0].file, merchants[1].file);
+  const guards = Array.from({ length: 12 }, () => assign('guard'));
+  assert.ok(guards.every(({ gear, file }) => gear.shield && gear.main && /_a[23]$/.test(file)));
+  assert.equal(new Set(guards.map(({ file, gear }) => file + look(gear))).size, 12);
+  assert.deepEqual(L.outfits('pc_HUM_a4'), ['pc_HUM_a4']);
+  const robe = L.dress(L.outfits('pc_ERM_a13', 'chant'), at, { role: 'chant' });
+  assert.ok(robe.gear.main in wardrobe.two.staff);
+  assert.deepEqual(kit(2).outfits('pc_DWF_a0'), ['pc_DWF_a2', 'pc_DWF_a3']);
+});

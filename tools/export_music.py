@@ -26,6 +26,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import race_music
 import midi_loop  # noqa: E402
 import xmi2mid  # noqa: E402
 import audio  # noqa: E402
@@ -71,7 +72,7 @@ def midi_of(tune, zone):
     return xmi2mid.convert(seqs[int(tune.rsplit("_", 1)[1])])[0]
 
 
-def through_soundfont(midi, sf):
+def through_soundfont(midi, sf, loop):
     """The tune on FluidSynth, as a loop: (samples, rate)."""
     rate = 44100
     with tempfile.TemporaryDirectory() as d:
@@ -80,7 +81,6 @@ def through_soundfont(midi, sf):
         subprocess.run([fluidsynth(), "-ni", "-q", "-g", "0.5", "-r", str(rate), "-T", "raw", "-O", "float",
                         "-F", str(raw), sf, str(mid)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         x = np.fromfile(raw, np.float32).reshape(-1, 2).astype(float)
-    loop = midi_loop.loop_of(midi_loop.Score(midi))
     size, start = int(round(loop.seconds * rate)), int(round(loop.start * rate))
     out = np.zeros((size, 2))
     np.add.at(out, (np.arange(len(x)) - start) % size, x)
@@ -100,10 +100,32 @@ def level(x, rate):
 
 def make(job):
     tune, zone, sf = job
-    x, rate = through_soundfont(midi_of(tune, zone), sf)
+    midi = midi_of(tune, zone)
+    score = midi_loop.Score(midi)
+    loop = midi_loop.loop_of(score)
+    x, rate = through_soundfont(midi, sf, loop)
     x, loud = level(x, rate)
     audio.write(OUT / f"{tune}.ogg", x, rate)
-    return tune, {"seconds": round(len(x) / rate, 2), "lufs": round(loud, 1)}
+    facts = {"seconds": round(len(x) / rate, 2), "lufs": round(loud, 1)}
+    del x
+    if tune in race_music.PARTS:
+        stem, scale = race_music.arrangement(tune, score, loop)
+        # xmi2mid writes one tempo at the head. Change the score's tempo before rendering,
+        # preserving instrument pitch, note attacks and the real-time reverb tails.
+        assert midi[22:26] == b"\x00\xff\x51\x03"
+        tempo = round(500000 * scale)
+        fast = midi[:26] + tempo.to_bytes(3, "big") + midi[29:]
+        scaled = loop._replace(start=loop.start * scale, seconds=loop.seconds * scale, beat=loop.beat * scale)
+        theme, _ = through_soundfont(fast, sf, scaled)
+        rhythm, _ = through_soundfont(stem, sf, scaled._replace(start=0))
+        # A little less percussion when the zone already has a drum part.
+        gain = audio.loudness(theme, rate) - audio.loudness(rhythm, rate) - (4 if score.drums else 1)
+        theme += rhythm * 10 ** (gain / 20)
+        del rhythm
+        x, loud = level(theme, rate)
+        audio.write(OUT / f"race_{tune}.ogg", x, rate)
+        facts["race"] = {"seconds": round(len(x) / rate, 2), "lufs": round(loud, 1)}
+    return tune, facts
 
 
 def main(tracks):
@@ -125,7 +147,7 @@ def main(tracks):
             print(f"{tune:18s} {facts['seconds']:.0f} s, {facts['lufs']} LUFS")
     if not tracks:                                    # everything made afresh: nothing left over from before
         done = {t: done[t] for t, _, _ in have}
-        keep = {f"{t}.ogg" for t in done}
+        keep = {f"{t}.ogg" for t in done} | {f"race_{t}.ogg" for t in done if "race" in done[t]}
         for p in OUT.glob("*.ogg"):
             if p.name not in keep:
                 p.unlink()

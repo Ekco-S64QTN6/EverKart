@@ -150,8 +150,12 @@ export class Driver {
     this.t = 0;
     this.wobble = { phase: rnd() * Math.PI * 2, rate: 0.12 + rnd() * 0.18 };   // its drift across its lane
     // what the kart can carry through a bend (its grip and steering) times what the racer dares
-    this.cornerK = Math.pow(P.grip * P.steer, 0.25) * style.corner * (1 + (rnd() - 0.5) * 0.04);
+    this.cornerK = Math.pow(P.grip * P.steer, 0.14) * style.corner * (1 + (rnd() - 0.5) * 0.04);
     this.heavy = P.mass;
+    this.turnLead = 0.85 + Math.max(0, 1 - P.steer) * 2.4;
+    // Give each driver its own rhythm, without consuming any of the spell RNG.
+    this.nextLift = 4 + this.wobble.phase;
+    this.liftUntil = 0;
   }
 
   update(dt) {
@@ -178,7 +182,15 @@ export class Driver {
     // (the road's middle may be off the line: each edge goes out to its own wall)
     const wR = t.roadWR?.[i] ?? t.width, wL = t.roadWL?.[i] ?? t.width, mid = (wR - wL) / 2, hw = (wR + wL) / 2;
     const myLane = this.lane + 0.35 * Math.sin(this.t * this.wobble.rate * Math.PI * 2 + this.wobble.phase);
-    let want0 = mid + myLane * Math.min(hw, t.width) * 0.3 * (1 - bendK) + inside * hw * S.apex * bendK;
+    // Occasionally miss the apex, taking a wider, slower line through a bend.
+    // No steering into a wall or rolling off the throttle on a straight.
+    if (this.rivals.length && this.t >= this.nextLift && t.bend[i] > 0.055 && !k.drifting && !k.turbo && !k.boost) {
+      this.liftUntil = this.t + 1.25;
+      this.nextLift = this.t + 7 + (this.skill - 0.85) * 47 + 4 * Math.sin(this.t * this.wobble.rate);
+    }
+    const lift = THREE.MathUtils.smoothstep(this.liftUntil - this.t, 0, 0.45)
+      * THREE.MathUtils.smoothstep(1.25 - (this.liftUntil - this.t), 0, 0.35);
+    let want0 = mid + myLane * Math.min(hw, t.width) * 0.3 * (1 - bendK) + inside * hw * S.apex * bendK * (1 - lift);
     if (t.sharedSet?.has(i)) want0 = mid + hw * 0.45;               // a road taken both ways: keep right
     // (inside the walls, and on the road where a side has none - an open beach: not out on the sand)
     const lo = t.roomL ? -Math.max(0, Math.min(t.roomL[i] - 8, wL - 3)) : -hw, hi = t.roomR ? Math.max(0, Math.min(t.roomR[i] - 8, wR - 3)) : hw;
@@ -190,7 +202,7 @@ export class Driver {
       const f = k.forward();
       let best = Infinity, cover = null, lean = null;
       for (const o of this.field) {
-        if (o === k || Math.abs(o.pos.y - k.pos.y) > 5) continue;
+        if (o === k || o.finished || Math.abs(o.pos.y - k.pos.y) > 5 || Math.cos(k.yaw - o.yaw) < 0.5) continue;
         const dx = o.pos.x - k.pos.x, dz = o.pos.z - k.pos.z;
         const fwd = dx * f.x + dz * f.z, lat = dx * f.z * -1 + dz * f.x;   // ahead of this kart; to its right
         const oLane = () => o.pos.clone().sub(t.path[i]).dot(side);         // its place across the road
@@ -199,58 +211,85 @@ export class Driver {
         // someone alongside, no heavier: a leaner leans on it (on a straight)
         if (S.lean && Math.abs(fwd) < 5 && Math.abs(lat) < 9 && bendK < 0.3 && (o.profile?.mass ?? 1) <= this.heavy) lean = oLane();
         if (fwd < 2 || fwd > S.reach || Math.abs(lat) > 6.5 || fwd > best) continue;
-        if (fwd > 9 && k.speed - o.speed < S.eager) continue;                // not catching it
+        if (fwd > 9 && k.speed - o.speed < S.eager && !(k.turbo > 0)) continue;                // not catching it
         best = fwd;
-        const ol = oLane(), right = ol + S.wide, left = ol - S.wide;
+        const ol = oLane(), room = S.wide + (k.turbo > 0 ? 2 : 0);
+        const right = ol + room, left = ol - room;
         const okR = right <= hi, okL = left >= lo;
         pass = okR && okL ? (Math.abs(right - lane) < Math.abs(left - lane) ? right : left) : okR ? right : okL ? left : null;
       }
       if (cover !== null && pass === null) lane = THREE.MathUtils.clamp(lane + (cover - lane) * 0.5, lo, hi);
       if (lean !== null && pass === null) lane = THREE.MathUtils.clamp(lane + Math.sign(lean - lane) * Math.min(Math.abs(lean - lane), 3) * S.lean, lo, hi);
     }
-    this.passW = (this.passW ?? 0) + ((pass !== null ? 1 : 0) - (this.passW ?? 0)) * Math.min(1, dt * (pass !== null ? 3 : 1.2));
+    this.passW = (this.passW ?? 0) + ((pass !== null ? 1 : 0) - (this.passW ?? 0)) * Math.min(1, dt * (pass !== null ? 6 : 1.6));
     if (pass !== null) this.passLane = pass;
     if (this.passLane !== undefined) lane = THREE.MathUtils.clamp(lane + (this.passLane - lane) * this.passW, lo, hi);
+    // Passing, blocking and an unfinished pass can otherwise undo keep-right
+    // just as an oncoming kart emerges on the shared causeway.
+    if (t.sharedSet?.has(i) || t.sharedSet?.has(k.progress)) {
+      lane = THREE.MathUtils.clamp(lane, Math.min(hi, 3.5), hi);
+      this.passW = 0;
+    }
     const target = t.path[i].clone().addScaledVector(side, lane);
     const to = target.sub(k.pos).setY(0);
     const want = Math.atan2(to.x, -to.z);
     let diff = want - k.yaw;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    k.input.steer = THREE.MathUtils.clamp(diff * S.gain, -1, 1);   // positive = turn right
+    // At high speed on a tight bend, chasing a point alone turns in late.
+    // Feed in part of the upcoming change of heading while the tyres load up.
+    const now = t.tangent(k.progress);
+    const turnIn = THREE.MathUtils.clamp(now.x * tan.z - now.z * tan.x, -0.5, 0.5)
+      * THREE.MathUtils.smoothstep(k.speed, 50, 95) * this.turnLead;
+    k.input.steer = THREE.MathUtils.clamp(diff * S.gain + turnIn, -1, 1);   // positive = turn right
     // brake for the sharpest bend coming up within braking distance
     let bend = 0;
     const look = Math.round(4 + Math.max(0, k.speed) / 6);
     for (let j = 1; j <= look; j += 2) bend = Math.max(bend, t.bend[t.idx(k.progress + j)]);
-    // (a racer catching up carries more speed through the bends too: rubber banding below)
-    const corner = (82 - 30 * Math.min(1, bend / 0.9)) * (1 + Math.max(0, (this.band ?? 1) - 1) * 0.85) * TUNING.speedClass * this.cornerK;   // ~52 units/s for a right angle (100cc)
-    k.input.throttle = k.speed > corner ? (k.speed > corner + 8 ? -0.6 : 0) : 1;
-    // drift a sustained bend with room either side; let go as it straightens (the mini-turbo)
+    // bend spans twelve samples. A short indoor sample can hide a very
+    // tight turn in that window (e.g. 42 units instead of 60 in the Temple).
+    const severity = Math.max(1, (4.6 / t.step) ** 2);
+    bend *= severity;
+    // Let a pass run out on a straight. In a bend grip, nerve and braking point
+    // matter, even to a kart getting help from behind.
+    const curve = THREE.MathUtils.smoothstep(bend, 0.018, 0.3);
+    const limit = 84 - 13 * curve - 20 * THREE.MathUtils.smoothstep(bend, 0.25, 0.95);
+    const corner = (limit * this.cornerK - lift * (13 + 4 * curve)) * TUNING.speedClass;
+    const hurry = (k.turbo > 0 || k.boost > 0) && bend < 0.2;
+    k.input.throttle = hurry || bend < 0.018 || k.speed <= corner ? 1 : k.speed > corner + 6 ? -0.65 : 0;
+
+    // Start only on a sustained arc, with a clear exit. Ease out against the
+    // slide to follow the same steering target, releasing as the road opens.
     if (this.drifter) {
       let long = 0;
-      for (let j = 2; j <= 14; j += 2) long += t.bend[t.idx(k.progress + j)] > 0.22 ? 1 : 0;
+      for (let j = 2; j <= 14; j += 2) long += t.bend[t.idx(k.progress + j)] * severity > 0.065 ? 1 : 0;
       const room = Math.min(t.roomL?.[i] ?? 99, t.roomR?.[i] ?? 99);
-      const turn = Math.sign(a.x * b.z - a.z * b.x);
-      if (!k.drifting) k.input.drift = long >= S.driftLong && room > 12 && k.speed > 45 && Math.sign(k.input.steer) === turn;
-      else k.input.drift = long >= 2 && Math.abs(diff) < 0.9;
-      if (k.drifting) k.input.throttle = 1;
+      if (!k.drifting) {
+        k.input.drift = !lift && !k.turbo && !k.boost && !k.offRoad && !k.spin && !k.draft &&
+          long >= S.driftLong && bend < 0.55 && room > 14 && k.speed > 45 && k.input.steer * inside > 0.21;
+      } else {
+        k.input.drift = long >= 2 && inside === k.driftDir && Math.abs(diff) < 0.8 && diff * inside > -0.16 && bend < 0.65;
+        if (k.input.drift) {
+          k.input.steer = THREE.MathUtils.clamp(k.input.steer - 0.53 * inside, -1, 1);
+          k.input.throttle = 1;
+        }
+      }
     }
-    if (Math.abs(diff) > 1.2 && k.speed > 25) k.input.throttle = -0.4;          // way off line: slow
-    // rubber banding, as every kart racer does it: the pack stays on you. Behind you, a CPU finds
-    // more top speed, quicker acceleration and faster cornering the further back it is (up to
-    // +30% at 300 units; the rivals' difficulty scales it), so a lead has to be defended all
-    // race; ahead of you it eases off (less on the last lap, so a lead you let slip is still a
-    // lead). Within ~25 units of you it races at its own pace. With several players, each CPU
-    // measures itself against the nearest one: every player has a race of their own around them.
+    if (Math.abs(diff) > 1.2 && k.speed > 25) k.input.throttle = -0.4;
+    // Close racing is decided by the two karts. Only distant CPUs receive help,
+    // measured against the nearest player and tapered away before the finish.
     let band = 1, gap = null;
     for (const h of this.rivals) {
-      if (h === k) continue;
+      if (h === k || h.finished) continue;
       const g = (raceDistance(h, t) - raceDistance(k, t)) * (t.step || 5);   // units; + = you are ahead of it
       if (gap === null || Math.abs(g) < Math.abs(gap)) gap = g;
     }
     if (gap !== null) {
-      const last = t.laps && k.lap >= t.laps - 1 ? 0.6 : 1;
-      if (gap > 25) band = 1 + 0.3 * THREE.MathUtils.smoothstep(gap, 25, 300);
-      else if (gap < -40) band = 1 - 0.12 * last * THREE.MathUtils.smoothstep(-gap, 40, 300);
+      const last = t.laps && k.lap >= t.laps - 1 ? 0.85 : 1;
+      // Fade assistance on the home straight so an earned lead survives the line.
+      const remaining = t.open ? t.finish - k.progress : k.lap >= t.laps - 1 ? t.n - k.progress : Infinity;
+      const help = THREE.MathUtils.smoothstep(remaining * t.step, 20, 320);
+      if (gap > 55) band = 1 + 0.14 * help * THREE.MathUtils.smoothstep(gap, 55, 315);
+      else if (gap < -55) band = 1 - 0.11 * last * help * THREE.MathUtils.smoothstep(-gap, 55, 240);
     }
     band = 1 + (band - 1) * (this.bandScale ?? 1);                // the difficulty: how hard the pack pushes
     this.band = this.band ?? band;

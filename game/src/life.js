@@ -22,6 +22,8 @@
 // fall), queued as jobs (npcs.js memberStep), with a cheap kart check for the reactions.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { formation } from './flight.js';
+import { laneAt } from './procession.js';
 import { addLight } from './world.js';
 
 const loader = new GLTFLoader();
@@ -74,17 +76,16 @@ const REACT = { watch: 'watch', guard: 'watch', cheer: 'cheer', trade: 'fist', h
 export async function placeLife(ctx, list) {
   R = ctx.rnd;
   const { scene, track, data, spawn, loadModel, loadHeroes, heightOf, fileOf, scenePlace, near, groundAt, wet, onRoadAt, awayFrom,
-    setAct, turnTo, faceYaw, spells, sight, clearRun, placed } = ctx;
+    setAct, turnTo, faceYaw, spells, sight, clearRun, flightClear, roadside, placed } = ctx;
   const groups = [];                             // duels, chases, trades, rituals: one controller each
-  const flocks = new Map();                      // a role's flock (fly, flock: true): one circle for all of it
   const sparks = makeSparks(scene);
   // nobody standing within d of q
-  const crowded = (q, d) => placed.some((s) => s.npc.position.distanceToSquared(q) < d * d);
+  const crowded = (q, d) => placed.some((s) => s.npc.position.distanceToSquared(q) < (d + Math.min(s.radius, s.height * 0.29)) ** 2);
   // a spot off the road within r of c (on the ground, not on another actor)
-  const spotNear = (c, r, gap = 1.6) => {
+  const spotNear = (c, r, gap = 1.9, accepts = null) => {
     for (let k = 0; k < 12; k++) {
       const q = near(c, r, undefined, true);
-      if (q && !crowded(q, gap)) return q;
+      if (q && !crowded(q, gap) && (!accepts || accepts(q))) return q;
     }
     return null;
   };
@@ -97,7 +98,10 @@ export async function placeLife(ctx, list) {
     // --- where: beside the road part way round the lap (on the side with room), or a spot in the zone
     const size = (v.radius ?? 10) * 0.5 + 4;
     let c = null, toWater = null;
-    if (v.pos) {
+    // A flight over an open stretch of sky has no terrain to stand on.
+    const flight = v.pos?.[1] != null && v.roles?.every(r => r.does === 'fly');
+    if (flight) c = new THREE.Vector3(...v.pos);
+    else if (v.pos) {
       const y = groundAt(v.pos[0], v.pos[2], v.pos[1] ?? undefined);
       if (y !== null) c = new THREE.Vector3(v.pos[0], y, v.pos[2]);
     } else {
@@ -139,19 +143,22 @@ export async function placeLife(ctx, list) {
     for (const role of roles) {
       const list = role.who || v.who;
       if (!list?.length) continue;
-      const looks = list.some((m) => m.startsWith('pc_')) ? await loadHeroes(list) : (await Promise.all(list.map((m) => loadModel(fileOf(m))))).filter(Boolean);
-      if (!looks.length) continue;
       const n = role.count ?? 1, does = role.does || 'idle';
+      const looks = list.some((m) => m.startsWith('pc_')) ? await loadHeroes(list, does) : (await Promise.all(list.map((m) => loadModel(fileOf(m))))).filter(Boolean);
+      if (!looks.length) continue;
       // every spacing below is a person's (6 tall); a giant or a dragon needs as many times more room
       // (Kael's storm giants, 22 tall, stood inside each other in a rank 2.6 apart)
       const wide = Math.max(1, (list.some((m) => m.startsWith('pc_')) ? 6 : role.height ?? v.height ?? 6) / 6);
+      const slots = does === 'fly' ? flightSlots(role, c, n, role.height ?? v.height ?? 6) : null;
       for (let k = 0; k < n; k++) {
+        if (slots && !slots[k]) continue;
         const m = looks[k % looks.length];
         const h = m.file.startsWith('pc_') ? heightOf(m) : (role.height ?? v.height ?? 6) * (0.92 + R() * 0.16);
         // where it stands
         let at = null, yaw = towardRoad + (R() - 0.5) * 0.5;
-        const ring = Math.max(role.ring ?? v.ring ?? 5, (n * 2.6 * wide) / (2 * Math.PI));   // (room for all of them round it)
-        if (role.place === 'center') at = onGround(c.clone(), c.y);
+        const ring = Math.max(role.ring ?? v.ring ?? 5, (n * 3.9 * wide) / (2 * Math.PI));   // (room for all of them round it)
+        if (does === 'fly') at = c.clone();
+        else if (role.place === 'center') at = onGround(c.clone(), c.y);
         else if (does === 'spar') {                                  // sparring pairs, squared up
           const pair = Math.floor(k / 2), sg = k % 2 ? 1 : -1;
           const mid = local((pair - (Math.ceil(n / 2) - 1) / 2) * 8 * wide, wide);
@@ -164,26 +171,34 @@ export async function placeLife(ctx, list) {
           if (at) yaw = faceYaw(c.clone().sub(at).setY(0).normalize());
         } else if (role.place === 'rank') {                         // rows facing the road
           const per = role.per ?? 4, row = Math.floor(k / per), col = k % per;
-          at = onGround(local((col - (per - 1) / 2) * 2.6 * wide, (role.at?.[1] ?? 2) + row * 2.8 * wide), c.y);
+          at = onGround(local((col - (per - 1) / 2) * 4.1 * wide, (role.at?.[1] ?? 2) + row * 4.5 * wide), c.y);
         } else if (toWater && !role.place) {                        // along the shore, each at the water's own edge
           const a = (k - (n - 1) / 2) * (role.gap ?? 5) * wide;
           for (let o = -8; o <= 14; o += 1) { const q = onGround(local(a, o), c.y); if (q) at = q; else if (at) break; }
           yaw = faceYaw(out);
         } else if (role.place === 'line') {                         // along the road, facing it
-          at = onGround(local((k - (n - 1) / 2) * (role.gap ?? 3) * wide + (role.at?.[0] ?? 0), (role.at?.[1] ?? 0) + (R() - 0.5)), c.y);
+          at = onGround(local((k - (n - 1) / 2) * (role.gap ?? 4.1) * wide + (role.at?.[0] ?? 0), (role.at?.[1] ?? 0) + (R() - 0.5)), c.y);
         } else if (role.place === 'prop' || role.at) {             // beside a prop, or at an offset
           const base = role.at ? local(...role.at) : propAt(role.prop ?? 0);
           const a = R() * Math.PI * 2, d = role.at ? 0.4 * k * wide : (role.reach ?? 3.2) * wide;
           at = onGround(base.clone().add(new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d)), c.y);
           if (at && !role.at) yaw = faceYaw(base.clone().sub(at).setY(0).normalize());
         }
-        at ??= spotNear(c, (role.spread ?? v.radius ?? 10) * wide, 1.6 * wide);
-        if (!at || (role.place !== 'center' && crowded(at, 1.4 * wide))) at = spotNear(c, (role.spread ?? v.radius ?? 10) * 1.3 * wide, 1.6 * wide);
-        if (!at) continue;
+        if (does !== 'fly') {
+          // Keep the participants in scripted groups together. For anonymous
+          // watchers and patrols, favour an open sightline over filling a quota.
+          const visible = !v.intro && ['guard', 'pace', 'watch', 'cheer', 'graze', 'wander'].includes(does);
+          const fits = q => Math.abs(q.y - c.y) <= Math.max(6, h * 0.55) && (!visible || roadside(q, h));
+          const gap = h * (does === 'spar' ? 0.24 : 0.34);
+          if (!at || !fits(at) || (role.place !== 'center' && crowded(at, gap))) {
+            at = spotNear(c, (role.spread ?? v.radius ?? 10) * wide, gap, fits);
+          }
+          if (!at) continue;
+        }
         // the tool for the work (a smith's hammer, a miner's pick, a bard's lute: loadout.js), a fighter
         // armed as its class fights; everyone else's hands free
-        const gear = { hammer: 'hammer', chop: 'axe', mine: 'pick', dig: 'shovel', fish: 'pole', play: 'lute', shoot: 'bow' }[does] ?? (['spar', 'guard', 'pace', 'chase', 'fear', 'ring', 'sit'].includes(does) ? null : 'none');
-        const s = spawn(m, h, at, yaw, { jobs: [], unarmed: (role.unarmed ?? gear === 'none'), gear: gear === 'none' ? null : gear });
+        const gear = { hammer: 'hammer', chop: 'axe', mine: 'pick', dig: 'shovel', fish: 'pole', play: 'lute', shoot: 'bow' }[does] ?? (['spar', 'guard', 'chant', 'cast', 'pace', 'chase', 'fear', 'ring', 'sit'].includes(does) ? null : 'none');
+        const s = spawn(m, h, at, yaw, { jobs: [], role: does, unarmed: (role.unarmed ?? gear === 'none'), gear: gear === 'none' ? null : gear });
         s.radius = h * 0.3;
         // what it works at / faces: a point beside the place (`target`: [along, out]), a prop (`to`,
         // or the prop it stands by), or just off the place on the far side from the road
@@ -192,8 +207,10 @@ export async function placeLife(ctx, list) {
         s.life = { v, role, does, home: at.clone(), yaw, c, out, react: role.react ?? v.react ?? REACT[does] ?? 'watch',
           cool: R() * 3, look: role.look ?? !['fly', 'spar', 'chase', 'graze', 'wander'].includes(does), target, k, n };
         s.look = 0;
-        members.push(s);
+        if (slots) Object.assign(s.life, slots[k]);
         setup(s);
+        members.push(s);
+        if (does === 'fly') step(s, 0, []);  // start on the orbit, even before the first animation tick
       }
     }
     if (!members.length) { console.warn(`life "${v.title}": no one placed`); continue; }
@@ -231,6 +248,20 @@ export async function placeLife(ctx, list) {
     }
   }
 
+  // Plan and check all orbits before cloning the actors. Leave a gap where
+  // no flight path fits without crossing a tower, the ground or the road.
+  function flightSlots(role, centre, count, height) {
+    const slots = formation({ alt: span(role.alt, 60), radius: span(role.reach, 50), angle: R() * Math.PI * 2,
+      dir: R() < 0.5 ? 1 : -1, speed: span(role.speed, 14), count, height, flock: role.flock });
+    return slots.map(slot => {
+      for (let rise = 0; rise <= 3; rise++) {
+        const alt = slot.alt + rise * height;
+        if (flightClear(centre, slot.R, alt, height * 1.08)) return { ...slot, alt };
+      }
+      return null;
+    });
+  }
+
   // --- each role's loop: the next few jobs, queued when the last ones are done (variation each time)
   function setup(s) {
     const L = s.life;
@@ -240,22 +271,9 @@ export async function placeLife(ctx, list) {
     }
     if (L.does === 'fly') {                     // circling high over the place
       L.move = true;
-      if (L.role.flock) {                       // a flock: one circle, one turning speed (it holds its shape), a loose V behind the leader
-        if (!flocks.has(L.role)) flocks.set(L.role, { alt: span(L.role.alt, 60), R: span(L.role.reach, 50), ang: R() * Math.PI * 2, dir: R() < 0.5 ? 1 : -1, speed: span(L.role.speed, 14), n: 0 });
-        const f = flocks.get(L.role), k = f.n++, row = Math.ceil(k / 2), sd = k % 2 ? 1 : -1;
-        L.alt = f.alt + (k ? row * (sd > 0 ? 2.5 : -1.5) + (R() - 0.5) * 2 : 0);
-        L.R = f.R + sd * row * 6 * (k ? 1 : 0);
-        L.ang = f.ang - f.dir * row * (9 / f.R);
-        L.w = (f.speed / f.R) * f.dir;
-        L.flap = 0.9 + R() * 0.25;              // (their wingbeats out of step)
-      } else {
-        L.alt = span(L.role.alt, 60);
-        L.R = span(L.role.reach, 50);
-        L.ang = R() * Math.PI * 2;
-        L.w = (span(L.role.speed, 14) / L.R) * (R() < 0.5 ? 1 : -1);
-      }
+      L.flap = 0.89 + R() * 0.24;
       const clip = s.clip(L.role.clip ?? 'L01') || s.walk;
-      if (clip) { setAct(s, clip, { fade: 0, speed: 0.8 * (L.flap ?? 1) }); if (L.flap) clip.time = R() * clip.getClip().duration; }
+      if (clip) { setAct(s, clip, { fade: 0, speed: 0.8 * (L.flap ?? 1) }); clip.time = R() * clip.getClip().duration; }
     }
   }
   function plan(s) {
@@ -263,7 +281,7 @@ export async function placeLife(ctx, list) {
     const face = (p) => J.push(['face', p]);
     const walkTo = (p, run = false) => J.push(['go', p, run]);
     const roam = (r) => {                       // a walk to somewhere near home (never off its patch)
-      const q = spotNear(home, r);
+      const q = spotNear(home, r, s.height * 0.34);
       if (q && clearRun(s.npc.position, q, s.npc.position.y, 1)) walkTo(q, false);
     };
     switch (L.does) {
@@ -275,8 +293,17 @@ export async function placeLife(ctx, list) {
       case 'pace': {                            // up and down a beat along the road, a look round at each end
         const reach = span(L.role.reach ?? L.v.reach, 14), sd = new THREE.Vector3(-L.out.z, 0, L.out.x);
         L.end = !L.end;
-        const q = home.clone().addScaledVector(sd, L.end ? reach : -reach);
-        if (groundAt(q.x, q.z, q.y + 10) !== null && clearRun(s.npc.position, q, s.npc.position.y, 1)) walkTo(onGround(q, home.y) ?? home);
+        // Shorten an obstructed beat, never walk through the neighbouring post.
+        for (const scale of [1, 0.65, 0.35]) {
+          const q = onGround(home.clone().addScaledVector(sd, (L.end ? reach : -reach) * scale), home.y);
+          const p = s.npc.position;
+          if (!q || Math.abs(p.y - q.y) > 6 || !clearRun(p, q, p.y, s.radius)) continue;
+          const path = new THREE.Line3(p, q), point = new THREE.Vector3();
+          if (placed.some(o => o !== s && o.life?.v === L.v &&
+            path.closestPointToPoint(o.npc.position, true, point).distanceTo(o.npc.position) < s.radius + o.radius)) continue;
+          walkTo(q);
+          break;
+        }
         face(home.clone().addScaledVector(L.out, -10));
         J.push(['act', 'O01', 0]);
         wait(...(L.role.pause ?? [1.5, 4]));
@@ -452,7 +479,7 @@ export async function placeLife(ctx, list) {
       const x = L.c.x + Math.cos(L.ang) * L.R, z = L.c.z + Math.sin(L.ang) * L.R;
       s.npc.position.set(x, L.c.y + L.alt + Math.sin(L.bob * 0.8) * 2, z);
       s.npc.rotation.y = faceYaw(new THREE.Vector3(-Math.sin(L.ang), 0, Math.cos(L.ang)).multiplyScalar(Math.sign(L.w)));
-      s.npc.rotation.z = -Math.sign(L.w) * 0.25;
+      s.npc.rotation.z = -Math.sign(L.w) * Math.min(0.24, L.w ** 2 * L.R / 40);
       return true;
     }
     if (L.chase) return true;                          // its group moves it (chase)
@@ -480,7 +507,7 @@ export async function placeLife(ctx, list) {
         const q = onGround(c.clone().add(new THREE.Vector3(Math.cos(a) * r * wob, 0, Math.sin(a) * r * wob * 0.75)), c.y);
         pts.push(q ?? null);
       }
-      if (pts.every(Boolean)) {
+      if (pts.every((p, i) => p && pts[(i + 1) % pts.length] && clearRun(p, pts[(i + 1) % pts.length], p.y, 1))) {
         pts.push(pts[0].clone());
         const cum = [0];
         for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + pts[k].distanceTo(pts[k - 1]));
@@ -488,7 +515,8 @@ export async function placeLife(ctx, list) {
         for (const s of runners) {
           s.life.chase = true;
           const clip = s.run || s.walk;
-          setAct(s, clip, { fade: 0, speed: THREE.MathUtils.clamp(G.speed / (clip === s.run ? s.runSpeed : s.walkSpeed), 0.5, 2.5) });
+          s.life.pace = THREE.MathUtils.clamp(G.speed / (clip === s.run ? s.runSpeed : s.walkSpeed), 0.5, 2.5);
+          setAct(s, clip, { fade: 0, speed: s.life.pace });
         }
         groups.push(G);
       } else for (const s of runners) s.life.does = 'wander';       // no clear loop: they just mill about
@@ -501,15 +529,9 @@ export async function placeLife(ctx, list) {
       merchant.life.ruled = true;
     }
     const chanters = members.filter((s) => s.life.does === 'chant' && s.life.role.place !== 'prop');
-    if (chanters.length >= 3) groups.push({ kind: 'ritual', chanters, c, t: 6 + R() * 6, fx: v.fx ?? 'lightning' });
+    if (chanters.length >= 3) groups.push({ kind: 'ritual', chanters, c, t: v.intro ? 4.4 : 6 + R() * 6, fx: v.fx ?? 'lightning' });
     const swappers = members.filter((s) => s.life.does === 'swap');
     for (const s of swappers) s.life.mates = swappers;
-  }
-  function laneAt(L, d) {
-    let k = 1;
-    while (k < L.cum.length - 1 && L.cum[k] < d) k++;
-    const u = THREE.MathUtils.clamp((d - L.cum[k - 1]) / ((L.cum[k] - L.cum[k - 1]) || 1), 0, 1);
-    return { p: L.pts[k - 1].clone().lerp(L.pts[k], u), fwd: L.pts[k].clone().sub(L.pts[k - 1]).setY(0).normalize() };
   }
   function update(dt, karts) {
     for (const a of animated) {                         // the campfires' flames: EverQuest's frames
@@ -546,16 +568,24 @@ export async function placeLife(ctx, list) {
         if (G.hold > 0) {
           G.hold -= dt;
           if (G.hold <= 0) {
-            for (const s of G.runners) setAct(s, s.run || s.walk, { fade: 0.2 });
-            if (rest.length && R() < 0.3) { G.dir = -G.dir; G.runners.reverse(); }   // the tables turned
+            for (const s of G.runners) setAct(s, s.run || s.walk, { fade: 0.2, speed: s.life.pace });
+            if (rest.length === 1 && R() < 0.3) {
+              // The former pursuer takes the lead from exactly where it stopped.
+              G.u -= G.dir * G.gap;
+              G.dir = -G.dir;
+              G.runners.reverse();
+            }
           }
           continue;
         }
         G.u = (G.u + G.dir * G.speed * dt + L.len) % L.len;
-        G.gap -= dt * (rest.length ? 0.7 : 0);
+        if (G.escape) {
+          G.gap = Math.min(G.escape, G.gap + 4 * dt);
+          if (G.gap >= G.escape) G.escape = 0;
+        } else if (rest.length) G.gap -= dt * 0.7;
         if (rest.length && G.gap < 2.5) {                // caught: a scuffle
           G.hold = 1.8 + R();
-          G.gap = 8 + R() * 4;
+          G.escape = 8 + R() * 4;
           for (const s of rest) setAct(s, s.attack[0] || s.idle, { fade: 0.15 });
           setAct(lead, lead.clip('D01') || lead.idle, { fade: 0.15 });
           continue;
@@ -569,7 +599,7 @@ export async function placeLife(ctx, list) {
           const d = (((G.u - G.dir * (k ? G.gap + (k - 1) * 3.5 : 0)) % L.len) + L.len) % L.len;
           const { p, fwd } = laneAt(L, d);
           s.npc.position.copy(p);
-          s.npc.rotation.y = faceYaw(fwd.multiplyScalar(G.dir));
+          turnTo(s, faceYaw(fwd.multiplyScalar(G.dir)), dt, 11);
         });
       } else if (G.kind === 'trade') {
         // a customer at a time: up to the stall, a look at the goods, haggling (a wave, a rude gesture
@@ -589,7 +619,11 @@ export async function placeLife(ctx, list) {
           if (deal) M.jobs.push(['act', 'P05', 1], ['act', 'S01', 0]);
         }
       } else if (G.kind === 'ritual') {
-        // the cultists chant on their own; every so often, all at once: a surge at the centre
+        // A surge as the pack approaches, once per pass. Let the spell finish
+        // before triggering another one, even if the field is strung out.
+        const close = karts.some((k) => k.pos.distanceToSquared(G.c) < 125 ** 2);
+        if (close && !G.close && G.t < 7) G.t = 0;
+        G.close = close;
         G.t -= dt;
         if (G.t <= 0) {
           G.t = 7 + R() * 7;

@@ -638,7 +638,6 @@
   {
    "kind": "loop",
    "title": "Drakes over the lava",
-   "along": 0.45,
    "roles": [
     {
      "who": [
@@ -648,18 +647,23 @@
      "count": 2,
      "does": "fly",
      "alt": [
-      30,
-      45
+      32,
+      38
      ],
      "reach": [
-      40,
-      60
+      39,
+      47
      ],
      "speed": [
       16,
       22
      ]
     }
+   ],
+   "at": [
+    1642,
+    460,
+    262
    ]
   },
   {

@@ -8,7 +8,7 @@ export const DEFAULTS = {
   fullscreen: true,        // the desktop app starts fullscreen (F11 toggles)
   renderScale: 1,          // 0.5 .. 1 of the screen's resolution (lower = faster)
   musicVolume: 0.7,        // 0 .. 1
-  musicStyle: 'neobitz',   // the soundtrack: 'neobitz' (DJ NeoBitz's remixes, EverQuest's own where he has none) or 'eq' (EverQuest's own)
+  musicStyle: 'race',   // race mix, DJ NeoBitz or the original zone score
   sfxVolume: 0.8,          // 0 .. 1
   laps: 0,                 // 0 = the track's own; 1 .. 5
   difficulty: 1,           // CPU racers: 0 apprentice, 1 journeyman, 2 master
@@ -29,7 +29,7 @@ export const DEFAULTS = {
 export const SPEED_CLASSES = [
   { name: '50cc', speed: 0.95, sub: 'An easier pace: time to take in the sights' },
   { name: '100cc', speed: 1, sub: 'The standard race' },
-  { name: '150cc', speed: 1.12, sub: 'Fast and unforgiving: drift early, brake late' },
+  { name: '150cc', speed: 1.36, sub: 'Fast and unforgiving: drift early, brake late' },
 ];
 export const speedClass = (i) => SPEED_CLASSES[i] || SPEED_CLASSES[1];
 
@@ -47,7 +47,7 @@ export function settings() {
   try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { /* fresh */ }
   current = { ...DEFAULTS, ...stored };
   if (!LAYOUTS[current.padLayout]) current.padLayout = DEFAULTS.padLayout;   // (a layout from an older version)
-  if (current.musicStyle !== 'eq') current.musicStyle = DEFAULTS.musicStyle;  // (the 16-bit soundtrack is gone)
+  if (!['race', 'eq', 'neobitz'].includes(current.musicStyle)) current.musicStyle = DEFAULTS.musicStyle;  // (the 16-bit soundtrack is gone)
   return current;
 }
 

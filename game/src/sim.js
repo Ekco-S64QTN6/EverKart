@@ -4,6 +4,8 @@
 // `news` for whoever shows the race. Same seed, same controls: the same race.
 import * as THREE from 'three';
 import { Driver, raceDistance, updateProgress } from './race.js';
+import { slipstream } from './draft.js';
+import { TUNING } from './kart.js';
 import { keepInside } from './course.js';
 
 export const STEP = 1 / 60;
@@ -51,6 +53,10 @@ export class RaceSim {
       if (c.itemPressed && k.item) items.use(k);
     });
     items.preUpdate(dt, (k) => !!drivers[karts.indexOf(k)]);
+    // Check every wake against the same poses, before any kart moves.
+    karts.forEach((k, i) => {
+      if (!away(i) && slipstream(k, karts, dt, TUNING.maxSpeed * TUNING.speedClass)) this.tell('draft', k);
+    });
     karts.forEach((k, i) => {
       if (away(i)) { net.remote[i].step(this.t, dt); k.pose(); return; }
       k.update(dt, this.collider);
@@ -61,7 +67,12 @@ export class RaceSim {
       this.lap(k);
       const sp = Math.abs(k.speed), had = this.was?.get(k) || {};
       k.bumpCool -= dt;
-      if (k.bumpCool <= 0 && k.sp - sp > 14 && !k.spin && k.input.throttle >= 0) { this.tell('bump', k, { hard: k.sp - sp }); k.bumpCool = 0.35; }
+      if (k.sp - sp > 14 && !k.spin && k.input.throttle >= 0) {
+        // A hard impact costs momentum even under boost. Don't let the engine
+        // immediately overwrite the bounce on the next step.
+        k.draft = k.turbo = 0;
+        if (k.bumpCool <= 0) { this.tell('bump', k, { hard: k.sp - sp }); k.bumpCool = 0.35; }
+      }
       k.sp = sp;
       if (k.spin > 0 && !had.spin) this.tell('spin', k);
       if (k.turbo > 0 && !had.turbo) this.tell('turbo', k);

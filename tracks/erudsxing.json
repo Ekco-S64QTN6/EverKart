@@ -12,9 +12,10 @@
  "sea": -20.1,
  "beach": {
   "z": -17.5,
-  "out": 46,
-  "slope": 8,
-  "depth": 14
+  "out": 40,
+  "slope": 6,
+  "depth": 14,
+  "inner": 31
  },
  "avoid": [
   "w1.bmp",
@@ -193,7 +194,7 @@
   "road_bright": 1.75,
   "open_width": 25,
   "barriers": {
-   "left": true,
+   "left": false,
    "right": false
   }
  },
@@ -220,9 +221,9 @@
     900
    ],
    "model": "CPM",
-   "count": 6,
+   "count": 4,
    "height": 6.5,
-   "radius": 70
+   "radius": 38
   },
   {
    "kind": "herd",
@@ -232,9 +233,9 @@
     830
    ],
    "model": "CPF",
-   "count": 5,
+   "count": 3,
    "height": 6,
-   "radius": 45
+   "radius": 25
   },
   {
    "kind": "wade",
@@ -246,7 +247,42 @@
    "group": 2,
    "height": 7.5,
    "depth": 0.6,
-   "swim": 0.4
+   "swim": 0.4,
+   "side": "right"
+  },
+  {
+   "kind": "wade",
+   "title": "Mermaids in the island shallows",
+   "models": [
+    "MER"
+   ],
+   "count": 14,
+   "group": 2,
+   "height": 7.5,
+   "depth": 0.52,
+   "swim": 0.45,
+   "side": "left",
+   "rank": 0.5
+  },
+  {
+   "kind": "swim",
+   "title": "Flying fish in the lagoon",
+   "models": [
+    "FIS.1",
+    "FIS.2",
+    "FIS.3"
+   ],
+   "how": "leap",
+   "count": 15,
+   "group": 3,
+   "height": 2.5,
+   "length": 2.3,
+   "out": [
+    21,
+    36
+   ],
+   "side": "left",
+   "intro": false
   },
   {
    "kind": "swim",
@@ -259,7 +295,8 @@
     22,
     80
    ],
-   "speed": 10
+   "speed": 10,
+   "side": "right"
   },
   {
    "kind": "swim",
@@ -271,10 +308,11 @@
    "height": 4,
    "length": 2.9,
    "out": [
-    25,
-    90
+    30,
+    58
    ],
-   "phase": 0.3
+   "phase": 0.3,
+   "side": "right"
   },
   {
    "kind": "swim",
@@ -288,14 +326,15 @@
    "how": "leap",
    "count": 12,
    "group": 4,
-   "height": 1.6,
+   "height": 2.4,
    "length": 2.4,
    "out": [
-    20,
-    70
+    22,
+    45
    ],
    "phase": 0.6,
-   "intro": false
+   "intro": false,
+   "side": "right"
   },
   {
    "kind": "ship",

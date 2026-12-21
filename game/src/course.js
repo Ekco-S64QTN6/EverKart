@@ -3,6 +3,7 @@
 // wooden fence where the road crosses open ground (it also stops karts), chevron boards on
 // the outside of sharp turns, start / finish arches, and the data for the minimap.
 import * as THREE from 'three';
+import { buildSkyway } from './skyway.js';
 import { roadQuery } from './roadbed.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -27,6 +28,43 @@ const BH = 2.6, BT = 1.4;         // the walls along the road: height, thickness
 export const SHOULDER = 5;        // then this much blends from the bed to the zone's ground
 const FENCE_OPEN = 14;            // a side is fenced where its free room exceeds the road by this
 
+function addArches(group, track, sides, sideW, surface, postMat, lift) {
+  // --- start / finish arches (one arch where a lap starts and ends; two on an open course)
+  const arch = (i) => {
+    const p = track.path[i], s = sides[i];
+    const reach = (sg) => Math.min(sideW(sg)[i] + KERB, (sg > 0 ? track.roomR[i] : track.roomL[i]) - 1);
+    for (const sg of [-1, 1]) {
+      const x = p.x + s.x * reach(sg) * sg, z = p.z + s.z * reach(sg) * sg;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 16, 8), postMat);
+      post.position.set(x, surface(i, reach(sg) * sg) + 8, z);
+      group.add(post);
+    }
+    const wa = (reach(-1) + reach(1)) / 2, mo = (reach(1) - reach(-1)) / 2;   // half the span, its middle
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 64;
+    const g = cv.getContext('2d');
+    for (let x = 0; x < 32; x++) for (let y = 0; y < 4; y++) {
+      g.fillStyle = (x + y) % 2 ? '#111' : '#eee';
+      g.fillRect(x * 16, y * 16, 16, 16);
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    const y0 = surface(i, 0);
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(wa * 2, 3), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+    banner.position.set(p.x + s.x * mo, y0 + 14.5, p.z + s.z * mo);
+    banner.rotation.y = Math.atan2(s.x, s.z) + Math.PI / 2;
+    group.add(banner);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(wa * 2, 2.5), new THREE.MeshBasicMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    line.rotation.order = 'YXZ';                                 // turn to face along the road, then lay flat
+    line.rotation.y = Math.atan2(s.x, s.z) + Math.PI / 2;
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(p.x + s.x * mo, surface(i, mo) + lift + 0.08, p.z + s.z * mo);
+    group.add(line);
+  };
+  arch(track.start);
+  if (track.open) arch(track.finish);
+}
+
 export function buildCourse(scene, track, collider, cast, visual = null) {
   const c = track.data.course || {};
   const H = track.width;                         // road half width
@@ -45,6 +83,12 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
     t.setY(0).normalize();
     return new THREE.Vector3(-t.z, 0, t.x);      // points to the right of travel
   });
+  if (c.skyway) {
+    buildSkyway(group, track, sides);
+    addArches(group, track, sides, sg => sg > 0 ? track.roadWR : track.roadWL,
+      i => track.path[i].y, new THREE.MeshBasicMaterial({ color: 0xffd681 }), 0);
+    return group;
+  }
   // path points apart along the course (open courses do not wrap)
   const apart = (i, j) => (track.open ? Math.abs(i - j) : Math.min(Math.abs(i - j), n - Math.abs(i - j)));
 
@@ -843,40 +887,7 @@ export function buildCourse(scene, track, collider, cast, visual = null) {
     lastChev = i;
   }
 
-  // --- start / finish arches (one arch where a lap starts and ends; two on an open course)
-  const arch = (i) => {
-    const p = track.path[i], s = sides[i];
-    const reach = (sg) => Math.min(sideW(sg)[i] + KERB, (sg > 0 ? track.roomR[i] : track.roomL[i]) - 1);
-    for (const sg of [-1, 1]) {
-      const x = p.x + s.x * reach(sg) * sg, z = p.z + s.z * reach(sg) * sg;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 16, 8), postMat);
-      post.position.set(x, surface(i, reach(sg) * sg) + 8, z);
-      group.add(post);
-    }
-    const wa = (reach(-1) + reach(1)) / 2, mo = (reach(1) - reach(-1)) / 2;   // half the span, its middle
-    const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 64;
-    const g = cv.getContext('2d');
-    for (let x = 0; x < 32; x++) for (let y = 0; y < 4; y++) {
-      g.fillStyle = (x + y) % 2 ? '#111' : '#eee';
-      g.fillRect(x * 16, y * 16, 16, 16);
-    }
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    const y0 = Hh[i][midCol];
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(wa * 2, 3), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
-    banner.position.set(p.x + s.x * mo, y0 + 14.5, p.z + s.z * mo);
-    banner.rotation.y = Math.atan2(s.x, s.z) + Math.PI / 2;
-    group.add(banner);
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(wa * 2, 2.5), new THREE.MeshBasicMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    line.rotation.order = 'YXZ';                                 // turn to face along the road, then lay flat
-    line.rotation.y = Math.atan2(s.x, s.z) + Math.PI / 2;
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(p.x + s.x * mo, surface(i, mo) + LIFT + 0.08, p.z + s.z * mo);
-    group.add(line);
-  };
-  arch(track.start);
-  if (track.open) arch(track.finish);
+  addArches(group, track, sides, sideW, surface, postMat, LIFT);
 
   // the ring: walls on both sides; the outside (on the right, going round anticlockwise) open
   // where the road to it joins
@@ -985,6 +996,21 @@ export function makeMinimap(track, parent, big = false) {
   return (karts, ...mine) => {                       // whose map it is (big: the players, in order)
     g.clearRect(0, 0, S, S);
     g.drawImage(map, 0, 0);
+    if (track.data?.course?.skyway) {
+      // At crossings, show the current tier and the next few bends.
+      const k = mine[0];
+      if (k) {
+        g.beginPath();
+        g.moveTo(...P(track.path[k.progress]));
+        for (let i = 1; i <= 100; i++) g.lineTo(...P(track.path[track.idx(k.progress + i)]));
+        g.strokeStyle = '#132c6b';
+        g.lineWidth = 9 * f;
+        g.stroke();
+        g.strokeStyle = '#54ffff';
+        g.lineWidth = 5 * f;
+        g.stroke();
+      }
+    }
     for (const k of [...karts].sort((a, b) => mine.includes(a) - mine.includes(b))) {   // (you over the others)
       const [x, y] = P(k.pos), n = mine.indexOf(k);
       g.beginPath();

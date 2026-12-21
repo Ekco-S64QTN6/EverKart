@@ -7,17 +7,19 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);   // the same motion at any frame rate
 
 export const LENS = {
-  back: 14, up: 6, ahead: 14, aim: 3.5,             // behind the kart, over it; the point it looks at
-  turn: 6, follow: 7.6, zoom: 4, out: 2.5,          // how fast it turns with the kart, follows, zooms, comes back out from a wall
-  soon: 0.32, brace: 16,                            // what will be in its way in so many seconds: how fast it draws in for it
+  back: 15, up: 12, ahead: 14, aim: 2.5,             // behind the kart, over it; the point it looks at
+  turn: 8, follow: 7.6, zoom: 4, out: 2.5,          // how fast it turns with the kart, follows, zooms, comes back out from a wall
+  soon: 0.32, brace: 11,                            // what will be in its way in so many seconds: how fast it draws in for it
   shove: 9, most: 2.5, cut: 20,                     // a knock: how fast it catches up, the most it stays behind; a jump this long is a cut
   fov: 70, wide: 14, boost: 6,                      // the lens: standing, at top speed, in a turbo
 };
 
 export class ChaseCamera {
   // cast(origin, direction, far) -> the zone's first surface that way ({ distance, point, face }) or null
-  constructor(camera, cast, { fovScale = 1 } = {}) {
+  constructor(camera, cast, { fovScale = 1, track = null } = {}) {
     this.camera = camera;
+    this.track = track;
+    this.pitch = this.pitchTarget = 0;
     this.cast = cast;
     this.fovScale = fovScale;                        // (a half of the screen is wide and low: a longer lens)
     this.pos = new THREE.Vector3();                  // where the camera is drawn from
@@ -65,7 +67,10 @@ export class ChaseCamera {
     const eye = at.clone().add(this.slack);
     const ideal = eye.clone().addScaledVector(fwd, (-LENS.back - tall * 0.8) * rs);
     ideal.y += LENS.up + tall * 1.3;
-    this.ideal.lerp(ideal, hold || cut ? 1 : ease(LENS.follow, dt));
+    // Damping a world-space position as well as yaw doubles the delay on bends.
+    // Keep the boom on the same bearing as the aim. Only height needs a spring.
+    ideal.y = THREE.MathUtils.lerp(this.ideal.y, ideal.y, hold || cut ? 1 : ease(LENS.follow, dt));
+    this.ideal.copy(ideal);
     // keep it inside the zone: a wall behind the kart pulls the camera in at once; it eases back out
     // only as the way clears - never snapping in and out from one frame to the next
     const head = at.clone();
@@ -95,10 +100,39 @@ export class ChaseCamera {
     if (floor && this.pos.y < floor.point.y + 2.5) this.pos.y = Math.min(floor.point.y + 2.5, top_);
     this.look.copy(eye).addScaledVector(fwd, LENS.ahead * rs);
     this.look.y += LENS.aim;
+    // Keep the tyres in frame in the shorter two-player viewport.
+    this.look.y -= (1 - this.fovScale) * 11;
+    if (this.track) this.frameGrade(kart, dt, hold || cut, rear, top);
     // a wider view at speed
     const fov = LENS.fov + LENS.wide * Math.min(1, Math.max(0, kart.speed) / top) + (kart.turbo > 0 || kart.boost > 0 ? LENS.boost : 0);
     this.fov += (fov - this.fov) * ease(LENS.zoom, dt);
     this.apply();
+  }
+
+  frameGrade(kart, dt, reset, rear, top) {
+    const T = this.track;
+    const view = this.look.clone().sub(this.pos);
+    const yaw = Math.atan2(view.x, -view.z), reach = Math.hypot(view.x, view.z);
+    let pitch = 0;
+    if (!reset && !rear && !kart.spin && kart.speed > 15 && !kart.offRoad) {
+      // Sample the change along the road, relative to this lane (not the centre line).
+      // A passing manoeuvre on a straight should not make the camera steer back.
+      const n = Math.max(2, Math.round(0.4 * Math.min(top, kart.speed) / T.step));
+      const ahead = T.path[T.idx(kart.progress + n)].clone().sub(T.path[kart.progress]);
+      const length = Math.hypot(ahead.x, ahead.z);
+      const angle = wrap(Math.atan2(ahead.x, -ahead.z) - yaw);
+      const weight = THREE.MathUtils.smoothstep(kart.speed, 15, top * 0.8)
+        * (1 - THREE.MathUtils.smoothstep(Math.abs(angle), 1.1, 1.8));
+      if (length > 5) {
+        pitch = THREE.MathUtils.clamp(ahead.y / length * 0.22, -0.08, 0.08) * weight;
+      }
+    }
+    // Two stages keep a change of path sample or a sudden drop in speed from
+    // becoming a step in angular velocity. Cut both stages on a rear view or rescue.
+    const slope = reset ? 1 : ease(LENS.follow, dt);
+    this.pitchTarget += (pitch - this.pitchTarget) * slope;
+    this.pitch += (this.pitchTarget - this.pitch) * slope;
+    this.look.y += this.pitch * reach;
   }
 
   // the least it will be clear behind the kart over the next moment, if it goes on as it goes (as far

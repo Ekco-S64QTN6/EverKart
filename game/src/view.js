@@ -20,7 +20,7 @@ export class View {
     Object.assign(this, { index, n, kart, seat, latch: {} });
     this.camera = new THREE.PerspectiveCamera(72, 1, 0.5, far);
     this.camera.layers.enable(1 + index);            // (its own rain and snow: weather.js)
-    this.chase = new ChaseCamera(this.camera, cast, { fovScale: FOV[n] });
+    this.chase = new ChaseCamera(this.camera, cast, { fovScale: FOV[n], track });
     this.hud = new Hud(kart, track, laps, { minimap, hidden });
     this.note = null;                                // a line in the middle of the view for a moment: { text, until }
   }

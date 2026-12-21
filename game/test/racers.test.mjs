@@ -34,29 +34,29 @@ test('every racer has a deliberate archetype, personality and favourite spell; t
   const used = new Set(CODES.map((c) => profileOf(c).archetype)), styles = new Set(CODES.map((c) => profileOf(c).style));
   assert.equal(used.size, 4, 'all four archetypes are raced');
   assert.equal(styles.size, 8, 'all eight personalities are raced');
-  // the bars: from the archetype alone, each in 0..1, the extremes where they belong
-  const b = (a) => statBars(ARCHETYPES[a]);
-  assert.ok(b('heavy').speed === 1 && b('heavy').weight === 1 && b('quick').accel === 1 && b('light').handling === 1);
-  for (const a of Object.keys(ARCHETYPES)) for (const v of Object.values(b(a))) assert.ok(v >= 0.15 && v <= 1);
+  // the bars: from the race setup, each in 0..1, the extremes where they belong
+  const b = (code) => statBars(profileOf(code));
+  assert.ok(b('OGM').speed === 1 && b('OGM').weight === 1 && b('KEM').accel === 1 && b('GNM').handling === 1);
+  for (const a of CODES) for (const v of Object.values(b(a))) assert.ok(v >= 0.15 && v <= 1);
 });
 
 // a kart alone on flat ground: full throttle, a steer, for some seconds
 const data = oval(), collider = ground(data);
-function drive(code, seconds, steer = 0) {
+function drive(code, seconds, steer = 0, surface = collider) {
   const k = new Kart(0xffffff, code);
   k.profile = profileOf(code);
   const p = data.path[0];
   k.place([p[0], p[1] + 0.5, p[2]], data.heading);
   k.input = { throttle: 1, steer: 0, drift: false };
-  for (let s = 0; s < seconds / STEP; s++) { if (s * STEP > seconds - 1) k.input.steer = steer; k.mark(); k.update(STEP, collider); }
+  for (let s = 0; s < seconds / STEP; s++) { if (s * STEP > seconds - 1) k.input.steer = steer; k.mark(); k.update(STEP, surface); }
   return k;
 }
 
 test('the archetypes drive as their numbers say, and nothing global changes', () => {
   const before = JSON.stringify(TUNING);
   const top = (c) => drive(c, 5).speed, quick = (c) => drive(c, 1.2).speed;
-  assert.ok(top('OGM') > top('HUM') * 1.04, 'heavy: the highest top speed');
-  assert.ok(top('GNM') < top('HUM') * 0.95, 'lightweight: the lowest');
+  assert.ok(top('OGM') > top('HUM') * 1.02, 'heavy: the highest top speed');
+  assert.ok(top('GNM') < top('HUM') * 0.98, 'lightweight: the lowest');
   assert.ok(quick('ELM') > quick('HUM') * 1.05 && quick('ELM') > quick('OGM') * 1.12, 'quick: fastest off the line');
   // a second of full lock at the same speed: the lightweight turns furthest, the heavy least
   const turned = (c) => { const k = drive(c, 3, 1); return k.yaw - data.heading; };
@@ -75,7 +75,7 @@ test('karts bump by weight: momentum kept, the heavy one barely moved, equal one
     sim.bump();
     return { A, B, ma: A.profile.mass, mb: B.profile.mass };
   };
-  const eq = pair('HUM', 'ERM');
+  const eq = pair('HUM', 'HUF');
   assert.ok(Math.abs(eq.A.vel.x - 7.5) < 1e-9 && Math.abs(eq.B.vel.x - 12.5) < 1e-9, 'two of a weight trade as they always did');
   assert.ok(Math.abs(eq.A.pos.x + 0.25) < 1e-9 && Math.abs(eq.B.pos.x - 5.25) < 1e-9);
   const h = pair('OGM', 'GNM'), l = pair('GNM', 'OGM');
@@ -138,4 +138,124 @@ test('a computer racer saves its favourite spell for the right moment', () => {
   R.karts.filter((q) => q !== b).forEach((q, j) => { q.lap = 0; q.progress = (200 + j * 40) % n; });
   other.progress = 10 + 35;
   assert.equal(items.wise(b), true, 'an early caster fires a bolt that a patient one would hold');
+});
+
+test('each race has a distinct handling setup with a meaningful but bounded spread in top speeds', () => {
+  const all = CODES.map(profileOf);
+  assert.equal(new Set(all.map((p) => [p.top, p.accel, p.grip, p.mass, p.steer, p.charge].join())).size, 31);
+  const speeds = all.map((p) => p.top);
+  const spread = Math.max(...speeds) / Math.min(...speeds);
+  assert.ok(spread > 1.07 && spread < 1.08);
+  assert.ok(profileOf('ELM').charge > profileOf('OGM').charge);
+});
+
+test('a pass in progress cannot send a CPU left into the returning field', () => {
+  const t = new Track({ width: 22, open: true, path: Array.from({ length: 200 }, (_, i) => [0, 0, -6 * i]) });
+  t.sharedSet = new Set([10]);
+  const kart = new Kart(0xffffff, 'test');
+  kart.pos.copy(t.path[10]);
+  kart.progress = 10;
+  const driver = new Driver(kart, t, -1, 1, { rnd: makeRng(1) });
+  driver.passW = 1;
+  driver.passLane = -10;
+  driver.update(STEP);
+  assert.ok(kart.input.steer > 0);
+  assert.equal(driver.passW, 0);
+});
+
+test('catch-up only helps at a distance and lets the finish play out', () => {
+  const t = new Track({ width: 22, open: true, path: Array.from({ length: 200 }, (_, i) => [0, 0, -6 * i]) });
+  const scale = (index, gap) => {
+    const k = new Kart(0xffffff, 'test');
+    k.pos.copy(t.path[index]);
+    k.progress = index;
+    const driver = new Driver(k, t, 0, 1, { rnd: makeRng(1), rivals: [{ progress: index + gap }] });
+    driver.update(STEP);
+    return k.maxSpeedScale;
+  };
+  assert.equal(scale(10, 1), 1);
+  assert.equal(scale(10, 8), 1);
+  assert.equal(scale(10, -8), 1);
+  assert.ok(Math.abs(scale(10, 65) - 1.14) < 1e-8);
+  assert.ok(scale(170, 24) > 1 && scale(170, 24) < scale(10, 24));
+  assert.equal(scale(197, -65), 1);
+});
+
+const { DRAFT, slipstream } = await import('../src/draft.js');
+const { SPEED_CLASSES } = await import('../src/settings.js');
+
+test('150cc changes actual straight line pace and the light kart has an exit advantage', () => {
+  const saved = TUNING.speedClass;
+  try {
+    const speeds = SPEED_CLASSES.map(({speed}) => {
+      TUNING.speedClass = speed;
+      return drive('HUM', 4).speed;
+    });
+    assert.ok(speeds[2] >= speeds[1]*1.33 && Math.abs(speeds[0] / speeds[1] - 0.95) < 0.01);
+    // Compare equal-radius turns on an open skidpad so the walls don't decide the result.
+    const pad = ground({ path: [] });
+    const exit = code => drive(code, 4, 0.85 / profileOf(code).steer, pad).speed / drive(code, 4, 0, pad).speed;
+    assert.ok(exit('GNM') > exit('OGM'));
+  } finally { TUNING.speedClass = saved; }
+});
+
+test('a slipstream enables a clean pass with equal engines, then has to recharge', () => {
+  const lead = drive('HUM', 3), chase = drive('HUM', 3);
+  lead.pos.x += 13;
+  const pack = [lead, chase];
+  for (let n = 0; n < Math.round(DRAFT.charge/STEP)-1; n++) {
+    assert.equal(slipstream(chase, pack, STEP, 80), false);
+    assert.equal(slipstream(lead, pack, STEP, 80), false);
+  }
+  assert.equal(slipstream(chase, pack, STEP, 80), true);
+  chase.pos.z += 7;    // pull alongside
+  for (let i=0; i<60; i++) {
+    chase.update(STEP, collider);
+    lead.update(STEP, collider);
+  }
+  assert.ok(chase.pos.x > lead.pos.x + 5.5);
+  lead.pos.copy(chase.pos).x += 12;
+  for (let i=0; i<120; i++) {
+    chase.turbo = 0;
+    assert.equal(slipstream(chase, pack, STEP, 80), false);
+  }
+  chase.place([0, 0, 0], 0);
+  assert.equal(chase.draft + chase.draftCool, 0);
+});
+
+test('other lanes, bridges, oncoming or disabled karts and existing boosts give no draft', () => {
+  const lead = drive('HUM', 3), chase = drive('HUM', 3);
+  const pack = [chase, lead];
+  lead.pos.x += 15;
+  const check = () => {
+    for (let i = 0; i < 60; i++) assert.equal(slipstream(chase, pack, STEP, 80), false);
+    assert.equal(chase.draft, 0);
+  };
+  for (const [object,key,value] of [[lead.pos,'z',lead.pos.z+10], [lead.pos,'y',12], [lead,'yaw',chase.yaw+Math.PI],
+    [lead,'finished',true],[lead,'spin',1],[lead,'speed',1],[chase,'spin',1],[chase,'offRoad',true],
+    [chase,'turbo',1],[chase,'boost',1],[chase.input,'throttle',-1]]) {
+    const saved = object[key];
+    object[key] = value;
+    check();
+    object[key] = saved;
+  }
+});
+
+test('drift can be opened out and blue sparks yield a real boost', () => {
+  const k = drive('GNM', 3);
+  const begin = k.yaw;
+  k.input.steer = 1;
+  k.input.drift = true;
+  for (let n=0; n<52; n++) {
+    if (n===3) k.input.steer = 0;
+    k.update(STEP, collider);
+  }
+  assert.ok(k.drifting && k.charge >= TUNING.turbo1[0]);
+  assert.ok(k.yaw - begin < 1.2);
+  k.input.drift = false;
+  k.update(STEP, collider);
+  assert.ok(k.turbo > 0 && k.speed > 90);
+  k.input.throttle = -1;
+  k.update(STEP, collider);
+  assert.equal(k.turbo, 0);
 });

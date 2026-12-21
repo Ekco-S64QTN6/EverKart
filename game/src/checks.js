@@ -73,7 +73,7 @@ export class Checks {
       const dir = camera.getWorldDirection(new THREE.Vector3()), s = kart.seen, c = camera.position, f = (v, n = 2) => +v.toFixed(n);
       (window.__rec ??= []).push([f(now / 1000, 4), kart.progress, f(s.x), f(s.y), f(s.z), f(kart.vy), kart.onGround ? 1 : 0, f(kart.speed), f(c.x), f(c.y), f(c.z),
         kart.rescues, f(Math.atan2(dir.x, -dir.z), 4), f(Math.asin(dir.y), 4), f(kart.seenYaw, 4), f(Math.hypot(c.x - s.x, c.z - s.z)),
-        kart.spin > 0 ? 1 : 0, kart.drifting ? 1 : 0, f(t, 3)]);
+        kart.spin > 0 ? 1 : 0, kart.drifting ? 1 : 0, f(t, 3), views[0].chase.held, f(camera.fov, 2), kart.turbo > 0, views[0].chase.rearWas, f(s.clone().project(camera).x / 2, 5)]);
     }
     const beat = (ms, key) => { const b = Math.floor(now / ms); if (this[key] === b) return false; this[key] = b; return true; };
     if (p.get('spell') && beat(1600, 'spellBeat')) {  // a spell's EverQuest stages on the player, over and over

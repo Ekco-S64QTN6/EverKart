@@ -1,3 +1,5 @@
+airplane.s3d
+airplane_chr.s3d
 butcher.s3d
 butcher_chr.s3d
 ecommons.s3d
